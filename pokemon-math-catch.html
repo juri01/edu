@@ -448,6 +448,32 @@ body {
 }
 .player-sprite.mega:not(.hit) { animation: megaPulse 1.1s ease-in-out infinite; }
 
+/* ====== 트레이너 카드 ====== */
+#trainerScreen { padding: 18px 16px; gap: 10px; background: linear-gradient(180deg, #fff8e8, #f8f0e0); }
+.trainer-profile {
+    display: flex; align-items: center; gap: 12px;
+    background: #fff; border: 3px solid var(--frame); border-radius: 12px;
+    padding: 10px 14px;
+}
+.trainer-profile img { width: 64px; height: 64px; }
+.stat-list { display: flex; flex-direction: column; gap: 8px; }
+.stat-row {
+    display: flex; align-items: center; gap: 10px;
+    background: #fff; border: 2.5px solid var(--frame); border-radius: 10px;
+    padding: 8px 12px;
+}
+.stat-name { font-weight: 900; font-size: 0.86rem; width: 92px; flex-shrink: 0; }
+.stat-bar-outer {
+    flex: 1; height: 14px; background: #e8e8e0;
+    border-radius: 7px; border: 1.5px solid var(--frame); overflow: hidden;
+}
+.stat-bar-inner { height: 100%; border-radius: 6px; transition: width 0.6s; }
+.stat-val { font-size: 0.72rem; font-weight: 700; width: 80px; text-align: right; flex-shrink: 0; color: #666; }
+.trainer-advice {
+    background: #fff8dc; border: 3px solid #e8b820; border-radius: 10px;
+    padding: 10px 14px; font-size: 0.92rem; font-weight: 500;
+}
+
 /* 도감 특수 표시 */
 .dex-cell.vmax-cell { border-color: #b04ad8; }
 .dex-tag {
@@ -552,6 +578,7 @@ body {
             </div>
             <div class="map-bottom">
                 <button class="pixel-btn gold" onclick="goDex()">&#x1F4D6; 도감 보기</button>
+                <button class="pixel-btn" onclick="goTrainer()">&#x1F4C7; 트레이너 카드</button>
                 <button class="pixel-btn" onclick="goTitle()">타이틀로</button>
             </div>
         </div>
@@ -598,6 +625,27 @@ body {
                 <div class="dex-progress" id="dexProgress">0 / 0</div>
             </div>
             <div class="dex-grid" id="dexGrid"></div>
+            <div class="map-bottom">
+                <button class="pixel-btn blue" onclick="goMap()">맵으로 돌아가기</button>
+            </div>
+        </div>
+
+        <!-- ════ 트레이너 카드 ════ -->
+        <div class="screen" id="trainerScreen">
+            <div class="dex-header">
+                <h1>&#x1F4C7; 트레이너 카드</h1>
+                <div class="dex-progress" id="trainerCardRank">-</div>
+            </div>
+            <div class="trainer-profile">
+                <img class="pixel-sprite" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/25.png" alt="파트너 피카츄">
+                <div>
+                    <div style="font-weight:900; font-size:1.05rem;" id="trainerCardTitle">새내기 트레이너</div>
+                    <div style="font-size:0.85rem; color:#666;" id="trainerCardSub"></div>
+                </div>
+            </div>
+            <div style="font-weight:900; font-size:0.92rem; margin-top:2px;">유형별 능력치</div>
+            <div class="stat-list" id="statList"></div>
+            <div class="trainer-advice" id="trainerAdvice"></div>
             <div class="map-bottom">
                 <button class="pixel-btn blue" onclick="goMap()">맵으로 돌아가기</button>
             </div>
@@ -683,7 +731,7 @@ function genQuestion(tier, roll) {
                 const w = pick([ans + 10, ans - 10, ans + 100, ans - 100, ans + b, a * (b + 1)]);
                 if (w !== ans && w > 0) wrongs.add(w);
             }
-            return { type: 'mc', text: `${a} × ${b} = ?`, answer: String(ans),
+            return { type: 'mc', cat: 'multBasic', text: `${a} × ${b} = ?`, answer: String(ans),
                      choices: shuffle([ans, ...wrongs]).map(String),
                      hint: `일의 자리부터 차례로! ${a % 10} × ${b} = ${(a % 10) * b}부터 시작해 보자.`,
                      principle: `세 자리 수 × 한 자리 수는 <b>일 → 십 → 백</b> 자리 순서로 곱해. 받아올림이 생기면 윗자리에 작게 적어 두고 잊지 말고 더해 주자!` };
@@ -696,7 +744,7 @@ function genQuestion(tier, roll) {
                 const w = pick([q + 10, q - 10, q + 1, q - 1, q + 100]);
                 if (w !== q && w > 0) wrongs.add(w);
             }
-            return { type: 'mc', text: `${a} ÷ ${b} = ?`, answer: String(q),
+            return { type: 'mc', cat: 'divBasic', text: `${a} ÷ ${b} = ?`, answer: String(q),
                      choices: shuffle([q, ...wrongs]).map(String),
                      hint: `백의 자리부터 나눠 보자. ${Math.floor(a / 100)} ÷ ${b}부터!`,
                      principle: `나눗셈은 곱셈과 반대로 <b>가장 높은 자리부터</b>! 백 → 십 → 일 순서로 한 자리씩 나누면 몫이 차례로 완성돼.` };
@@ -708,7 +756,7 @@ function genQuestion(tier, roll) {
             // (세 자리) × 몇십
             const a = ri(110, 350), b = ri(2, 5) * 10;
             const ans = a * b;
-            return { type: 'input', text: `${a} × ${b} = ?`, answer: String(ans),
+            return { type: 'input', cat: 'multBasic', text: `${a} × ${b} = ?`, answer: String(ans),
                      placeholder: '곱을 쓰세요',
                      hint: `${b} = ${b / 10} × 10이야. 먼저 ${a} × ${b / 10} = ${a * (b / 10)}을 구하고 0을 붙이자!`,
                      principle: `몇십을 곱할 땐 <b>(몇)을 곱한 뒤 0을 하나 붙이기</b>! ${b}은 ${b / 10} × 10이니까, ×${b / 10}을 먼저 하고 ×10은 0으로 처리하는 거야. 0을 빠뜨리면 답이 10배 작아져!` };
@@ -718,7 +766,7 @@ function genQuestion(tier, roll) {
             const small = Math.random() < 0.35;
             const b = ri(12, 25), q = small ? ri(3, Math.floor(99 / b)) : ri(12, 40);
             const a = b * q;
-            return { type: 'input', text: `${a} ÷ ${b} = ?  (몫을 쓰세요)`, answer: String(q),
+            return { type: 'input', cat: 'divBasic', text: `${a} ÷ ${b} = ?  (몫을 쓰세요)`, answer: String(q),
                      placeholder: '몫을 쓰세요',
                      hint: `${b} × 10 = ${b * 10}, ${b} × 20 = ${b * 20}... 몇십부터 어림해 보자!`,
                      principle: `두 자리 수로 나눌 땐 <b>몫을 몇십으로 어림</b>하는 게 먼저야! 나누는 수 × 10, × 20, × 30...을 차례로 계산해서 나눠지는 수에 가까운 범위를 찾자.` };
@@ -733,7 +781,7 @@ function genQuestion(tier, roll) {
             const t = Math.floor(b / 10) * 10, o = b % 10;
             // 어림값: 계산 전 어림 → 계산 후 검토 습관 (2022 개정 강조)
             const estA = Math.round(a / 100) * 100 || 100, estB = Math.round(b / 10) * 10 || 10;
-            return { type: 'input', text: `${a} × ${b} = ?`, answer: String(ans),
+            return { type: 'input', cat: 'multAdv', text: `${a} × ${b} = ?`, answer: String(ans),
                      placeholder: '곱을 쓰세요',
                      hint: `먼저 어림! 약 ${estA} × ${estB} = ${fmt(estA * estB)}쯤이야. 정확히는 쪼개서: ${a} × ${t} = ${fmt(a * t)}, ${a} × ${o} = ${fmt(a * o)}. 둘을 더하면?`,
                      principle: `① <b>어림 먼저</b>: 약 ${estA} × ${estB} = ${fmt(estA * estB)}쯤이라고 짐작해 두면 엉뚱한 답을 걸러낼 수 있어!<br>② <b>쪼개서 곱하기</b>: ${b} = ${t} + ${o}이니까 ×${t}와 ×${o}를 각각 구해 더해. 세로셈 둘째 줄은 <b>한 칸 왼쪽</b>!<br>③ 답이 나오면 <b>어림값과 비교</b>해 검토!` };
@@ -741,7 +789,7 @@ function genQuestion(tier, roll) {
             // 몫 구하기 (나머지 있음)
             const b = ri(12, 28), q = ri(13, 38), rem = ri(1, b - 1);
             const a = b * q + rem;
-            return { type: 'input', text: `${a} ÷ ${b}의 <b>몫</b>은? (나머지가 있어요)`, answer: String(q),
+            return { type: 'input', cat: 'divAdv', text: `${a} ÷ ${b}의 <b>몫</b>은? (나머지가 있어요)`, answer: String(q),
                      placeholder: '몫을 쓰세요',
                      hint: `${b} × ${q - 3} = ${b * (q - 3)}, ${b} × ${q + 2} = ${b * (q + 2)}... 이 사이에서 찾아보자!`,
                      principle: `몫은 <b>어림 → 곱해서 확인</b> 순서로 찾아! 그리고 <b>나머지는 나누는 수보다 작아야</b> 해. 나머지가 더 크면 "한 번 더 나눌 수 있다"는 뜻이니까 몫을 키워야 해.` };
@@ -749,7 +797,7 @@ function genQuestion(tier, roll) {
             // 나머지 구하기
             const b = ri(12, 28), q = ri(13, 38), rem = ri(1, b - 1);
             const a = b * q + rem;
-            return { type: 'input', text: `${a} ÷ ${b} = ${q} ··· ?  <b>나머지</b>는?`, answer: String(rem),
+            return { type: 'input', cat: 'divAdv', text: `${a} ÷ ${b} = ${q} ··· ?  <b>나머지</b>는?`, answer: String(rem),
                      placeholder: '나머지를 쓰세요',
                      hint: `${b} × ${q} = ${b * q}. 그럼 ${a} - ${b * q} = ?`,
                      principle: `나머지 = 나눠지는 수 − (나누는 수 × 몫)! 나누고 <b>남은 것</b>이 나머지야. 나머지는 <b>항상 나누는 수보다 작아야</b> 한다는 것도 기억해!` };
@@ -757,7 +805,7 @@ function genQuestion(tier, roll) {
             // 역산 (검산 공식 거꾸로)
             const b = ri(12, 25), q = ri(14, 32), rem = ri(1, b - 1);
             const a = b * q + rem;
-            return { type: 'input',
+            return { type: 'input', cat: 'inverse',
                      text: `어떤 수를 ${b}로 나누면 몫이 ${q}, 나머지가 ${rem}이에요. 어떤 수는?`,
                      answer: String(a), placeholder: '어떤 수를 쓰세요',
                      hint: `검산 공식! 나누는 수 × 몫 + 나머지 = ${b} × ${q} + ${rem}`,
@@ -772,7 +820,7 @@ function genQuestion(tier, roll) {
         const q = ri(8, 28), rem = ri(1, per - 1);
         const total = per * q + rem;
         const item = pick([['사과', '봉지에', '개씩 담으면, 봉지는'], ['학생', '버스에', '명씩 타면, 버스는'], ['연필', '상자에', '자루씩 담으면, 상자는']]);
-        return { type: 'input',
+        return { type: 'input', cat: 'word',
                  text: `${item[0]} ${fmt(total)}${item[2].includes('명') ? '명' : '개'}을(를) 한 ${item[1]} ${per}${item[2]} 최소 몇 개(대) 필요할까?`,
                  answer: String(q + 1), placeholder: '수를 쓰세요',
                  hint: `${total} ÷ ${per} = ${q} ··· ${rem}. 남은 ${rem}도 자리가 필요해! 올림!`,
@@ -783,7 +831,7 @@ function genQuestion(tier, roll) {
         const note = pick([1500, 2000, 2500, 3000]);
         const cnt = ri(9, 16), rem = ri(1, pencil - 1);
         const money = note + pencil * cnt + rem;
-        return { type: 'input',
+        return { type: 'input', cat: 'word',
                  text: `용돈 ${fmt(money)}원으로 ${fmt(note)}원짜리 공책 1권을 사고, 남은 돈으로 ${pencil}원짜리 연필을 최대 몇 자루 살 수 있을까?`,
                  answer: String(cnt), placeholder: '자루 수를 쓰세요',
                  hint: `먼저 ${fmt(money)} - ${fmt(note)} = ${fmt(money - note)}원. 그다음 ÷ ${pencil}의 몫!`,
@@ -794,7 +842,7 @@ function genQuestion(tier, roll) {
         const buses = ri(4, 7), remPpl = ri(1, seat - 1);
         const students = seat * (buses - 1) + remPpl;
         const empty = seat * buses - students;
-        return { type: 'input',
+        return { type: 'input', cat: 'word',
                  text: `학생 ${students}명이 ${seat}인승 버스를 타요. 버스 ${buses}대를 빌렸다면 <b>빈 좌석</b>은 몇 개일까?`,
                  answer: String(empty), placeholder: '빈 좌석 수',
                  hint: `전체 좌석 = ${seat} × ${buses} = ${seat * buses}. 여기서 학생 수를 빼자!`,
@@ -807,6 +855,7 @@ const game = {
     caught: new Set(JSON.parse(localStorage.getItem('pokemath-dex') || '[]')),
     briefed: new Set(JSON.parse(localStorage.getItem('pokemath-briefed') || '[]')),
     teraSet: new Set(JSON.parse(localStorage.getItem('pokemath-tera') || '[]')),
+    stats: JSON.parse(localStorage.getItem('pokemath-stats') || '{}'),  // 유형별 {c:정답, t:시도}
     vmaxCleared: new Set(JSON.parse(localStorage.getItem('pokemath-vmax') || '[]')),
     pendingArea: null,
     area: null,
@@ -828,6 +877,7 @@ function save() {
         localStorage.setItem('pokemath-briefed', JSON.stringify([...game.briefed]));
         localStorage.setItem('pokemath-tera', JSON.stringify([...game.teraSet]));
         localStorage.setItem('pokemath-vmax', JSON.stringify([...game.vmaxCleared]));
+        localStorage.setItem('pokemath-stats', JSON.stringify(game.stats));
     } catch (e) {}
 }
 
@@ -1001,6 +1051,7 @@ function startRaid(key) {
     const area = AREAS[key];
     const boss = RAIDS[key];
     game.raidSteps = genRaidScenario();
+    game.raidSteps.forEach(s => { if (!s.cat) s.cat = 'word'; });
 
     game.enemy = {
         id: boss.id, name: boss.name, lv: boss.lv,
@@ -1163,6 +1214,10 @@ function answerInput() {
 // ════ 정답 처리 ════
 function resolveAnswer(correct) {
     game.phase = 'resolving';
+    // 유형별 학습 통계 누적 (트레이너 카드)
+    const statCat = (game.currentQ && game.currentQ.cat) || 'etc';
+    const st = game.stats[statCat] || (game.stats[statCat] = { c: 0, t: 0 });
+    st.t++; if (correct) st.c++;
     if (correct) {
         playSound('correct');
         const sprite = $('enemySprite');
@@ -1378,6 +1433,50 @@ function renderDex() {
     }
     $('dexProgress').textContent = game.caught.size + ' / ' + dexTotal();
 }
+
+// ════ 트레이너 카드 (유형별 학습 리포트) ════
+const CATS = [
+    ['multBasic', '곱셈 기초',   '🌿 풀숲 · ⛰ 동굴'],
+    ['multAdv',   '곱셈 고급',   '🐉 용의 둥지'],
+    ['divBasic',  '나눗셈 기초', '🌿 풀숲 · ⛰ 동굴'],
+    ['divAdv',    '몫과 나머지', '🐉 용의 둥지'],
+    ['inverse',   '역산·검산',   '🐉 용의 둥지'],
+    ['word',      '문장제',      '✨ 전설의 제단 · ⚡VMAX 레이드']
+];
+
+function renderTrainer() {
+    $('trainerCardRank').textContent = game.caught.size + ' / ' + dexTotal();
+    $('trainerCardTitle').textContent = trainerRank() + (hasMegaStone() ? ' 💎' : '');
+    $('trainerCardSub').textContent =
+        `도감 ${game.caught.size}마리 · 테라 ✦ ${game.teraSet.size} · VMAX ⚡ ${game.vmaxCleared.size}`;
+
+    const list = $('statList');
+    list.innerHTML = '';
+    let weakest = null;
+    for (const [key, label, where] of CATS) {
+        const st = game.stats[key];
+        const row = document.createElement('div');
+        row.className = 'stat-row';
+        if (!st || st.t === 0) {
+            row.innerHTML = `<div class="stat-name">${label}</div>
+                <div class="stat-bar-outer"><div class="stat-bar-inner" style="width:0%"></div></div>
+                <div class="stat-val">기록 없음</div>`;
+        } else {
+            const pct = Math.round(st.c / st.t * 100);
+            const color = pct >= 80 ? 'var(--hp-green)' : pct >= 50 ? 'var(--hp-yellow)' : 'var(--hp-red)';
+            row.innerHTML = `<div class="stat-name">${label}</div>
+                <div class="stat-bar-outer"><div class="stat-bar-inner" style="width:${pct}%; background:${color};"></div></div>
+                <div class="stat-val">${pct}% (${st.c}/${st.t})</div>`;
+            // 3회 이상 시도한 유형 중 정답률이 가장 낮은 곳 추천
+            if (st.t >= 3 && (!weakest || pct < weakest.pct)) weakest = { label, where, pct };
+        }
+        list.appendChild(row);
+    }
+    $('trainerAdvice').innerHTML = weakest && weakest.pct < 80
+        ? `&#x1F4A1; <b>${weakest.label}</b> 능력치가 ${weakest.pct}%야. <b>${weakest.where}</b>에서 연습하면 강해질 거야!`
+        : `&#x1F31F; 모든 능력치가 튼튼해! 새로운 사냥터와 VMAX 레이드에 도전해 보자!`;
+}
+function goTrainer() { renderTrainer(); showScreen('trainerScreen'); }
 
 // ════ 사운드 (Web Audio) ════
 function ensureAudio() {
