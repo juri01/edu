@@ -742,28 +742,31 @@ function angleSVG(deg) {
     const rad = d => d * Math.PI / 180;
     const px = d => (cx + r * Math.cos(rad(d))).toFixed(1);
     const py = d => (cy - r * Math.sin(rad(d))).toFixed(1);
-    let ticks = '';
+    let ticks = '', labels = '';
     for (let d = 0; d <= 180; d += 10) {
-        const r1 = r - (d % 30 === 0 ? 13 : 7);
+        const major = d % 30 === 0;
+        const hit = d === deg; // 정답 변이 닿는 눈금은 파란색으로 강조
+        const r1 = r - (major ? 11 : 7);
         const x1 = (cx + r1 * Math.cos(rad(d))).toFixed(1);
         const y1 = (cy - r1 * Math.sin(rad(d))).toFixed(1);
-        ticks += `<line x1="${x1}" y1="${y1}" x2="${px(d)}" y2="${py(d)}" stroke="#8898a8" stroke-width="1.5"/>`;
-        if (d % 30 === 0) {
-            const rt = r - 24;
-            const tx = (cx + rt * Math.cos(rad(d))).toFixed(1);
-            const ty = (cy - rt * Math.sin(rad(d)) + 4).toFixed(1);
-            ticks += `<text x="${tx}" y="${ty}" font-size="10" font-weight="700" text-anchor="middle" fill="#667788">${d}</text>`;
-        }
+        ticks += `<line x1="${x1}" y1="${y1}" x2="${px(d)}" y2="${py(d)}" stroke="${hit ? '#1565c0' : '#8898a8'}" stroke-width="${hit ? 3 : 1.5}"/>`;
+        // 라벨은 10°마다 — 변 위에 가려지지 않게 맨 나중에 흰 외곽선과 함께 그린다
+        const rt = r - 18;
+        const tx = (cx + rt * Math.cos(rad(d))).toFixed(1);
+        const ty = (cy - rt * Math.sin(rad(d)) + 2.5).toFixed(1);
+        labels += `<text x="${tx}" y="${ty}" font-size="${major ? 8 : 6}" font-weight="${major ? 800 : 600}" text-anchor="middle" fill="${hit ? '#1565c0' : major ? '#445566' : '#778899'}" paint-order="stroke" stroke="#ffffff" stroke-width="2">${d}</text>`;
     }
     const arcR = 24;
     const ax = (cx + arcR * Math.cos(rad(deg))).toFixed(1);
     const ay = (cy - arcR * Math.sin(rad(deg))).toFixed(1);
-    return `<svg width="230" height="118" viewBox="0 0 220 113" style="max-width:100%;">
+    return `<svg width="380" height="196" viewBox="0 0 220 113" style="max-width:100%; height:auto;">
         <path d="M ${cx - r} ${cy} A ${r} ${r} 0 0 1 ${cx + r} ${cy} Z" fill="#eef4fb" stroke="#aabbcc" stroke-width="2"/>
         ${ticks}
         <path d="M ${cx + arcR} ${cy} A ${arcR} ${arcR} 0 0 0 ${ax} ${ay}" fill="none" stroke="#ee6b2f" stroke-width="2.5"/>
         <line x1="${cx}" y1="${cy}" x2="${cx + r}" y2="${cy}" stroke="#303943" stroke-width="3.5" stroke-linecap="round"/>
         <line x1="${cx}" y1="${cy}" x2="${px(deg)}" y2="${py(deg)}" stroke="#1565c0" stroke-width="3.5" stroke-linecap="round"/>
+        ${labels}
+        <circle cx="${px(deg)}" cy="${py(deg)}" r="3.5" fill="#1565c0" stroke="#fff" stroke-width="1.2"/>
         <circle cx="${cx}" cy="${cy}" r="4" fill="#303943"/>
     </svg>`;
 }
@@ -866,12 +869,12 @@ function genQuestion(tier, roll) {
     if (tier === 5) {
         const r5 = (roll !== undefined) ? roll : Math.random();
         if (r5 < 0.3) {
-            // 각도기에서 각도 읽기
-            const ang = ri(2, 34) * 5;
+            // 각도기에서 각도 읽기 (눈금과 일치하도록 10° 단위로만 출제)
+            const ang = ri(1, 17) * 10;
             return { type: 'input', cat: 'angle', svg: angleSVG(ang),
                      text: `각도기 위 <b style="color:#1565c0;">파란 변</b>이 가리키는 각도는 몇 도(°)일까?`,
                      answer: String(ang), placeholder: '각도(°)',
-                     hint: `밑금(0°)에서 시작해 눈금을 세어 보자. 굵은 눈금은 30° 간격이야!`,
+                     hint: `파란 변이 닿은 눈금의 숫자를 읽으면 돼! 밑금(0°)에서 시작해 따라가 보자.`,
                      principle: `각도기 읽기 3단계: ① <b>중심을 꼭짓점에</b> ② <b>밑금을 한 변에</b> ③ <b>0°에서 시작한 쪽 눈금</b>을 따라 읽기! 안쪽/바깥쪽 눈금을 헷갈리지 않게 항상 0°부터 따라가자.` };
         } else if (r5 < 0.55) {
             // 예각/직각/둔각 분류
