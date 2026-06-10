@@ -1,0 +1,2419 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>4학년 수학 3단원: 곱셈과 나눗셈 — 포켓몬 수학 모험</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700;900&family=Press+Start+2P&display=swap');
+
+        :root {
+            /* 3단원 드래곤 테마: 망나뇽 주황 + 미뇽 파랑 */
+            --pika-yellow: #ffb648;
+            --pika-dark: #c77f00;
+            --fire-red: #ee6b2f;
+            --water-blue: #6390f0;
+            --grass-green: #7ac74c;
+            --electric: #f7d02c;
+            --dark: #2b2d42;
+            --gray: #8d99ae;
+            --light: #f8f9fa;
+            --white: #ffffff;
+            --pokeball: #ee1515;
+            --pokeball-dark: #c41212;
+            --purple: #7b62a3;
+            --game-dark: #303943;
+            --game-blue: #3b5ca8;
+        }
+
+        * { margin:0; padding:0; box-sizing:border-box; }
+
+        html { scroll-behavior: smooth; }
+        /* sticky 네비+트래커에 가려지지 않도록 앵커 여백 확보 */
+        .learning-goal, .section, .quiz-section { scroll-margin-top: 150px; }
+
+        body {
+            font-family: 'Noto Sans KR', sans-serif;
+            color: var(--dark);
+            line-height: 1.85;
+            background-color: #eef2f7;
+            background-image:
+                radial-gradient(ellipse at 20% 50%, rgba(99,144,240,0.06) 0%, transparent 50%),
+                radial-gradient(ellipse at 80% 20%, rgba(255,203,5,0.05) 0%, transparent 40%),
+                url("data:image/svg+xml,%3Csvg width='40' height='40' viewBox='0 0 40 40' xmlns='http://www.w3.org/2000/svg'%3E%3Ccircle cx='20' cy='20' r='1.5' fill='%23dde3ed' opacity='0.6'/%3E%3C/svg%3E");
+        }
+
+        /* HEADER */
+        .header {
+            background: linear-gradient(180deg, #1a1a2e 0%, #16213e 40%, #0f3460 100%);
+            color: white;
+            padding: 44px 24px 60px;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+        .header::before {
+            content: '';
+            position: absolute; inset: 0;
+            background-image:
+                radial-gradient(1px 1px at 10% 20%, #fff 50%, transparent 100%),
+                radial-gradient(1.5px 1.5px at 30% 65%, #ffe 50%, transparent 100%),
+                radial-gradient(1px 1px at 50% 10%, #fff 50%, transparent 100%),
+                radial-gradient(2px 2px at 70% 40%, #ffd 50%, transparent 100%),
+                radial-gradient(1px 1px at 85% 75%, #fff 50%, transparent 100%),
+                radial-gradient(1.5px 1.5px at 15% 80%, #ffe 50%, transparent 100%),
+                radial-gradient(1px 1px at 95% 15%, #fff 50%, transparent 100%),
+                radial-gradient(1px 1px at 60% 85%, #fff 50%, transparent 100%);
+            animation: twinkle 3s ease-in-out infinite alternate;
+        }
+        @keyframes twinkle { from { opacity: 0.6; } to { opacity: 1; } }
+        .header::after {
+            content: '';
+            position: absolute; bottom: -2px; left: 0;
+            width: 100%; height: 50px;
+            background: #eef2f7;
+            border-radius: 60% 60% 0 0;
+        }
+        .header .pokeball-bg {
+            position: absolute;
+            width: 220px; height: 220px;
+            border: 10px solid rgba(255,255,255,0.06);
+            border-radius: 50%;
+            top: -40px; right: -30px;
+            background: linear-gradient(180deg,
+                rgba(238,21,21,0.12) 0%, rgba(238,21,21,0.12) 48%,
+                rgba(255,255,255,0.1) 48%, rgba(255,255,255,0.1) 52%,
+                rgba(255,255,255,0.06) 52%, rgba(255,255,255,0.06) 100%);
+        }
+        .header .pokeball-bg::after {
+            content: '';
+            position: absolute;
+            width: 40px; height: 40px;
+            border: 8px solid rgba(255,255,255,0.1);
+            border-radius: 50%;
+            top: 50%; left: 50%;
+            transform: translate(-50%,-50%);
+            background: rgba(255,255,255,0.05);
+        }
+        .header h1 {
+            font-size: 2.2rem; font-weight: 900;
+            position: relative; z-index: 1;
+            text-shadow: 0 2px 0 #c6a700, 0 0 18px rgba(255,203,5,0.35);
+            color: var(--pika-yellow);
+        }
+        .header .subtitle {
+            font-size: 1rem; opacity: 0.85;
+            margin-top: 8px; position: relative; z-index: 1;
+            color: #a8c8ff;
+        }
+        .header .badge-row {
+            display: flex; gap: 8px; justify-content: center;
+            margin-top: 14px; position: relative; z-index: 1; flex-wrap: wrap;
+        }
+        .header .badge {
+            display: inline-block;
+            background: rgba(255,203,5,0.15);
+            border: 1px solid rgba(255,203,5,0.4);
+            padding: 3px 14px; border-radius: 20px;
+            font-size: 0.82rem; color: var(--pika-yellow);
+        }
+
+        /* NAV */
+        .nav {
+            background: #fff;
+            padding: 10px 20px;
+            display: flex; gap: 6px; flex-wrap: wrap;
+            justify-content: center;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+            position: sticky; top: 0; z-index: 100;
+            border-bottom: 2px solid #eef2f7;
+        }
+        .nav a {
+            text-decoration: none; color: var(--game-dark);
+            font-weight: 600; font-size: 0.82rem;
+            padding: 6px 14px; border-radius: 20px;
+            border: 1.5px solid #dde3ed;
+            transition: all 0.2s;
+            background: #f8f9fb;
+        }
+        .nav a:hover, .nav a:focus {
+            background: var(--pika-yellow); color: var(--game-dark);
+            border-color: var(--pika-yellow);
+            box-shadow: 0 2px 8px rgba(255,203,5,0.3);
+        }
+
+        .container { max-width: 920px; margin: 0 auto; padding: 28px 18px; }
+
+        /* LEARNING GOAL */
+        .learning-goal {
+            background: #fff;
+            border: 1px solid #dde3ed;
+            border-radius: 12px; padding: 28px 26px 24px; margin-bottom: 36px;
+            position: relative;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.06);
+            border-left: 4px solid var(--pokeball);
+        }
+        .learning-goal::before {
+            content: '';
+            position: absolute; top: 8px; left: 16px;
+            width: 12px; height: 12px;
+            background: radial-gradient(circle at 35% 35%, #64b5f6, #1565c0);
+            border-radius: 50%;
+            border: 2px solid #aab;
+            box-shadow: inset -1px -1px 3px rgba(0,0,0,0.2), 18px 0 0 #ef5350, 33px 0 0 #fdd835;
+        }
+        .learning-goal h2 {
+            font-size: 1.15rem; color: var(--game-dark); margin-bottom: 10px;
+            margin-top: 16px;
+        }
+        .learning-goal ul { padding-left: 18px; }
+        .learning-goal li { margin-bottom: 4px; }
+
+        /* SECTION */
+        .section {
+            background: #fff;
+            border-radius: 14px; padding: 32px 28px;
+            margin-bottom: 28px;
+            border: 1px solid #dde3ed;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.06), 0 1px 3px rgba(0,0,0,0.04);
+            position: relative;
+        }
+        .section::before {
+            content: '';
+            position: absolute; top: 0; left: 0; right: 0;
+            height: 4px;
+            background: linear-gradient(90deg,
+                var(--pokeball) 0%, var(--pika-yellow) 50%,
+                var(--water-blue) 100%);
+            border-radius: 14px 14px 0 0;
+        }
+        .section h2 {
+            font-size: 1.4rem; font-weight: 800;
+            margin-bottom: 20px; display: flex; align-items: center; gap: 10px;
+            margin-top: 4px;
+        }
+        .section h3 {
+            font-size: 1.1rem; color: var(--game-dark);
+            margin: 22px 0 10px; padding: 6px 12px;
+            background: linear-gradient(90deg, rgba(255,203,5,0.2), transparent);
+            border-left: 4px solid var(--pika-yellow);
+            border-radius: 0 8px 8px 0;
+        }
+        .section-icon {
+            display: inline-flex; align-items: center; justify-content: center;
+            width: 34px; height: 34px;
+            background: linear-gradient(135deg, #ef4444, #dc2626); color: white;
+            border-radius: 10px; font-weight: 800; font-size: 0.9rem;
+            flex-shrink: 0;
+            border: none;
+            box-shadow: 0 2px 6px rgba(220,38,38,0.25);
+        }
+
+        /* INFO / EXAMPLE BOXES */
+        .info-box {
+            border-radius: 12px; padding: 18px 22px; margin: 18px 0;
+            border: 1.5px solid #bfdbfe;
+            background: linear-gradient(135deg, #eff6ff, #f8faff);
+        }
+        .info-box.green {
+            background: linear-gradient(135deg, #f0fdf4, #f8fff8);
+            border-color: #86efac;
+        }
+        .info-box.yellow {
+            background: linear-gradient(135deg, #fefce8, #fffef5);
+            border-color: #fde68a;
+        }
+        .info-box.pink {
+            background: linear-gradient(135deg, #fff1f2, #fff8f8);
+            border-color: #fca5a5;
+        }
+        .info-box .title { font-weight: 700; font-size: 1.02rem; margin-bottom: 6px; }
+
+        .example-card {
+            background: #fffef5;
+            border: 1.5px solid #f0e6b8;
+            border-radius: 12px; padding: 20px 22px; margin: 18px 0;
+            box-shadow: 0 2px 10px rgba(198,167,0,0.08);
+        }
+        .example-card .tag {
+            display: inline-block; background: var(--pika-yellow);
+            color: #5d4e00; padding: 2px 14px; border-radius: 12px;
+            font-size: 0.82rem; font-weight: 700; margin-bottom: 8px;
+            border: none;
+        }
+
+        /* PLACE VALUE TABLE */
+        .place-chart { width: 100%; overflow-x: auto; margin: 18px 0; -webkit-overflow-scrolling: touch; }
+        .place-chart table { width: 100%; border-collapse: collapse; }
+        .place-chart th {
+            padding: 10px 6px; font-weight: 700;
+            text-align: center; font-size: 0.85rem;
+        }
+        .place-chart td {
+            padding: 12px 6px; text-align: center;
+            font-size: 1.25rem; font-weight: 700;
+            border: 2px solid #bbb; min-width: 42px;
+        }
+        .group-header { font-size: 0.72rem; color: white; padding: 5px; text-align: center; font-weight: 700; border-radius: 4px 4px 0 0; }
+        .group-jo { background: #e91e63; } .group-eok { background: #9c27b0; }
+        .group-man { background: #2196f3; } .group-il { background: #4caf50; }
+        .h-jo { background: #fce4ec; color: #c62828; }
+        .h-eok { background: #f3e5f5; color: #6a1b9a; }
+        .h-man { background: #e3f2fd; color: #1565c0; }
+        .h-il { background: #e8f5e9; color: #2e7d32; }
+        .d-man { background: #f0f7ff; } .d-il { background: #f0fff4; }
+        .d-eok { background: #faf0ff; } .d-jo { background: #fff0f3; }
+
+        /* NUMBER DISPLAY */
+        .number-display {
+            display: flex; align-items: center; justify-content: center;
+            flex-wrap: wrap; gap: 8px; margin: 18px 0; padding: 18px;
+            background: rgba(0,0,0,0.04); border-radius: 10px;
+            border: 2px dashed #ccc;
+        }
+        .num-group { display: flex; gap: 3px; }
+        .num-digit {
+            width: 40px; height: 50px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1.4rem; font-weight: 700; border-radius: 6px; color: white;
+            border: 2px solid rgba(0,0,0,0.15);
+        }
+        .num-unit {
+            font-size: 0.78rem; font-weight: 700; color: white;
+            padding: 2px 10px; border-radius: 4px; margin-top: 3px;
+        }
+        .num-group-wrapper { text-align: center; }
+        .bg-jo { background: #e91e63; } .bg-eok { background: #9c27b0; }
+        .bg-man { background: #2196f3; } .bg-il { background: #4caf50; }
+
+        /* COUNTING */
+        .counting-row {
+            display: flex; align-items: center; gap: 8px;
+            flex-wrap: wrap; margin: 12px 0;
+        }
+        .counting-box {
+            padding: 9px 15px; border-radius: 8px;
+            font-weight: 700; font-size: 0.98rem; text-align: center;
+            border: 2px solid rgba(0,0,0,0.1);
+        }
+        .counting-arrow { font-size: 1.1rem; color: var(--pokeball); font-weight: 700; }
+
+        /* COMPARE */
+        .compare-row {
+            display: flex; align-items: center; justify-content: center;
+            gap: 14px; margin: 14px 0; flex-wrap: wrap;
+        }
+        .compare-num {
+            font-size: 1.3rem; font-weight: 700;
+            padding: 10px 18px; border-radius: 8px;
+            background: #e8ecff;
+            border: 2px solid var(--water-blue);
+        }
+        .compare-sign { font-size: 1.8rem; font-weight: 900; color: var(--pokeball); }
+
+        /* GRID VISUAL */
+        .grid-multiply {
+            display: flex; align-items: center; gap: 12px;
+            flex-wrap: wrap; justify-content: center;
+        }
+        .grid-multiply .times { font-size: 1.2rem; font-weight: 700; color: var(--gray); }
+
+        /* STEP LIST */
+        .step-list { counter-reset: steps; list-style: none; padding: 0; }
+        .step-list li {
+            counter-increment: steps;
+            padding: 11px 14px 11px 50px; position: relative;
+            margin-bottom: 8px; background: rgba(0,0,0,0.03); border-radius: 8px;
+            border: 1px solid rgba(0,0,0,0.06);
+        }
+        .step-list li::before {
+            content: counter(steps);
+            position: absolute; left: 12px; top: 11px;
+            width: 26px; height: 26px;
+            background: linear-gradient(135deg, #6366f1, #4f46e5); color: white;
+            border-radius: 8px;
+            display: flex; align-items: center; justify-content: center;
+            font-weight: 700; font-size: 0.82rem;
+            border: none;
+        }
+
+        /* STORY BOX */
+        .story-box {
+            background: linear-gradient(135deg, #f8f9fb, #fff);
+            border: 1.5px solid #dde3ed;
+            border-radius: 12px;
+            padding: 20px 22px; margin: 18px 0;
+            position: relative;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.04);
+            border-left: 4px solid var(--water-blue);
+        }
+        .story-box::after {
+            content: '\25BC';
+            position: absolute; bottom: 6px; right: 14px;
+            color: var(--gray); font-size: 0.7rem;
+            animation: blink 1s steps(2) infinite;
+        }
+        @keyframes blink { 50% { opacity: 0; } }
+        .story-box .speaker {
+            display: inline-flex; align-items: center; gap: 8px;
+            font-weight: 700; font-size: 0.95rem; margin-bottom: 8px;
+            background: linear-gradient(135deg, var(--game-dark), #3d4654);
+            color: white;
+            padding: 4px 14px 4px 6px; border-radius: 8px;
+            margin-left: -2px;
+        }
+        .story-box .bubble {
+            background: transparent; border-radius: 0;
+            padding: 8px 4px; position: relative;
+            border: none;
+        }
+        .story-box .bubble::before { display: none; }
+
+        /* ====== PROGRESS TRACKER (sticky) ====== */
+        .progress-tracker {
+            background: linear-gradient(135deg, #1e293b, #0f172a);
+            border-radius: 12px;
+            padding: 12px 18px;
+            margin-bottom: 24px;
+            box-shadow: 0 4px 16px rgba(0,0,0,0.12);
+            border: 1px solid rgba(255,255,255,0.08);
+            position: sticky;
+            top: 52px;
+            z-index: 90;
+        }
+        .tracker-top {
+            display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+            margin-bottom: 8px;
+        }
+        .tracker-character {
+            display: flex; align-items: center; gap: 6px;
+        }
+        .tracker-character img {
+            width: 36px; height: 36px; object-fit: contain;
+            filter: drop-shadow(1px 2px 3px rgba(0,0,0,0.3));
+        }
+        .tracker-level {
+            font-family: 'Press Start 2P', monospace;
+            font-size: 0.55rem; color: var(--pika-yellow);
+            letter-spacing: 1px;
+        }
+        .tracker-xp-wrap { flex: 1; min-width: 150px; }
+        .tracker-xp-bar-outer {
+            background: rgba(255,255,255,0.1); border-radius: 10px; height: 18px;
+            overflow: hidden; position: relative;
+            border: 1px solid rgba(255,255,255,0.12);
+        }
+        .tracker-xp-bar {
+            height: 100%; border-radius: 10px;
+            background: linear-gradient(90deg, #22c55e, #4ade80);
+            transition: width 0.8s ease; width: 0%;
+            box-shadow: 0 0 8px rgba(74,222,128,0.3);
+        }
+        .tracker-xp-label {
+            position: absolute; top: 0; left: 8px; right: 8px;
+            text-align: left; font-size: 0.55rem; font-weight: 700;
+            line-height: 18px; color: #fff;
+            text-shadow: 1px 1px 0 rgba(0,0,0,0.5);
+            font-family: 'Press Start 2P', monospace;
+            letter-spacing: 0.5px;
+        }
+        .tracker-dots {
+            display: flex; align-items: center; gap: 4px; flex-wrap: wrap; margin-top: 6px;
+        }
+        .tracker-section-label {
+            font-size: 0.65rem; color: rgba(255,255,255,0.6);
+            font-weight: 700; min-width: 36px; text-align: center;
+        }
+        .tracker-dot {
+            width: 14px; height: 14px; border-radius: 50%;
+            background: rgba(255,255,255,0.12); border: 1.5px solid rgba(255,255,255,0.2);
+            transition: all 0.3s;
+        }
+        .tracker-dot.correct { background: #22c55e; border-color: #4ade80; box-shadow: 0 0 6px rgba(74,222,128,0.4); }
+        .tracker-dot.wrong { background: #f97316; border-color: #fb923c; }
+        .tracker-dot.current { animation: dotPulse 1s infinite; border-color: var(--pika-yellow); }
+        @keyframes dotPulse { 0%,100% { box-shadow: 0 0 0 rgba(255,203,5,0); } 50% { box-shadow: 0 0 8px rgba(255,203,5,0.6); } }
+        .tracker-arrow { color: rgba(255,255,255,0.3); font-size: 0.8rem; margin: 0 2px; }
+        .sound-toggle {
+            background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.3);
+            color: white; border-radius: 4px; padding: 6px 12px;
+            font-size: 0.75rem; cursor: pointer; font-family: 'Noto Sans KR', sans-serif;
+            min-height: 44px; min-width: 44px;
+        }
+        .sound-toggle:hover { background: rgba(255,255,255,0.2); }
+
+        /* ====== QUIZ SECTION ====== */
+        .quiz-section {
+            background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
+            border-radius: 14px; padding: 32px 28px; margin-bottom: 28px;
+            border: 3px solid var(--pika-yellow);
+            box-shadow: 0 8px 32px rgba(0,0,0,0.18), 0 0 0 1px rgba(255,203,5,0.1);
+            position: relative;
+            overflow: hidden;
+        }
+        .quiz-section::before {
+            content: '';
+            position: absolute; inset: 0; border-radius: 11px;
+            background:
+                radial-gradient(ellipse at 15% 10%, rgba(255,203,5,0.08) 0%, transparent 50%),
+                radial-gradient(ellipse at 85% 90%, rgba(99,144,240,0.06) 0%, transparent 50%);
+            pointer-events: none;
+        }
+        .quiz-section h2 {
+            color: var(--pika-yellow); font-size: 1.5rem; margin-bottom: 6px;
+            text-shadow: 0 0 12px rgba(255,203,5,0.3);
+            position: relative;
+        }
+        .quiz-section .desc {
+            color: rgba(255,255,255,0.8); margin-bottom: 24px;
+            text-shadow: none;
+            position: relative;
+        }
+        .diff-badge {
+            display: inline-block; padding: 2px 12px;
+            border-radius: 4px; font-size: 0.75rem; font-weight: 700;
+            margin-left: 8px; vertical-align: middle;
+            border: 1.5px solid;
+        }
+        .diff-easy { background: #e8f5e9; color: #2e7d32; border-color: #66bb6a; }
+        .diff-medium { background: #fff3e0; color: #e65100; border-color: #ffa726; }
+        .diff-hard { background: #fce4ec; color: #c62828; border-color: #ef5350; }
+        .diff-creative { background: #ede7f6; color: #4a148c; border-color: #ab47bc; }
+
+        .quiz-card {
+            background: var(--white); border-radius: 12px;
+            padding: 22px; margin-bottom: 18px;
+            border: 1.5px solid #dde3ed;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+            transition: all 0.3s;
+            position: relative;
+        }
+        .quiz-card.answered-correct {
+            border-color: var(--grass-green);
+            box-shadow: 3px 3px 0 rgba(76,175,80,0.3);
+            animation: correctBurst 0.4s ease;
+        }
+        @keyframes correctBurst { 0% { transform: scale(0.97); } 50% { transform: scale(1.01); } 100% { transform: scale(1); } }
+        .quiz-card.answered-wrong {
+            border-color: #ff9800;
+            box-shadow: 3px 3px 0 rgba(255,152,0,0.2);
+            animation: gentleShake 0.3s ease;
+        }
+        @keyframes gentleShake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
+        .quiz-card.legendary {
+            border: 3px solid transparent;
+            background-image:
+                linear-gradient(#fff, #fff),
+                linear-gradient(135deg, #e91e63, #9c27b0, #2196f3, #00bcd4);
+            background-origin: border-box;
+            background-clip: padding-box, border-box;
+            box-shadow: 4px 4px 0 rgba(156,39,176,0.2), 0 0 20px rgba(156,39,176,0.08);
+            animation: legendaryGlow 3s ease-in-out infinite alternate;
+        }
+        @keyframes legendaryGlow {
+            from { box-shadow: 4px 4px 0 rgba(156,39,176,0.2), 0 0 12px rgba(156,39,176,0.06); }
+            to { box-shadow: 4px 4px 0 rgba(156,39,176,0.2), 0 0 24px rgba(156,39,176,0.15); }
+        }
+        .quiz-card.legendary .quiz-number {
+            background: linear-gradient(135deg, #e91e63, #9c27b0);
+            box-shadow: 0 2px 6px rgba(156,39,176,0.3);
+        }
+
+        .quiz-number {
+            display: inline-flex; align-items: center; justify-content: center;
+            width: 28px; height: 28px;
+            background: linear-gradient(135deg, #6366f1, #4f46e5); color: white;
+            border-radius: 8px; font-weight: 700; font-size: 0.82rem;
+            margin-right: 8px; flex-shrink: 0;
+            border: none;
+            box-shadow: 0 2px 6px rgba(99,102,241,0.25);
+        }
+        .quiz-question {
+            font-weight: 500; font-size: 1.02rem;
+            margin-bottom: 14px; display: flex; align-items: flex-start;
+            line-height: 1.7;
+        }
+        .quiz-question span { padding-top: 2px; }
+        /* 문장 속 스프라이트는 작게 — 줄 간격이 벌어지지 않게 */
+        .quiz-question .poke-sprite-sm { width: 36px; height: 36px; }
+        .quiz-question .poke-sprite-quiz { width: 40px; height: 40px; }
+        .quiz-question .diff-badge { margin-left: 0; margin-bottom: 4px; }
+
+        .quiz-options {
+            display: grid; grid-template-columns: 1fr 1fr;
+            gap: 9px; margin-bottom: 12px;
+        }
+        .quiz-option {
+            padding: 11px 14px; border: 1.5px solid #dde3ed;
+            border-radius: 10px; cursor: pointer; text-align: center;
+            font-weight: 500; transition: all 0.15s;
+            background: #f8f9fb; font-size: 0.98rem;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+            min-height: 44px;
+        }
+        .quiz-option:hover {
+            border-color: var(--water-blue); background: #e8f0fe;
+            transform: translateY(-1px);
+            box-shadow: 0 3px 10px rgba(99,144,240,0.15);
+        }
+        .quiz-option.selected {
+            border-color: var(--water-blue); background: #e3ecff;
+            font-weight: 700; box-shadow: 0 0 0 2px rgba(99,144,240,0.2);
+        }
+        .quiz-option.correct {
+            border-color: var(--grass-green); background: #e8f5e9; color: #2e7d32;
+            box-shadow: 2px 2px 0 rgba(76,175,80,0.2);
+        }
+        .quiz-option.wrong {
+            border-color: #ff9800; background: #fff3e0; color: #e65100;
+            box-shadow: 2px 2px 0 rgba(255,152,0,0.15);
+        }
+
+        .quiz-input-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+        .quiz-input {
+            padding: 10px 14px; border: 2px solid #bbb;
+            border-radius: 8px; font-size: 1.05rem; font-weight: 500;
+            font-family: 'Noto Sans KR', sans-serif;
+            width: 220px; text-align: center; transition: all 0.2s;
+            box-shadow: inset 2px 2px 4px rgba(0,0,0,0.06);
+            min-height: 44px;
+        }
+        .quiz-input:focus {
+            outline: none; border-color: var(--water-blue);
+            box-shadow: 0 0 0 3px rgba(99,144,240,0.2), inset 2px 2px 4px rgba(0,0,0,0.04);
+        }
+        .quiz-input.correct { border-color: var(--grass-green); background: #e8f5e9; }
+        .quiz-input.wrong { border-color: #ff9800; background: #fff3e0; }
+
+        /* OX OPTIONS */
+        .ox-options { display: flex; gap: 12px; margin-bottom: 12px; }
+        .ox-option {
+            padding: 12px 28px; border: 3px solid #bbb;
+            border-radius: 12px; cursor: pointer; text-align: center;
+            font-weight: 900; font-size: 1.4rem;
+            transition: all 0.15s; background: white;
+            box-shadow: 2px 2px 0 rgba(0,0,0,0.08);
+            min-width: 70px; min-height: 48px;
+        }
+        .ox-option:hover { transform: translateY(-2px); box-shadow: 3px 3px 0 rgba(0,0,0,0.12); }
+        .ox-option.selected { border-color: var(--water-blue); background: #e3ecff; }
+        .ox-option.correct { border-color: var(--grass-green); background: #e8f5e9; color: #2e7d32; }
+        .ox-option.wrong { border-color: #ff9800; background: #fff3e0; color: #e65100; }
+
+        /* BUTTONS */
+        .btn {
+            padding: 10px 22px; border: none; border-radius: 10px;
+            font-family: 'Noto Sans KR', sans-serif;
+            font-weight: 700; font-size: 0.92rem; cursor: pointer;
+            transition: all 0.2s;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            letter-spacing: 0.3px;
+            min-height: 44px;
+        }
+        .btn:active {
+            transform: translateY(1px);
+            box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+        }
+        .btn-check { background: linear-gradient(135deg, #ef4444, #dc2626); color: white; }
+        .btn-check:hover { background: linear-gradient(135deg, #dc2626, #b91c1c); box-shadow: 0 4px 14px rgba(220,38,38,0.25); }
+        .btn-reset { background: linear-gradient(135deg, #475569, #334155); color: white; }
+        .btn-reset:hover { background: linear-gradient(135deg, #334155, #1e293b); }
+
+        /* HINT SYSTEM (3-level) */
+        .hint-btn {
+            background: #fffbeb;
+            border: 1.5px solid #fbbf24;
+            color: #92400e; border-radius: 8px; padding: 10px 14px;
+            font-size: 0.82rem; font-weight: 600; cursor: pointer;
+            font-family: 'Noto Sans KR', sans-serif;
+            margin-top: 8px; transition: all 0.2s;
+            box-shadow: 0 1px 4px rgba(251,191,36,0.15);
+            margin-right: 6px;
+            min-height: 44px;
+        }
+        .hint-btn:hover { background: #fef3c7; box-shadow: 0 2px 8px rgba(251,191,36,0.2); }
+        .hint-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+        .hint-box {
+            display: none; margin-top: 10px; padding: 12px 16px;
+            background: #fffde7; border-radius: 6px;
+            border: 2px solid var(--pika-yellow);
+            font-size: 0.92rem; color: #5d4e00;
+        }
+        .hint-box.show { display: block; }
+
+        .feedback {
+            margin-top: 10px; padding: 12px 16px;
+            border-radius: 8px; font-weight: 500; display: none;
+            font-size: 0.95rem;
+        }
+        .feedback.correct {
+            display: block; background: #e8f5e9; color: #2e7d32;
+            border: 2px solid #66bb6a;
+        }
+        .feedback.wrong {
+            display: block; background: #fff3e0; color: #e65100;
+            border: 2px solid #ff9800;
+        }
+
+        /* POKEMON SPRITES */
+        .poke-sprite {
+            display: inline-block;
+            width: 80px; height: 80px;
+            vertical-align: middle;
+            object-fit: contain;
+            filter: drop-shadow(2px 4px 6px rgba(0,0,0,0.25));
+        }
+        .poke-sprite-sm { width: 56px; height: 56px; }
+        .poke-sprite-lg { width: 120px; height: 120px; }
+        .poke-sprite-xs { width: 36px; height: 36px; }
+        .poke-sprite-quiz { width: 64px; height: 64px; }
+
+        /* ====== SECTION DIVIDERS ====== */
+        .zone-header {
+            background: rgba(255,255,255,0.95);
+            border-radius: 12px; padding: 18px 22px;
+            margin-bottom: 20px; text-align: center;
+            border: 1.5px solid rgba(255,255,255,0.6);
+            position: relative;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.06);
+        }
+        .zone-header h3 {
+            font-size: 1.2rem; font-weight: 800; margin: 0;
+            background: none; border: none; padding: 0;
+        }
+        .zone-header .zone-desc {
+            font-size: 0.88rem; color: var(--gray); margin-top: 4px;
+        }
+
+        /* ====== REWARD EVENT ====== */
+        .reward-event {
+            background: linear-gradient(135deg, #fffef5, #fff);
+            border: 1.5px solid #fbbf24;
+            border-radius: 14px; padding: 24px; margin: 24px 0;
+            text-align: center;
+            box-shadow: 0 4px 20px rgba(251,191,36,0.1);
+            display: none;
+        }
+        .reward-event.show { display: block; animation: rewardPop 0.5s ease; }
+        @keyframes rewardPop { 0% { transform: scale(0.8); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+        .reward-event h3 { color: #e65100; font-size: 1.2rem; margin-bottom: 8px; }
+        .reward-event .xp-gain { font-size: 1.4rem; font-weight: 900; color: var(--pokeball); }
+
+        /* ====== BOSS BATTLE ====== */
+        .boss-overlay {
+            display: none;
+            position: fixed; inset: 0;
+            background: rgba(0,0,0,0.7);
+            z-index: 1000;
+            justify-content: center; align-items: center;
+            animation: bossFlash 0.5s ease-out;
+        }
+        .boss-overlay.show { display: flex; }
+        @keyframes bossFlash {
+            0% { background: rgba(255,255,255,0.8); }
+            100% { background: rgba(0,0,0,0.7); }
+        }
+        .boss-overlay-content {
+            text-align: center; color: white;
+            animation: bossAppear 0.8s ease;
+        }
+        @keyframes bossAppear {
+            0% { transform: scale(0.3) translateY(-100px); opacity: 0; }
+            60% { transform: scale(1.1) translateY(0); opacity: 1; }
+            100% { transform: scale(1); }
+        }
+        .boss-overlay-content h2 {
+            font-size: 1.8rem; color: var(--pokeball);
+            text-shadow: 0 0 20px rgba(238,21,21,0.5);
+            margin-top: 16px;
+        }
+        .boss-overlay-content p { color: #ccc; margin-top: 8px; }
+        .boss-overlay-content .btn { margin-top: 20px; }
+
+        .boss-hp-container {
+            background: linear-gradient(135deg, #1e293b, #0f172a); border-radius: 12px;
+            padding: 12px 18px; margin-bottom: 20px;
+            display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+            border: 1px solid rgba(255,255,255,0.08);
+            box-shadow: 0 4px 16px rgba(0,0,0,0.12);
+        }
+        .boss-hp-info { color: white; font-weight: 700; font-size: 0.9rem; min-width: 140px; }
+        .boss-hp-info .boss-name { font-size: 1.1rem; color: var(--pokeball); }
+        .boss-hp-bar-outer {
+            flex: 1; min-width: 150px; height: 20px;
+            background: rgba(255,255,255,0.1); border-radius: 10px;
+            overflow: hidden; border: 1px solid rgba(255,255,255,0.12);
+        }
+        .boss-hp-bar {
+            height: 100%;
+            background: linear-gradient(90deg, #ef4444, #f87171);
+            transition: width 1s ease;
+            width: 100%;
+            border-radius: 10px;
+            box-shadow: 0 0 8px rgba(239,68,68,0.3);
+        }
+
+        /* ====== MINI GAME ====== */
+        .mini-game-section {
+            background: #fff;
+            border: 1.5px solid #dde3ed;
+            border-radius: 14px; padding: 28px; margin: 28px 0;
+            text-align: center;
+            display: none;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.06);
+        }
+        .mini-game-section.show { display: block; }
+        .mini-game-section h3 { font-size: 1.3rem; color: var(--game-dark); margin-bottom: 8px; }
+        .mini-game-grid {
+            display: grid; grid-template-columns: repeat(4, 1fr);
+            gap: 10px; max-width: 400px; margin: 18px auto;
+        }
+        .mini-game-card {
+            aspect-ratio: 1; border-radius: 12px;
+            background: linear-gradient(135deg, #1e293b, #334155); color: white;
+            display: flex; align-items: center; justify-content: center;
+            font-weight: 700; font-size: 0.78rem;
+            cursor: pointer; transition: all 0.3s;
+            border: 1.5px solid rgba(255,255,255,0.1);
+            user-select: none;
+            overflow: hidden;
+            word-break: break-all;
+            padding: 4px;
+            text-align: center;
+        }
+        .mini-game-card:hover { transform: scale(1.05); }
+        .mini-game-card.flipped {
+            background: var(--pika-yellow); color: var(--game-dark);
+            border-color: var(--pika-dark);
+        }
+        .mini-game-card.matched {
+            background: var(--grass-green); color: white;
+            border-color: #388e3c;
+            cursor: default;
+        }
+        .mini-game-card .card-front { display: none; }
+        .mini-game-card.flipped .card-front,
+        .mini-game-card.matched .card-front { display: block; }
+        .mini-game-card .card-back { font-size: 1.2rem; }
+        .mini-game-card.flipped .card-back,
+        .mini-game-card.matched .card-back { display: none; }
+
+        /* ====== BADGE SYSTEM ====== */
+        .badge-container {
+            display: flex; flex-wrap: wrap; gap: 10px; justify-content: center;
+            margin: 16px 0;
+        }
+        .badge-item {
+            display: flex; flex-direction: column; align-items: center;
+            padding: 8px 12px; border-radius: 10px;
+            background: rgba(0,0,0,0.05); border: 2px solid #ddd;
+            min-width: 80px; font-size: 0.75rem; text-align: center;
+            transition: all 0.3s;
+        }
+        .badge-item.earned {
+            background: #fffde7; border-color: var(--pika-yellow);
+            box-shadow: 0 0 8px rgba(255,203,5,0.3);
+        }
+        .badge-item .badge-icon { font-size: 1.5rem; margin-bottom: 4px; }
+        .badge-item .badge-name { font-weight: 700; }
+        .badge-item.locked { opacity: 0.4; }
+
+        /* ====== RESULT SCREEN ====== */
+        .result-screen {
+            text-align: center; padding: 32px;
+            background: linear-gradient(180deg, #1a1a2e 0%, #16213e 100%);
+            border-radius: 14px; color: white; margin-top: 24px;
+            display: none;
+            border: 3px solid var(--pika-yellow);
+            box-shadow: 0 0 30px rgba(255,203,5,0.2);
+        }
+        .result-screen.show { display: block; animation: resultSlide 0.6s ease; }
+        @keyframes resultSlide { 0% { opacity: 0; transform: translateY(30px); } 100% { opacity: 1; transform: translateY(0); } }
+        .result-score { font-size: 2.8rem; font-weight: 900; color: var(--pika-yellow); text-shadow: 0 0 12px rgba(255,203,5,0.4); }
+        .result-xp { font-size: 1.5rem; color: #a8c8ff; margin-top: 4px; }
+        .result-msg { font-size: 1.05rem; color: #a8c8ff; margin-top: 8px; }
+        .result-pokemon {
+            margin: 16px auto; display: inline-block;
+            padding: 14px 28px; border-radius: 12px;
+            background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2);
+        }
+        .result-buttons { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin-top: 20px; }
+
+        /* ====== EVOLVE ANIMATION ====== */
+        @keyframes evolve {
+            0%   { transform: scale(1); filter: brightness(1); }
+            30%  { transform: scale(1.3); filter: brightness(3) saturate(0); }
+            60%  { transform: scale(0.8); filter: brightness(2); }
+            100% { transform: scale(1.1); filter: brightness(1); }
+        }
+        @keyframes sparkle {
+            0%, 100% { opacity: 0; transform: translateY(0) scale(0); }
+            50% { opacity: 1; transform: translateY(-30px) scale(1); }
+        }
+        .evolving { animation: evolve 1.2s ease forwards; }
+
+        /* LEVEL UP */
+        @keyframes levelUp {
+            0% { box-shadow: 0 0 0 rgba(255,203,5,0); }
+            50% { box-shadow: 0 0 40px rgba(255,203,5,0.8); }
+            100% { box-shadow: 0 0 0 rgba(255,203,5,0); }
+        }
+        .level-up-flash { animation: levelUp 1s ease-out; }
+
+        @keyframes levelUpText {
+            0% { transform: scale(0) rotate(-10deg); opacity: 0; }
+            60% { transform: scale(1.3) rotate(5deg); opacity: 1; }
+            100% { transform: scale(1) rotate(0deg); opacity: 1; }
+        }
+
+        /* CONFETTI */
+        .confetti-star {
+            position: fixed; top: -20px;
+            animation: fall 1.5s ease-in forwards;
+            font-size: 1.5rem; pointer-events: none; z-index: 9999;
+        }
+        @keyframes fall { to { top: 100vh; opacity: 0; transform: rotate(720deg); } }
+
+        /* LEVEL UP POPUP */
+        .level-up-popup {
+            display: none; position: fixed; inset: 0;
+            background: rgba(0,0,0,0.6); z-index: 1100;
+            justify-content: center; align-items: center;
+        }
+        .level-up-popup.show { display: flex; }
+        .level-up-popup-content {
+            background: linear-gradient(135deg, #1a1a2e, #0f3460);
+            border: 3px solid var(--pika-yellow);
+            border-radius: 16px; padding: 32px; text-align: center;
+            color: white; max-width: 360px; width: 90%;
+            animation: levelUpText 0.6s ease;
+            box-shadow: 0 0 40px rgba(255,203,5,0.3);
+        }
+        .level-up-popup-content h2 {
+            color: var(--pika-yellow); font-size: 1.6rem;
+            text-shadow: 0 0 12px rgba(255,203,5,0.5);
+        }
+        .level-up-popup-content img { margin: 12px 0; }
+        .level-up-popup-content .btn { margin-top: 16px; }
+
+        /* DIFF LEGEND */
+        .diff-legend {
+            margin-bottom: 18px; display: flex; gap: 12px;
+            flex-wrap: wrap; font-size: 0.82rem;
+            background: rgba(255,255,255,0.9);
+            padding: 10px 16px; border-radius: 10px;
+            border: 1px solid rgba(255,255,255,0.4);
+            position: relative;
+            backdrop-filter: blur(4px);
+        }
+        .diff-legend span { display: inline-flex; align-items: center; gap: 4px; }
+
+        /* FOOTER */
+        .footer {
+            text-align: center; padding: 28px 20px;
+            color: #94a3b8; font-size: 0.82rem;
+        }
+
+        /* ====== RESPONSIVE ====== */
+        @media (min-width: 601px) and (max-width: 1024px) {
+            .container { max-width: 100%; padding: 20px 24px; }
+            .quiz-options { grid-template-columns: 1fr 1fr; }
+            .poke-sprite { width: 72px; height: 72px; }
+            .quiz-option { min-height: 48px; }
+            .btn { min-height: 48px; padding: 12px 24px; }
+        }
+        @media (max-width: 600px) {
+            .header h1 { font-size: 1.5rem; }
+            .section, .quiz-section { padding: 22px 16px; }
+            .quiz-options { grid-template-columns: 1fr; }
+            .num-digit { width: 30px; height: 40px; font-size: 1.1rem; }
+            /* 네비가 2줄로 접히지 않게 — 가로 스크롤 한 줄 유지 */
+            .nav {
+                flex-wrap: nowrap; justify-content: flex-start;
+                overflow-x: auto; -webkit-overflow-scrolling: touch;
+                scrollbar-width: none;
+            }
+            .nav::-webkit-scrollbar { display: none; }
+            .nav a { font-size: 0.75rem; padding: 8px 12px; min-height: 44px; display: inline-flex; align-items: center; flex-shrink: 0; }
+            .learning-goal, .section, .quiz-section { scroll-margin-top: 170px; }
+            .place-chart th, .place-chart td { font-size: 0.72rem; padding: 6px 3px; min-width: 30px; }
+            .poke-sprite { width: 60px; height: 60px; }
+            .poke-sprite-sm { width: 44px; height: 44px; }
+            .tracker-dots { gap: 3px; }
+            .tracker-dot { width: 10px; height: 10px; }
+            .mini-game-grid { grid-template-columns: repeat(3, 1fr); gap: 6px; }
+            .mini-game-card { font-size: 0.7rem; min-height: 44px; }
+            .boss-overlay-content h2 { font-size: 1.3rem; }
+            .progress-tracker { top: 66px; padding: 8px 12px; }
+        }
+        @media (min-width: 1025px) {
+            .container { max-width: 920px; }
+            .quiz-option:hover { transform: translateY(-2px); }
+        }
+
+        /* ====== PRINT ====== */
+        @media print {
+            .nav, .progress-tracker, .header .pokeball-bg,
+            .header::before, .header::after,
+            .btn, .hint-btn, .feedback, .result-screen,
+            .sound-toggle, .footer, .reward-event,
+            .mini-game-section, .boss-hp-container,
+            .boss-overlay, .level-up-popup,
+            .diff-legend, .tracker-dots, .badge-container { display: none !important; }
+
+            body { background: white !important; color: black !important; }
+            .header { background: white !important; color: black !important;
+                        padding: 20px; border-bottom: 2px solid #333; }
+            .header h1 { color: black !important; text-shadow: none !important; }
+            .section, .quiz-section { border: 1px solid #999; box-shadow: none;
+                                        break-inside: avoid; page-break-inside: avoid;
+                                        background: white !important; }
+            .quiz-section { background: white !important; }
+            .quiz-section h2 { color: black !important; text-shadow: none !important; }
+            .quiz-section .desc { color: #333 !important; text-shadow: none !important; }
+            .quiz-input { border: none; border-bottom: 1px solid #333;
+                            background: transparent; width: 150px; }
+            .quiz-option { border: 1px solid #ccc; }
+            .poke-sprite { width: 40px; height: 40px; }
+            .poke-sprite-lg { width: 60px; height: 60px; }
+            .quiz-section { page-break-before: always; }
+            .quiz-card { break-inside: avoid; }
+            .header::after {
+                content: "이름: ____  날짜: ____  점수: ____";
+                display: block !important;
+                text-align: right; font-size: 14px; margin-top: 10px;
+                color: black; background: none; height: auto; border-radius: 0;
+                position: static; width: auto;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="header">
+    <div class="pokeball-bg"></div>
+    <h1><img class="poke-sprite" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/149.png" alt="망나뇽"> 3단원: 곱셈과 나눗셈 <img class="poke-sprite" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/147.png" alt="미뇽"></h1>
+    <div class="subtitle">곱셈 포탈을 열어라! 미뇽과 함께하는 4학년 수학 모험!</div>
+    <div class="badge-row">
+        <span class="badge">2022 개정 교육과정</span>
+        <span class="badge">5~7주차</span>
+        <span class="badge">수와 연산 영역</span>
+    </div>
+</div>
+
+<!-- NAV -->
+<div class="nav">
+    <a href="#goal">학습목표</a>
+    <a href="#concept1">곱셈의 원리</a>
+    <a href="#concept2">곱셈 세로셈</a>
+    <a href="#concept3">나눗셈의 원리</a>
+    <a href="#concept4">검산하기</a>
+    <a href="#quiz">문제 풀기</a>
+</div>
+
+<div class="container">
+
+<!-- 학습 목표 -->
+<div class="learning-goal" id="goal">
+    <h2><img class="poke-sprite poke-sprite-sm" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/147.png" alt="미뇽"> 학습 목표</h2>
+    <ul>
+        <li><b>(세 자리 수) × (두 자리 수)</b>의 곱셈을 할 수 있다.</li>
+        <li><b>(세 자리 수) ÷ (두 자리 수)</b>의 나눗셈을 할 수 있다.</li>
+        <li>곱셈에서 <b>자릿값에 맞게</b> 부분곱을 쓸 수 있다.</li>
+        <li>나눗셈의 <b>몫을 어림</b>하고 <b>나머지</b>를 바르게 구할 수 있다.</li>
+        <li>곱셈과 나눗셈의 <b>관계를 이용해 검산</b>할 수 있다.</li>
+    </ul>
+</div>
+
+<!-- ====== PROGRESS TRACKER ====== -->
+<div class="progress-tracker" id="progressTracker">
+    <div class="tracker-top">
+        <div class="tracker-character">
+            <img id="trackerCharImg" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/147.png" alt="미뇽">
+            <div>
+                <div class="tracker-level" id="trackerLevel">Lv.1 미뇽</div>
+            </div>
+        </div>
+        <div class="tracker-xp-wrap">
+            <div class="tracker-xp-bar-outer">
+                <div class="tracker-xp-bar" id="trackerXpBar"></div>
+                <div class="tracker-xp-label" id="trackerXpLabel">0 XP</div>
+            </div>
+        </div>
+        <button class="sound-toggle" id="soundToggle" onclick="toggleSound()">소리 OFF</button>
+        <button class="btn" onclick="window.print()" style="padding:6px 12px; font-size:0.75rem; border-width:1.5px; min-height:36px;">프린트</button>
+    </div>
+    <div class="tracker-dots" id="trackerDots">
+        <span class="tracker-section-label">워밍업</span>
+        <div class="tracker-dot" data-q="1"></div>
+        <div class="tracker-dot" data-q="2"></div>
+        <div class="tracker-dot" data-q="3"></div>
+        <div class="tracker-dot" data-q="4"></div>
+        <span class="tracker-arrow">&rarr;</span>
+        <span class="tracker-section-label">실력</span>
+        <div class="tracker-dot" data-q="5"></div>
+        <div class="tracker-dot" data-q="6"></div>
+        <div class="tracker-dot" data-q="7"></div>
+        <div class="tracker-dot" data-q="8"></div>
+        <span class="tracker-arrow">&rarr;</span>
+        <span class="tracker-section-label">보스</span>
+        <div class="tracker-dot" data-q="9"></div>
+        <div class="tracker-dot" data-q="10"></div>
+        <div class="tracker-dot" data-q="11"></div>
+        <div class="tracker-dot" data-q="12"></div>
+        <span class="tracker-arrow">&rarr;</span>
+        <span class="tracker-section-label">보너스</span>
+        <div class="tracker-dot" data-q="13"></div>
+        <div class="tracker-dot" data-q="14"></div>
+    </div>
+</div>
+
+<!-- ========== 개념 1: 곱셈의 원리 ========== -->
+<div class="section" id="concept1">
+    <h2><span class="section-icon">1</span> 곱셈의 원리: 쪼개서 곱하자!</h2>
+    <div class="story-box">
+        <div class="speaker"><img class="poke-sprite poke-sprite-sm" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/147.png" alt="미뇽"> 미뇽</div>
+        <div class="bubble">"247 × 36처럼 큰 곱셈도 무섭지 않아! 비밀은 <b>두 자리 수를 쪼개는 것</b>이야. 36은 <b>30 + 6</b>이잖아?"</div>
+    </div>
+
+    <div class="info-box">
+        <div class="title">핵심 원리: 곱하는 수를 몇십과 몇으로 나누기</div>
+        <p>두 자리 수를 한꺼번에 곱하기 어려우면, <b>몇십</b>과 <b>몇</b>으로 나누어 곱한 뒤 더해요.</p>
+        <div class="number-display" style="background:white;">
+            <div style="font-size:1.25rem; font-weight:700; text-align:center; line-height:2.2;">
+                247 × 36<br>
+                = 247 × <span style="color:var(--water-blue);">30</span> + 247 × <span style="color:var(--pokeball);">6</span><br>
+                = <span style="color:var(--water-blue);">7,410</span> + <span style="color:var(--pokeball);">1,482</span> = <b style="font-size:1.5rem;">8,892</b>
+            </div>
+        </div>
+    </div>
+
+    <h3>그림으로 보면? (넓이 모형)</h3>
+    <p>직사각형의 넓이처럼 생각하면 한눈에 보여요. 가로 247, 세로 36인 직사각형을 둘로 자르면:</p>
+    <div style="text-align:center; margin:18px 0; overflow-x:auto;">
+        <svg width="420" height="200" viewBox="0 0 420 200" style="max-width:100%;">
+            <rect x="60" y="30" width="320" height="110" fill="#e3f2fd" stroke="#6390f0" stroke-width="2"/>
+            <rect x="60" y="140" width="320" height="30" fill="#fce4ec" stroke="#ee6b2f" stroke-width="2"/>
+            <text x="220" y="20" text-anchor="middle" font-size="15" font-weight="700" fill="#2b2d42">247</text>
+            <text x="40" y="90" text-anchor="middle" font-size="15" font-weight="700" fill="#1565c0">30</text>
+            <text x="40" y="160" text-anchor="middle" font-size="15" font-weight="700" fill="#c62828">6</text>
+            <text x="220" y="92" text-anchor="middle" font-size="17" font-weight="800" fill="#1565c0">247 × 30 = 7,410</text>
+            <text x="220" y="161" text-anchor="middle" font-size="14" font-weight="800" fill="#c62828">247 × 6 = 1,482</text>
+            <text x="220" y="192" text-anchor="middle" font-size="14" font-weight="700" fill="#2b2d42">전체 넓이 = 7,410 + 1,482 = 8,892</text>
+        </svg>
+    </div>
+
+    <h3>몇십을 곱할 때의 비법</h3>
+    <div class="example-card">
+        <div class="tag">예시: 125 × 40</div>
+        <div style="display:flex; flex-direction:column; gap:8px; margin-top:6px;">
+            <div>40은 <b>4 × 10</b>이에요. 그러니까:</div>
+            <div style="font-size:1.15rem; font-weight:700; text-align:center;">
+                125 × 40 = 125 × 4 × 10 = 500 × 10 = <span style="color:var(--pokeball); font-size:1.3rem;">5,000</span>
+            </div>
+            <div style="color:var(--gray); font-size:0.9rem;">먼저 <b>125 × 4 = 500</b>을 구하고, 뒤에 <b>0을 하나</b> 붙이면 끝!</div>
+        </div>
+    </div>
+    <div class="info-box yellow">
+        <div class="title">주의! 0을 빠뜨리지 마세요</div>
+        <p>125 × 40을 125 × 4 = 500으로 끝내면 안 돼요. <b>×10이 남아 있다는 것</b>을 꼭 기억하세요!</p>
+    </div>
+</div>
+
+<!-- ========== 개념 2: 곱셈 세로셈 ========== -->
+<div class="section" id="concept2">
+    <h2><span class="section-icon">2</span> 곱셈 세로셈: 자리를 지켜라!</h2>
+    <div class="story-box">
+        <div class="speaker"><img class="poke-sprite poke-sprite-sm" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/148.png" alt="신뇽"> 신뇽</div>
+        <div class="bubble">"세로셈은 두 번 곱해서 더하는 거야. 그런데 <b>둘째 줄을 어디에 쓰느냐</b>가 가장 중요해! 한 칸 왼쪽으로!"</div>
+    </div>
+
+    <h3>247 × 36을 세로셈으로</h3>
+    <div class="example-card">
+        <div class="tag">단계별 풀이</div>
+        <div style="display:flex; gap:24px; flex-wrap:wrap; align-items:flex-start; justify-content:center; margin-top:10px;">
+            <div style="font-family:monospace; font-size:1.5rem; line-height:1.6; background:white; border:2px dashed #ccc; border-radius:10px; padding:16px 26px; text-align:right;">
+                <div style="color:var(--gray);">&nbsp;&nbsp;2 4 7</div>
+                <div style="border-bottom:3px solid #2b2d42;">×&nbsp;&nbsp;3 6</div>
+                <div style="color:#c62828;">1 4 8 2</div>
+                <div style="color:#1565c0; border-bottom:3px solid #2b2d42;">7 4 1 0&nbsp;&nbsp;&nbsp;&nbsp;</div>
+                <div style="font-weight:900;">8 8 9 2</div>
+            </div>
+            <ol class="step-list" style="flex:1; min-width:240px;">
+                <li><b style="color:#c62828;">247 × 6 = 1,482</b> &mdash; 일의 자리 6부터 곱해요.</li>
+                <li><b style="color:#1565c0;">247 × 3 = 741</b> &mdash; 그런데 이 3은 <b>30</b>이죠! 그래서 741을 <b>한 칸 왼쪽(십의 자리부터)</b>에 써요. 사실은 7,410이에요.</li>
+                <li>두 부분곱을 더해요: 1,482 + 7,410 = <b>8,892</b></li>
+            </ol>
+        </div>
+    </div>
+
+    <div class="info-box pink">
+        <div class="title">가장 많이 틀리는 실수!</div>
+        <p>둘째 줄 부분곱(741)을 <b>한 칸 왼쪽으로 밀어 쓰지 않으면</b> 1,482 + 741 = 2,223이라는 엉뚱한 답이 나와요.</p>
+        <p style="margin-top:6px;">왜 한 칸 왼쪽일까요? 3이 <b>십의 자리</b> 숫자라서, 진짜 곱은 741이 아니라 <b>7,410</b>이기 때문이에요!</p>
+    </div>
+
+    <div class="story-box">
+        <div class="speaker"><img class="poke-sprite poke-sprite-sm" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/147.png" alt="미뇽"> 미뇽</div>
+        <div class="bubble">"헷갈리면 둘째 줄 끝에 <b>0을 살짝 써 놓는 것</b>도 좋은 방법이야. 741<b style="color:var(--pokeball);">0</b> 이렇게!"</div>
+    </div>
+</div>
+
+<!-- ========== 개념 3: 나눗셈의 원리 ========== -->
+<div class="section" id="concept3">
+    <h2><span class="section-icon">3</span> 나눗셈의 원리: 몫을 어림하라!</h2>
+    <div class="story-box">
+        <div class="speaker"><img class="poke-sprite poke-sprite-sm" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/149.png" alt="망나뇽"> 망나뇽</div>
+        <div class="bubble">"나눗셈은 <b>'몇 번 들어가는지'</b> 찾는 게임이야. 753 ÷ 25는 '753 안에 25가 몇 번 들어갈까?'라는 뜻이지!"</div>
+    </div>
+
+    <h3>1단계: 몫을 어림하기</h3>
+    <div class="info-box">
+        <div class="title">어림 비법: 몇십으로 생각하기</div>
+        <p>753 ÷ 25에서, 25를 어림하기 쉬운 수로 생각해 보세요.</p>
+        <div class="counting-row" style="justify-content:center;">
+            <div class="counting-box" style="background:#e3f2fd;">25 × 10 = 250</div>
+            <div class="counting-arrow">&rarr;</div>
+            <div class="counting-box" style="background:#bbdefb;">25 × 20 = 500</div>
+            <div class="counting-arrow">&rarr;</div>
+            <div class="counting-box" style="background:#90caf9;">25 × 30 = 750</div>
+            <div class="counting-arrow">&rarr;</div>
+            <div class="counting-box" style="background:#fce4ec; border-color:var(--pokeball);">25 × 40 = 1000 (너무 커!)</div>
+        </div>
+        <p style="text-align:center; margin-top:8px;">750은 753에 아주 가깝죠? 몫은 <b style="color:var(--pokeball);">30쯤</b>이라고 어림할 수 있어요!</p>
+    </div>
+
+    <h3>2단계: 세로셈으로 확인하기</h3>
+    <div class="example-card">
+        <div class="tag">예시: 753 ÷ 25</div>
+        <div style="display:flex; gap:24px; flex-wrap:wrap; align-items:flex-start; justify-content:center; margin-top:10px;">
+            <div style="font-family:monospace; font-size:1.4rem; line-height:1.6; background:white; border:2px dashed #ccc; border-radius:10px; padding:16px 26px;">
+                <div style="color:var(--pokeball); font-weight:700; text-align:right;">3 0</div>
+                <div style="border-top:2px solid #2b2d42;">25<span style="border-left:2px solid #2b2d42; padding-left:8px;">&nbsp;7 5 3</span></div>
+                <div style="color:#1565c0; text-align:right;">7 5 0&nbsp;</div>
+                <div style="border-top:2px solid #2b2d42; text-align:right; color:#2e7d32; font-weight:900;">3&nbsp;</div>
+            </div>
+            <ol class="step-list" style="flex:1; min-width:240px;">
+                <li>몫을 <b>30</b>으로 세워요 (어림한 값!)</li>
+                <li>25 × 30 = <b style="color:#1565c0;">750</b>을 빼요</li>
+                <li>753 - 750 = <b style="color:#2e7d32;">3</b> &larr; 이게 나머지!</li>
+            </ol>
+        </div>
+        <div class="info-box green" style="text-align:center; margin-top:14px;">
+            753 ÷ 25 = <b>몫 30</b> &middot;&middot;&middot; <b>나머지 3</b>
+        </div>
+    </div>
+
+    <div class="info-box pink">
+        <div class="title">나머지의 규칙: 나누는 수보다 작아야 해요!</div>
+        <p>나머지가 나누는 수보다 크다면 <b>몫을 더 키울 수 있다</b>는 뜻이에요.</p>
+        <p style="margin-top:6px;">예: 753 ÷ 25 = 29 ··· 28 (?) &rarr; 나머지 28이 25보다 커요! 25가 한 번 더 들어가니까 몫은 30이 되어야 해요.</p>
+    </div>
+</div>
+
+<!-- ========== 개념 4: 검산 ========== -->
+<div class="section" id="concept4">
+    <h2><span class="section-icon">4</span> 검산: 곱셈과 나눗셈은 단짝!</h2>
+    <div class="story-box">
+        <div class="speaker"><img class="poke-sprite poke-sprite-sm" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/148.png" alt="신뇽"> 신뇽</div>
+        <div class="bubble">"나눗셈이 맞았는지 확인하는 마법의 주문! <b>나누는 수 × 몫 + 나머지 = 나눠지는 수</b>. 거꾸로 곱해 보면 알 수 있어!"</div>
+    </div>
+
+    <div class="info-box yellow">
+        <div class="title">검산 공식</div>
+        <div style="text-align:center; font-size:1.2rem; font-weight:700; margin:10px 0;">
+            <span style="background:#e3f2fd; padding:4px 12px; border-radius:8px;">나누는 수</span> ×
+            <span style="background:#fce4ec; padding:4px 12px; border-radius:8px;">몫</span> +
+            <span style="background:#e8f5e9; padding:4px 12px; border-radius:8px;">나머지</span> =
+            <span style="background:#fff3e0; padding:4px 12px; border-radius:8px;">나눠지는 수</span>
+        </div>
+    </div>
+
+    <div class="example-card">
+        <div class="tag">예시: 845 ÷ 32 = 26 ··· 13 검산하기</div>
+        <ol class="step-list" style="margin-top:10px;">
+            <li>나누는 수 × 몫: <b>32 × 26 = 832</b></li>
+            <li>나머지 더하기: <b>832 + 13 = 845</b></li>
+            <li>나눠지는 수 845와 같네요! <b style="color:#2e7d32;">검산 성공!</b></li>
+        </ol>
+        <p style="margin-top:10px; color:var(--gray); font-size:0.9rem;">나머지 13을 더하는 것을 잊으면 832 ≠ 845라서 틀렸다고 착각하게 돼요. <b>나머지까지 꼭 더하세요!</b></p>
+    </div>
+
+    <div class="story-box">
+        <div class="speaker"><img class="poke-sprite poke-sprite-sm" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/147.png" alt="미뇽"> 미뇽</div>
+        <div class="bubble">"생활 속에서도 쓰여! 사탕 845개를 32명에게 26개씩 나눠 주면 13개가 남아. 진짜 그런지 확인할 때 <b>32 × 26 + 13</b>을 계산해 보는 거야!"</div>
+    </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════
+     문제 풀기 (14문제 — 섹션 기반 레이아웃)
+══════════════════════════════════════════════════ -->
+<div style="height: 12px;"></div>
+<div class="quiz-section" id="quiz">
+    <h2><img class="poke-sprite" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/149.png" alt="망나뇽"> 곱셈 포탈 배틀!</h2>
+    <p class="desc">14문제를 모두 풀어 차원의 수호자 망나뇽을 이기고 곱셈 포탈을 열자!</p>
+
+    <div class="diff-legend">
+        <span><span class="diff-badge diff-easy">기본</span> 워밍업</span>
+        <span><span class="diff-badge diff-medium">실력</span> 응용</span>
+        <span><span class="diff-badge diff-hard">최상위</span> 보스 배틀!</span>
+        <span><span class="diff-badge diff-creative">창의</span> 보너스!</span>
+    </div>
+
+    <!-- ====== 도입 스토리 ====== -->
+    <div class="story-box" style="margin-bottom:24px;">
+        <div class="speaker"><img class="poke-sprite poke-sprite-sm" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/147.png" alt="미뇽"> 미뇽</div>
+        <div class="bubble">"오늘의 미션! 곱셈과 나눗셈의 힘으로 <b>곱셈 포탈</b>을 열어야 해. 문제를 풀 때마다 포탈의 에너지가 모여. 내가 진화할 수 있게 도와줘!"</div>
+    </div>
+
+    <!-- ═══ 섹션 1: 워밍업 존 ═══ -->
+    <div class="zone-header">
+        <h3>워밍업 존 <span class="diff-badge diff-easy">기본</span></h3>
+        <div class="zone-desc">풀숲에서 야생 미뇽을 만났다! 기본기를 확인하자!</div>
+    </div>
+
+    <!-- Q1 -->
+    <div class="quiz-card" id="q1">
+        <div class="quiz-question">
+            <span class="quiz-number">1</span>
+            <span><span class="diff-badge diff-easy">기본</span><br>
+            <img class="poke-sprite poke-sprite-sm" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/147.png" alt="미뇽"> 미뇽이 하루에 열매를 <b>213</b>개씩 모아요. <b>3</b>일 동안 모으면 모두 몇 개일까요? <b>213 × 3</b>을 계산하세요.</span>
+        </div>
+        <div class="quiz-input-row">
+            <input type="text" class="quiz-input" id="input1" placeholder="숫자를 쓰세요">
+            <button class="btn btn-check" onclick="checkInput(1)">확인</button>
+        </div>
+        <div class="hint-buttons" id="hintBtns1">
+            <button class="hint-btn" onclick="showHint(1,1)">힌트 1</button>
+            <button class="hint-btn" onclick="showHint(1,2)" style="display:none;">힌트 2</button>
+            <button class="hint-btn" onclick="showHint(1,3)" style="display:none;">힌트 3</button>
+        </div>
+        <div class="hint-box" id="hint1_1">일의 자리부터 차례로 곱해 보세요: 3 × 3 = ?</div>
+        <div class="hint-box" id="hint1_2">십의 자리: 1 × 3 = 3, 백의 자리: 2 × 3 = 6</div>
+        <div class="hint-box" id="hint1_3">600 + 30 + 9 = 639</div>
+        <div class="feedback" id="fb1"></div>
+    </div>
+
+    <!-- Q2 -->
+    <div class="quiz-card" id="q2">
+        <div class="quiz-question">
+            <span class="quiz-number">2</span>
+            <span><span class="diff-badge diff-easy">기본</span><br>
+            462 ÷ 2의 몫은 얼마일까요?</span>
+        </div>
+        <div class="quiz-options">
+            <div class="quiz-option" onclick="selectOption(2,this,'1')">221</div>
+            <div class="quiz-option" onclick="selectOption(2,this,'2')">231</div>
+            <div class="quiz-option" onclick="selectOption(2,this,'3')">213</div>
+            <div class="quiz-option" onclick="selectOption(2,this,'4')">232</div>
+        </div>
+        <div class="hint-buttons" id="hintBtns2">
+            <button class="hint-btn" onclick="showHint(2,1)">힌트 1</button>
+            <button class="hint-btn" onclick="showHint(2,2)" style="display:none;">힌트 2</button>
+            <button class="hint-btn" onclick="showHint(2,3)" style="display:none;">힌트 3</button>
+        </div>
+        <div class="hint-box" id="hint2_1">백의 자리부터: 4 ÷ 2 = 2</div>
+        <div class="hint-box" id="hint2_2">십의 자리: 6 ÷ 2 = 3</div>
+        <div class="hint-box" id="hint2_3">일의 자리: 2 ÷ 2 = 1 &rarr; 231</div>
+        <div class="feedback" id="fb2"></div>
+    </div>
+
+    <!-- Q3 -->
+    <div class="quiz-card" id="q3">
+        <div class="quiz-question">
+            <span class="quiz-number">3</span>
+            <span><span class="diff-badge diff-easy">기본</span><br>
+            <img class="poke-sprite poke-sprite-sm" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/148.png" alt="신뇽"> 신뇽의 몸길이는 <b>125</b>cm예요. 신뇽 <b>40</b>마리가 일렬로 늘어서면 몇 cm일까요? <b>125 × 40</b>의 값은?</span>
+        </div>
+        <div class="quiz-options">
+            <div class="quiz-option" onclick="selectOption(3,this,'1')">500</div>
+            <div class="quiz-option" onclick="selectOption(3,this,'2')">5,000</div>
+            <div class="quiz-option" onclick="selectOption(3,this,'3')">4,500</div>
+            <div class="quiz-option" onclick="selectOption(3,this,'4')">50,000</div>
+        </div>
+        <div class="hint-buttons" id="hintBtns3">
+            <button class="hint-btn" onclick="showHint(3,1)">힌트 1</button>
+            <button class="hint-btn" onclick="showHint(3,2)" style="display:none;">힌트 2</button>
+            <button class="hint-btn" onclick="showHint(3,3)" style="display:none;">힌트 3</button>
+        </div>
+        <div class="hint-box" id="hint3_1">먼저 125 × 4를 계산해 보세요.</div>
+        <div class="hint-box" id="hint3_2">40 = 4 × 10이니까, 125 × 4의 결과에 10을 더 곱해요.</div>
+        <div class="hint-box" id="hint3_3">125 × 4 = 500, 500 × 10 = 5,000</div>
+        <div class="feedback" id="fb3"></div>
+    </div>
+
+    <!-- Q4 (OX) -->
+    <div class="quiz-card" id="q4">
+        <div class="quiz-question">
+            <span class="quiz-number">4</span>
+            <span><span class="diff-badge diff-easy">기본</span><br>
+            다음 식이 맞는지 <b>검산</b>해 보고, 맞으면 O, 틀리면 X를 고르세요.<br><br>
+            "456 ÷ 12 = 38"</span>
+        </div>
+        <div class="ox-options">
+            <div class="ox-option" onclick="selectOption(4,this,'1')">O</div>
+            <div class="ox-option" onclick="selectOption(4,this,'2')">X</div>
+        </div>
+        <div class="hint-buttons" id="hintBtns4">
+            <button class="hint-btn" onclick="showHint(4,1)">힌트 1</button>
+            <button class="hint-btn" onclick="showHint(4,2)" style="display:none;">힌트 2</button>
+            <button class="hint-btn" onclick="showHint(4,3)" style="display:none;">힌트 3</button>
+        </div>
+        <div class="hint-box" id="hint4_1">검산: 나누는 수 × 몫 = 나눠지는 수</div>
+        <div class="hint-box" id="hint4_2">12 × 38 = 12 × 30 + 12 × 8 = ?</div>
+        <div class="hint-box" id="hint4_3">360 + 96 = 456. 나눠지는 수와 같아요!</div>
+        <div class="feedback" id="fb4"></div>
+    </div>
+
+    <!-- 워밍업 완료 보상 -->
+    <div class="reward-event" id="warmupReward">
+        <img class="poke-sprite" id="warmupRewardImg" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/147.png" alt="미뇽" style="width:96px;height:96px;">
+        <h3 id="warmupRewardTitle">워밍업 존 클리어!</h3>
+        <p id="warmupRewardMsg">미뇽이 기뻐서 춤추고 있어!</p>
+        <div class="xp-gain">+20 XP</div>
+    </div>
+
+    <!-- ═══ 섹션 2: 실력 존 ═══ -->
+    <div class="zone-header">
+        <h3>실력 존 <span class="diff-badge diff-medium">실력</span></h3>
+        <div class="zone-desc">체육관 리더에게 도전! 세로셈 실력을 보여줘!</div>
+    </div>
+
+    <!-- Q5 -->
+    <div class="quiz-card" id="q5">
+        <div class="quiz-question">
+            <span class="quiz-number">5</span>
+            <span><span class="diff-badge diff-medium">실력</span><br>
+            세로셈으로 <b>247 × 36</b>을 계산하세요. (둘째 줄 부분곱의 위치를 조심!)</span>
+        </div>
+        <div class="quiz-input-row">
+            <input type="text" class="quiz-input" id="input5" placeholder="숫자를 쓰세요">
+            <button class="btn btn-check" onclick="checkInput(5)">확인</button>
+        </div>
+        <div class="hint-buttons" id="hintBtns5">
+            <button class="hint-btn" onclick="showHint(5,1)">힌트 1</button>
+            <button class="hint-btn" onclick="showHint(5,2)" style="display:none;">힌트 2</button>
+            <button class="hint-btn" onclick="showHint(5,3)" style="display:none;">힌트 3</button>
+        </div>
+        <div class="hint-box" id="hint5_1">247 × 6 = 1,482부터 구해요.</div>
+        <div class="hint-box" id="hint5_2">247 × 30 = 7,410 (한 칸 왼쪽에 쓰는 이유!)</div>
+        <div class="hint-box" id="hint5_3">1,482 + 7,410 = 8,892</div>
+        <div class="feedback" id="fb5"></div>
+    </div>
+
+    <!-- Q6 (몫 + 나머지 두 칸) -->
+    <div class="quiz-card" id="q6">
+        <div class="quiz-question">
+            <span class="quiz-number">6</span>
+            <span><span class="diff-badge diff-medium">실력</span><br>
+            <b>753 ÷ 25</b>의 몫과 나머지를 각각 구하세요.</span>
+        </div>
+        <div class="quiz-input-row">
+            <span style="font-weight:700;">몫:</span>
+            <input type="text" class="quiz-input" id="input6" placeholder="몫" style="width:110px;">
+            <span style="font-weight:700;">나머지:</span>
+            <input type="text" class="quiz-input" id="input6b" placeholder="나머지" style="width:110px;">
+            <button class="btn btn-check" onclick="checkInput(6)">확인</button>
+        </div>
+        <div class="hint-buttons" id="hintBtns6">
+            <button class="hint-btn" onclick="showHint(6,1)">힌트 1</button>
+            <button class="hint-btn" onclick="showHint(6,2)" style="display:none;">힌트 2</button>
+            <button class="hint-btn" onclick="showHint(6,3)" style="display:none;">힌트 3</button>
+        </div>
+        <div class="hint-box" id="hint6_1">25 × 30 = 750. 753에 아주 가깝죠?</div>
+        <div class="hint-box" id="hint6_2">753 - 750 = 3</div>
+        <div class="hint-box" id="hint6_3">몫 30, 나머지 3. (나머지 3 &lt; 25, OK!)</div>
+        <div class="feedback" id="fb6"></div>
+    </div>
+
+    <!-- Q7 -->
+    <div class="quiz-card" id="q7">
+        <div class="quiz-question">
+            <span class="quiz-number">7</span>
+            <span><span class="diff-badge diff-medium">실력</span><br>
+            <img class="poke-sprite poke-sprite-sm" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/147.png" alt="미뇽"> 한 상자에 연필을 <b>24자루씩</b> 담아요. 연필이 <b>312자루</b> 있으면 몇 상자가 필요할까요?</span>
+        </div>
+        <div class="quiz-input-row">
+            <input type="text" class="quiz-input" id="input7" placeholder="상자 수를 쓰세요">
+            <button class="btn btn-check" onclick="checkInput(7)">확인</button>
+        </div>
+        <div class="hint-buttons" id="hintBtns7">
+            <button class="hint-btn" onclick="showHint(7,1)">힌트 1</button>
+            <button class="hint-btn" onclick="showHint(7,2)" style="display:none;">힌트 2</button>
+            <button class="hint-btn" onclick="showHint(7,3)" style="display:none;">힌트 3</button>
+        </div>
+        <div class="hint-box" id="hint7_1">전체 연필 수 ÷ 한 상자에 담는 수 = 상자 수</div>
+        <div class="hint-box" id="hint7_2">312 ÷ 24 = ? (24 × 10 = 240부터 어림해 보세요)</div>
+        <div class="hint-box" id="hint7_3">24 × 13 = 312이므로 13상자!</div>
+        <div class="feedback" id="fb7"></div>
+    </div>
+
+    <!-- Q8 -->
+    <div class="quiz-card" id="q8">
+        <div class="quiz-question">
+            <span class="quiz-number">8</span>
+            <span><span class="diff-badge diff-medium">실력</span><br>
+            나눗셈 <b>845 ÷ 32 = 26 ··· 13</b>이 맞는지 검산하려고 해요.<br><br>
+            검산식 <b>32 × 26 + 13</b>을 계산하면 얼마일까요? (이 값이 845와 같으면 검산 성공!)</span>
+        </div>
+        <div class="quiz-input-row">
+            <input type="text" class="quiz-input" id="input8" placeholder="검산 결과를 쓰세요">
+            <button class="btn btn-check" onclick="checkInput(8)">확인</button>
+        </div>
+        <div class="hint-buttons" id="hintBtns8">
+            <button class="hint-btn" onclick="showHint(8,1)">힌트 1</button>
+            <button class="hint-btn" onclick="showHint(8,2)" style="display:none;">힌트 2</button>
+            <button class="hint-btn" onclick="showHint(8,3)" style="display:none;">힌트 3</button>
+        </div>
+        <div class="hint-box" id="hint8_1">먼저 32 × 26을 계산하세요. 32 × 20 + 32 × 6 = ?</div>
+        <div class="hint-box" id="hint8_2">640 + 192 = 832</div>
+        <div class="hint-box" id="hint8_3">832 + 13 = 845. 나눠지는 수와 같으니 검산 성공!</div>
+        <div class="feedback" id="fb8"></div>
+    </div>
+
+    <!-- ═══ 미니게임: 먹이 주기 ═══ -->
+    <div class="mini-game-section" id="miniGameSection">
+        <h3>잠깐! 미니게임 시간!</h3>
+        <p>망나뇽에게 먹이를 주자! 계산 결과와 <b>같은 수가 적힌 열매</b>를 골라 주세요!</p>
+        <div style="margin:10px 0;">
+            <img class="poke-sprite poke-sprite-lg" id="feedTarget" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/149.png" alt="망나뇽">
+        </div>
+        <p id="feedQuestion" style="font-size:1.3rem; font-weight:800; color:var(--game-dark);"></p>
+        <div class="mini-game-grid" id="miniGameGrid" style="grid-template-columns: repeat(3, 1fr); max-width:340px;"></div>
+        <p id="miniGameStatus" style="font-weight:700; margin-top:12px; color: var(--game-dark);"></p>
+        <button class="btn btn-check" id="miniGameStartBtn" onclick="startMiniGame()" style="margin-top:12px;">게임 시작!</button>
+    </div>
+
+    <!-- ═══ 섹션 3: 보스 챌린지 ═══ -->
+    <div class="zone-header" id="bossZoneHeader">
+        <h3>보스 챌린지 <span class="diff-badge diff-hard">최상위</span></h3>
+        <div class="zone-desc">차원의 수호자 망나뇽이 나타났다! 심화 문제로 포탈을 지켜라!</div>
+    </div>
+
+    <!-- BOSS HP BAR -->
+    <div class="boss-hp-container" id="bossHpContainer">
+        <div style="text-align:center;">
+            <img class="poke-sprite" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/149.png" alt="망나뇽" style="width:64px;height:64px;">
+        </div>
+        <div class="boss-hp-info">
+            <div class="boss-name">망나뇽 Lv.48</div>
+            <div>HP</div>
+        </div>
+        <div class="boss-hp-bar-outer">
+            <div class="boss-hp-bar" id="bossHpBar"></div>
+        </div>
+    </div>
+
+    <!-- Q9 -->
+    <div class="quiz-card" id="q9">
+        <div class="quiz-question">
+            <span class="quiz-number">9</span>
+            <span><span class="diff-badge diff-hard">최상위</span><br>
+            <img class="poke-sprite poke-sprite-quiz" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/149.png" alt="망나뇽"> 망나뇽이 수수께끼를 내요.<br><br>
+            "어떤 수를 <b>15로 나누었더니</b> 몫이 <b>23</b>이고 나머지가 <b>7</b>이었어. 어떤 수는 얼마일까?"</span>
+        </div>
+        <div class="quiz-input-row">
+            <input type="text" class="quiz-input" id="input9" placeholder="어떤 수를 쓰세요">
+            <button class="btn btn-check" onclick="checkInput(9)">확인</button>
+        </div>
+        <div class="hint-buttons" id="hintBtns9">
+            <button class="hint-btn" onclick="showHint(9,1)">힌트 1</button>
+            <button class="hint-btn" onclick="showHint(9,2)" style="display:none;">힌트 2</button>
+            <button class="hint-btn" onclick="showHint(9,3)" style="display:none;">힌트 3</button>
+        </div>
+        <div class="hint-box" id="hint9_1">검산 공식을 거꾸로! 나눠지는 수 = 나누는 수 × 몫 + 나머지</div>
+        <div class="hint-box" id="hint9_2">15 × 23 = ?</div>
+        <div class="hint-box" id="hint9_3">345 + 7 = 352</div>
+        <div class="feedback" id="fb9"></div>
+    </div>
+
+    <!-- Q10 -->
+    <div class="quiz-card" id="q10">
+        <div class="quiz-question">
+            <span class="quiz-number">10</span>
+            <span><span class="diff-badge diff-hard">최상위</span><br>
+            곱셈식 <b>3☐7 × 2☐ = 7,848</b>에서 두 ☐에 들어갈 숫자를 차례로 쓰세요. (예: 1, 2)</span>
+        </div>
+        <div class="quiz-input-row">
+            <input type="text" class="quiz-input" id="input10" placeholder="예: 1, 2" style="width:180px;">
+            <button class="btn btn-check" onclick="checkInput(10)">확인</button>
+        </div>
+        <div class="hint-buttons" id="hintBtns10">
+            <button class="hint-btn" onclick="showHint(10,1)">힌트 1</button>
+            <button class="hint-btn" onclick="showHint(10,2)" style="display:none;">힌트 2</button>
+            <button class="hint-btn" onclick="showHint(10,3)" style="display:none;">힌트 3</button>
+        </div>
+        <div class="hint-box" id="hint10_1">7,848 ÷ 24, 7,848 ÷ 21처럼 거꾸로 나눠 보면 빨라요.</div>
+        <div class="hint-box" id="hint10_2">끝자리를 보세요: 7 × ☐의 끝자리가 8이 되려면? 7×4=28!</div>
+        <div class="hint-box" id="hint10_3">327 × 24 = 327×20 + 327×4 = 6,540 + 1,308 = 7,848 ✓ 답: 2, 4</div>
+        <div class="feedback" id="fb10"></div>
+    </div>
+
+    <!-- Q11 -->
+    <div class="quiz-card" id="q11">
+        <div class="quiz-question">
+            <span class="quiz-number">11</span>
+            <span><span class="diff-badge diff-hard">최상위</span><br>
+            사과 <b>518개</b>를 한 봉지에 <b>15개씩</b> 담아 팔려고 해요. 봉지는 <b>최소 몇 개</b>가 필요할까요? (남는 사과도 봉지에 담아야 해요.)</span>
+        </div>
+        <div class="quiz-input-row">
+            <input type="text" class="quiz-input" id="input11" placeholder="봉지 수를 쓰세요">
+            <button class="btn btn-check" onclick="checkInput(11)">확인</button>
+        </div>
+        <div class="hint-buttons" id="hintBtns11">
+            <button class="hint-btn" onclick="showHint(11,1)">힌트 1</button>
+            <button class="hint-btn" onclick="showHint(11,2)" style="display:none;">힌트 2</button>
+            <button class="hint-btn" onclick="showHint(11,3)" style="display:none;">힌트 3</button>
+        </div>
+        <div class="hint-box" id="hint11_1">518 ÷ 15의 몫과 나머지를 구해 보세요.</div>
+        <div class="hint-box" id="hint11_2">518 ÷ 15 = 34 ··· 8. 사과 8개가 남아요!</div>
+        <div class="hint-box" id="hint11_3">남은 8개도 봉지가 필요하니까 34 + 1 = 35봉지</div>
+        <div class="feedback" id="fb11"></div>
+    </div>
+
+    <!-- Q12 -->
+    <div class="quiz-card" id="q12">
+        <div class="quiz-question">
+            <span class="quiz-number">12</span>
+            <span><span class="diff-badge diff-hard">최상위</span><br>
+            지우는 한 달에 용돈 <b>15,000원</b>을 받아요. <b>2,500원짜리 공책</b>을 한 권 사고, 남은 돈으로 <b>800원짜리 연필</b>을 최대 몇 자루 살 수 있을까요?</span>
+        </div>
+        <div class="quiz-input-row">
+            <input type="text" class="quiz-input" id="input12" placeholder="연필 수를 쓰세요">
+            <button class="btn btn-check" onclick="checkInput(12)">확인</button>
+        </div>
+        <div class="hint-buttons" id="hintBtns12">
+            <button class="hint-btn" onclick="showHint(12,1)">힌트 1</button>
+            <button class="hint-btn" onclick="showHint(12,2)" style="display:none;">힌트 2</button>
+            <button class="hint-btn" onclick="showHint(12,3)" style="display:none;">힌트 3</button>
+        </div>
+        <div class="hint-box" id="hint12_1">먼저 공책을 사고 남은 돈: 15,000 - 2,500 = ?</div>
+        <div class="hint-box" id="hint12_2">12,500 ÷ 800의 몫을 구하세요.</div>
+        <div class="hint-box" id="hint12_3">12,500 ÷ 800 = 15 ··· 500 &rarr; 최대 15자루!</div>
+        <div class="feedback" id="fb12"></div>
+    </div>
+
+    <!-- 보스 클리어 이벤트 -->
+    <div class="reward-event" id="bossReward">
+        <img class="poke-sprite poke-sprite-lg" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/149.png" alt="망나뇽" style="opacity:0.3;">
+        <h3>차원의 수호자 망나뇽을 이겼다!</h3>
+        <p>대단해! 곱셈 포탈이 열리기 시작했어!</p>
+        <div class="xp-gain">보스 슬레이어 뱃지 획득!</div>
+    </div>
+
+    <!-- ═══ 섹션 4: 보너스 스테이지 ═══ -->
+    <div class="zone-header">
+        <h3>보너스 스테이지 <span class="diff-badge diff-creative">창의</span></h3>
+        <div class="zone-desc">포탈 너머에 숨겨진 전설의 문제를 발견했다!</div>
+    </div>
+
+    <!-- Q13 -->
+    <div class="quiz-card legendary" id="q13">
+        <div class="quiz-question">
+            <span class="quiz-number" style="background:var(--purple);">13</span>
+            <span><span class="diff-badge diff-creative">창의</span><br>
+            <img class="poke-sprite poke-sprite-sm" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/149.png" alt="망나뇽"> <b>망나뇽의 특별 도전!</b><br><br>
+            학생 <b>234명</b>이 <b>45인승</b> 버스를 타고 현장학습을 가요.<br>
+            버스는 최소 몇 대 필요하고, 빈 좌석은 모두 몇 개일까요?</span>
+        </div>
+        <div class="quiz-input-row">
+            <span style="font-weight:700;">버스:</span>
+            <input type="text" class="quiz-input" id="input13" placeholder="대" style="width:90px;">
+            <span style="font-weight:700;">빈 좌석:</span>
+            <input type="text" class="quiz-input" id="input13b" placeholder="개" style="width:90px;">
+            <button class="btn btn-check" onclick="checkInput(13)">확인</button>
+        </div>
+        <div class="hint-buttons" id="hintBtns13">
+            <button class="hint-btn" onclick="showHint(13,1)">힌트 1</button>
+            <button class="hint-btn" onclick="showHint(13,2)" style="display:none;">힌트 2</button>
+            <button class="hint-btn" onclick="showHint(13,3)" style="display:none;">힌트 3</button>
+        </div>
+        <div class="hint-box" id="hint13_1">234 ÷ 45 = 5 ··· 9. 남은 9명은 어떻게 하죠?</div>
+        <div class="hint-box" id="hint13_2">9명도 타야 하니까 버스는 6대! 전체 좌석은 45 × 6 = ?</div>
+        <div class="hint-box" id="hint13_3">전체 좌석 270 - 학생 234 = 빈 좌석 36개</div>
+        <div class="feedback" id="fb13"></div>
+    </div>
+
+    <!-- Q14 -->
+    <div class="quiz-card legendary" id="q14">
+        <div class="quiz-question">
+            <span class="quiz-number" style="background:var(--purple);">14</span>
+            <span><span class="diff-badge diff-creative">창의</span><br>
+            <img class="poke-sprite poke-sprite-sm" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/149.png" alt="망나뇽"> <b>최종 도전!</b><br><br>
+            어떤 수에 <b>12를 곱하면 세 자리 수</b>가 되고, <b>15를 곱하면 네 자리 수</b>가 돼요.<br>
+            어떤 수가 될 수 있는 수 중 <b>가장 작은 수</b>와 <b>가장 큰 수</b>를 차례로 쓰세요. (예: 10, 20)</span>
+        </div>
+        <div class="quiz-input-row">
+            <input type="text" class="quiz-input" id="input14" placeholder="예: 10, 20" style="width:180px;">
+            <button class="btn btn-check" onclick="checkInput(14)">확인</button>
+        </div>
+        <div class="hint-buttons" id="hintBtns14">
+            <button class="hint-btn" onclick="showHint(14,1)">힌트 1</button>
+            <button class="hint-btn" onclick="showHint(14,2)" style="display:none;">힌트 2</button>
+            <button class="hint-btn" onclick="showHint(14,3)" style="display:none;">힌트 3</button>
+        </div>
+        <div class="hint-box" id="hint14_1">☐ × 15가 1000 이상이 되려면 ☐는 얼마 이상일까요? (15 × 66 = 990, 15 × 67 = 1005)</div>
+        <div class="hint-box" id="hint14_2">☐ × 12가 999 이하가 되려면? (12 × 83 = 996, 12 × 84 = 1008)</div>
+        <div class="hint-box" id="hint14_3">두 조건을 모두 만족: 67 ≤ ☐ ≤ 83. 답: 67, 83</div>
+        <div class="feedback" id="fb14"></div>
+    </div>
+
+    <!-- 채점/리셋 -->
+    <div style="text-align:center; margin-top:24px; display:flex; gap:12px; justify-content:center; flex-wrap:wrap;">
+        <button class="btn btn-check" onclick="gradeAll()" style="font-size:1.05rem; padding:14px 32px;">
+            전체 채점하기
+        </button>
+        <button class="btn btn-reset" onclick="resetAll()" style="font-size:1.05rem; padding:14px 32px;">
+            다시 풀기
+        </button>
+    </div>
+
+    <!-- 결과 화면 -->
+    <div class="result-screen" id="resultScreen">
+        <h2 style="color:var(--pika-yellow); margin-bottom:12px;">오늘의 성적</h2>
+        <div class="result-score" id="resultScore">0 / 14</div>
+        <div class="result-xp" id="resultXp">총 XP: 0</div>
+        <div class="result-msg" id="resultMsg"></div>
+        <div class="result-pokemon" id="resultPokemon"></div>
+        <h3 style="color:rgba(255,255,255,0.7); margin-top:20px; font-size:0.95rem;">획득 뱃지</h3>
+        <div class="badge-container" id="resultBadges"></div>
+        <div class="result-buttons">
+            <button class="btn btn-reset" onclick="resetAll()">다시 풀기</button>
+            <button class="btn" style="background:var(--water-blue); color:white; border-color:#2962ff;" onclick="retryWrong()">틀린 문제만 풀기</button>
+        </div>
+    </div>
+</div>
+
+</div><!-- /container -->
+
+<!-- BOSS OVERLAY -->
+<div class="boss-overlay" id="bossOverlay">
+    <div class="boss-overlay-content">
+        <img class="poke-sprite-lg" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/149.png" alt="망나뇽" style="width:160px;height:160px;filter:drop-shadow(0 0 20px rgba(238,107,47,0.6));">
+        <h2>차원의 수호자 망나뇽이 나타났다!</h2>
+        <p>Lv.48 | 심화 문제 4개를 풀어 곱셈 포탈을 열어라!</p>
+        <button class="btn btn-check" onclick="closeBossOverlay()" style="font-size:1.1rem; padding:14px 36px;">배틀 시작!</button>
+    </div>
+</div>
+
+<!-- LEVEL UP POPUP -->
+<div class="level-up-popup" id="levelUpPopup">
+    <div class="level-up-popup-content">
+        <h2 id="levelUpTitle">LEVEL UP!</h2>
+        <img id="levelUpImg" src="" alt="" style="width:120px;height:120px;" class="evolving">
+        <p id="levelUpMsg" style="margin-top:8px; font-size:1.1rem;"></p>
+        <button class="btn btn-check" onclick="closeLevelUp()">확인!</button>
+    </div>
+</div>
+
+<div class="footer">
+    포켓몬과 함께하는 4학년 수학 3단원: 곱셈과 나눗셈
+</div>
+
+<!-- ═══════════════ SCRIPT ═══════════════ -->
+<script>
+const SPRITE = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/';
+const pokeImg = (id, size) => `<img src="${SPRITE}${id}.png" style="width:${size||72}px;height:${size||72}px;vertical-align:middle;object-fit:contain;filter:drop-shadow(2px 4px 6px rgba(0,0,0,0.25));">`;
+
+// ====== ANSWERS (14 questions) ======
+const answers = {
+    1:  { type:'input', answer:'639', section:'warmup', difficulty:'basic', xp:10,
+          explanation:'일의 자리 3×3=9, 십의 자리 1×3=3, 백의 자리 2×3=6 &rarr; <b>639</b>' },
+    2:  { type:'option', answer:'2', section:'warmup', difficulty:'basic', xp:10,
+          explanation:'4÷2=2(백), 6÷2=3(십), 2÷2=1(일) &rarr; <b>231</b>' },
+    3:  { type:'option', answer:'2', section:'warmup', difficulty:'basic', xp:10,
+          explanation:'125 × 40 = 125 × 4 × 10 = 500 × 10 = <b>5,000</b>. 0을 빠뜨리면 안 돼요!' },
+    4:  { type:'ox', answer:'1', section:'warmup', difficulty:'basic', xp:10,
+          explanation:'검산: 12 × 38 = 360 + 96 = <b>456</b>. 나눠지는 수와 같으므로 맞아요!' },
+    5:  { type:'input', answer:'8892', section:'skill', difficulty:'skill', xp:20,
+          explanation:'247×6 = 1,482, 247×30 = 7,410<br>1,482 + 7,410 = <b>8,892</b>' },
+    6:  { type:'dual', answer:['30','3'], section:'skill', difficulty:'skill', xp:20,
+          explanation:'25 × 30 = 750, 753 - 750 = 3 &rarr; <b>몫 30, 나머지 3</b><br>검산: 25 × 30 + 3 = 753 ✓' },
+    7:  { type:'input', answer:'13', section:'skill', difficulty:'skill', xp:20,
+          explanation:'312 ÷ 24 = <b>13</b>. 24 × 13 = 312이므로 딱 맞게 13상자!' },
+    8:  { type:'input', answer:'845', section:'skill', difficulty:'skill', xp:20,
+          explanation:'32 × 26 = 832, 832 + 13 = <b>845</b>. 나눠지는 수와 같으니 검산 성공!' },
+    9:  { type:'input', answer:'352', section:'boss', difficulty:'top', xp:30,
+          explanation:'어떤 수 = 나누는 수 × 몫 + 나머지 = 15 × 23 + 7 = 345 + 7 = <b>352</b>' },
+    10: { type:'pair', answer:['2','4'], section:'boss', difficulty:'top', xp:30,
+          explanation:'끝자리: 7 × 4 = 28 (끝자리 8!)<br>327 × 24 = 6,540 + 1,308 = <b>7,848</b> ✓ 답: 2, 4' },
+    11: { type:'input', answer:'35', section:'boss', difficulty:'top', xp:30,
+          explanation:'518 ÷ 15 = 34 ··· 8<br>남은 사과 8개도 봉지에 담아야 하니까 34 + 1 = <b>35봉지</b>' },
+    12: { type:'input', answer:'15', section:'boss', difficulty:'top', xp:30,
+          explanation:'남은 돈: 15,000 - 2,500 = 12,500원<br>12,500 ÷ 800 = 15 ··· 500 &rarr; 최대 <b>15자루</b>' },
+    13: { type:'dual', answer:['6','36'], section:'bonus', difficulty:'creative', xp:40,
+          explanation:'234 ÷ 45 = 5 ··· 9 &rarr; 9명도 타야 하니 버스 <b>6대</b><br>전체 좌석 45 × 6 = 270, 빈 좌석 270 - 234 = <b>36개</b>' },
+    14: { type:'pair', answer:['67','83'], section:'bonus', difficulty:'creative', xp:40,
+          explanation:'☐ × 15 ≥ 1000 &rarr; ☐ ≥ 67<br>☐ × 12 ≤ 999 &rarr; ☐ ≤ 83<br>따라서 67 ≤ ☐ ≤ 83. 답: <b>67, 83</b>' }
+};
+
+// pair형(쉼표로 두 수) 검사
+function checkPair(val, expected) {
+    const nums = String(val).replace(/\s/g, '').split(',').filter(s => s !== '');
+    return nums.length === 2 && nums[0] === expected[0] && nums[1] === expected[1];
+}
+
+// ====== GAME STATE ======
+const gameState = {
+    currentXP: 0,
+    level: 1,
+    combo: 0,
+    maxCombo: 0,
+    badges: [],
+    hintsUsed: {},
+    attempts: {},
+    answered: {},
+    startTime: Date.now(),
+    soundOn: false,
+    miniGameDone: false,
+    bossShown: false,
+    warmupRewardShown: false
+};
+
+const userAnswers = {};
+let audioCtx = null;
+
+// ====== LEVEL/EVOLUTION SYSTEM (미뇽 → 신뇽 → 망나뇽) ======
+const levels = [
+    { level: 1, minXP: 0,   maxXP: 49,  name: '미뇽',         pokeId: 147 },
+    { level: 2, minXP: 50,  maxXP: 149, name: '신뇽',         pokeId: 148 },
+    { level: 3, minXP: 150, maxXP: 299, name: '망나뇽',       pokeId: 149 },
+    { level: 4, minXP: 300, maxXP: 999, name: '망나뇽(왕관)', pokeId: 149 }
+];
+
+function getCurrentLevel() {
+    for (let i = levels.length - 1; i >= 0; i--) {
+        if (gameState.currentXP >= levels[i].minXP) return levels[i];
+    }
+    return levels[0];
+}
+
+function updateTracker() {
+    const lv = getCurrentLevel();
+    const xpInLevel = gameState.currentXP - lv.minXP;
+    const xpRange = lv.maxXP - lv.minXP + 1;
+    const pct = Math.min((xpInLevel / xpRange) * 100, 100);
+
+    document.getElementById('trackerXpBar').style.width = pct + '%';
+    document.getElementById('trackerXpLabel').textContent = gameState.currentXP + ' XP';
+
+    const charImg = document.getElementById('trackerCharImg');
+    const isKing = lv.level === 4;
+    charImg.src = SPRITE + lv.pokeId + '.png';
+    if (isKing) {
+        charImg.style.filter = 'drop-shadow(0 -3px 0 gold) drop-shadow(0 0 6px rgba(255,182,72,0.5))';
+    }
+    document.getElementById('trackerLevel').textContent = 'Lv.' + lv.level + ' ' + lv.name;
+
+    for (let i = 1; i <= 14; i++) {
+        const dot = document.querySelector(`.tracker-dot[data-q="${i}"]`);
+        if (!dot) continue;
+        dot.className = 'tracker-dot';
+        if (gameState.answered[i] === true) dot.classList.add('correct');
+        else if (gameState.answered[i] === false) dot.classList.add('wrong');
+    }
+}
+
+function addXP(amount, source) {
+    const oldLevel = getCurrentLevel().level;
+    gameState.currentXP += amount;
+    updateTracker();
+    const newLevel = getCurrentLevel().level;
+    if (newLevel > oldLevel) {
+        showLevelUp(getCurrentLevel());
+    }
+    saveProgress();
+}
+
+function showLevelUp(lv) {
+    const popup = document.getElementById('levelUpPopup');
+    const isKing = lv.level === 4;
+    document.getElementById('levelUpTitle').textContent = isKing ? '수학 마스터 달성!' : 'LEVEL UP!';
+    document.getElementById('levelUpImg').src = SPRITE + lv.pokeId + '.png';
+    document.getElementById('levelUpMsg').textContent =
+        lv.level === 2 ? '미뇽이 신뇽으로 진화했어! 점점 강해지고 있어!' :
+        lv.level === 3 ? '신뇽이 망나뇽으로 진화했어! 거의 마스터야!' :
+        '망나뇽(왕관)! 전설의 수학 마스터!';
+    popup.classList.add('show');
+    playSound('levelup');
+    showConfetti();
+}
+
+function closeLevelUp() {
+    document.getElementById('levelUpPopup').classList.remove('show');
+}
+
+// ====== HINT SYSTEM (3-level) ======
+function showHint(q, level) {
+    if (!gameState.hintsUsed[q]) gameState.hintsUsed[q] = 0;
+    gameState.hintsUsed[q] = Math.max(gameState.hintsUsed[q], level);
+
+    const box = document.getElementById('hint' + q + '_' + level);
+    if (box) box.classList.add('show');
+
+    const nextBtn = document.querySelector(`#hintBtns${q} button:nth-child(${level + 1})`);
+    if (nextBtn) nextBtn.style.display = 'inline-block';
+}
+
+// ====== OPTION SELECTION ======
+function selectOption(q, el, val) {
+    const card = document.getElementById('q' + q);
+    const isOx = answers[q].type === 'ox';
+    const selector = isOx ? '.ox-option' : '.quiz-option';
+    card.querySelectorAll(selector).forEach(o => o.classList.remove('selected', 'correct', 'wrong'));
+    el.classList.add('selected');
+    userAnswers[q] = val;
+    checkAnswer(q);
+}
+
+function checkInput(q) {
+    const data = answers[q];
+    if (data.type === 'dual') {
+        const a = document.getElementById('input' + q).value;
+        const b = document.getElementById('input' + q + 'b').value;
+        userAnswers[q] = [a, b];
+    } else {
+        userAnswers[q] = document.getElementById('input' + q).value;
+    }
+    checkAnswer(q);
+}
+
+// ====== CHECK ANSWER ======
+function checkAnswer(q) {
+    const data = answers[q];
+    const fb = document.getElementById('fb' + q);
+    const card = document.getElementById('q' + q);
+    let userAns = userAnswers[q];
+
+    if (!gameState.attempts[q]) gameState.attempts[q] = 0;
+    gameState.attempts[q]++;
+
+    const isEmpty = data.type === 'dual'
+        ? (!userAns || (!String(userAns[0]).trim() && !String(userAns[1]).trim()))
+        : (!userAns && userAns !== 0);
+    if (isEmpty) {
+        fb.className = 'feedback wrong';
+        fb.textContent = '답을 입력해 주세요!';
+        fb.style.display = 'block';
+        return false;
+    }
+
+    let isCorrect = false;
+    if (data.type === 'dual') {
+        const clean = s => String(s).replace(/[\s,]/g, '');
+        isCorrect = clean(userAns[0]) === data.answer[0] && clean(userAns[1]) === data.answer[1];
+    } else if (data.type === 'pair') {
+        isCorrect = checkPair(userAns, data.answer);
+    } else if (data.type === 'input') {
+        isCorrect = String(userAns).replace(/[\s,]/g, '') === String(data.answer).replace(/[\s,]/g, '');
+    } else {
+        isCorrect = String(userAns) === String(data.answer);
+    }
+
+    // Visual feedback
+    if (data.type === 'option') {
+        card.querySelectorAll('.quiz-option').forEach(opt => {
+            opt.classList.remove('correct', 'wrong');
+            const match = opt.getAttribute('onclick').match(/'([^']+)'\)$/);
+            if (match) {
+                const v = match[1];
+                if (v === data.answer) opt.classList.add('correct');
+                else if (opt.classList.contains('selected') && v !== data.answer) opt.classList.add('wrong');
+            }
+        });
+    } else if (data.type === 'ox') {
+        card.querySelectorAll('.ox-option').forEach(opt => {
+            opt.classList.remove('correct', 'wrong');
+            const match = opt.getAttribute('onclick').match(/'([^']+)'\)$/);
+            if (match) {
+                const v = match[1];
+                if (v === data.answer) opt.classList.add('correct');
+                else if (opt.classList.contains('selected') && v !== data.answer) opt.classList.add('wrong');
+            }
+        });
+    } else {
+        const ids = data.type === 'dual' ? ['input' + q, 'input' + q + 'b'] : ['input' + q];
+        ids.forEach(id => {
+            const input = document.getElementById(id);
+            if (input) {
+                input.classList.remove('correct', 'wrong');
+                input.classList.add(isCorrect ? 'correct' : 'wrong');
+            }
+        });
+    }
+
+    card.classList.remove('answered-correct', 'answered-wrong');
+    card.classList.add(isCorrect ? 'answered-correct' : 'answered-wrong');
+
+    const wasAlreadyAnswered = gameState.answered[q] !== undefined;
+    if (!wasAlreadyAnswered) {
+        gameState.answered[q] = isCorrect;
+    }
+
+    if (isCorrect && !wasAlreadyAnswered) {
+        gameState.answered[q] = true;
+        let xpGain = data.xp;
+        if (gameState.attempts[q] === 1) xpGain += 10;
+        if (!gameState.hintsUsed[q] || gameState.hintsUsed[q] === 0) xpGain += 5;
+
+        addXP(xpGain);
+
+        gameState.combo++;
+        gameState.maxCombo = Math.max(gameState.maxCombo, gameState.combo);
+        checkBadges(q);
+    } else if (!isCorrect) {
+        gameState.combo = 0;
+    }
+
+    const isBoss = data.section === 'boss';
+    if (isCorrect) {
+        let msg = isBoss ? '효과는 굉장했다! ' : '';
+        const prevWrong = gameState.attempts[q] > 1;
+        if (prevWrong) msg += '해냈어! 포기하지 않아서 멋져! ';
+        if (gameState.combo >= 5) msg += gameState.combo + '연속 정답! 미뇽이 기뻐하고 있어! ';
+        else if (gameState.combo >= 3) msg += gameState.combo + '연속 정답! 대단해! ';
+        fb.className = 'feedback correct';
+        fb.innerHTML = pokeImg(147, 32) + ' <b>정답!</b> ' + msg + data.explanation;
+        playSound('correct');
+    } else {
+        let msg = isBoss ? '효과가 별로인 듯... 다른 방법을 써볼까? ' : '아쉬워요! 다시 한번 생각해볼까? ';
+        if (gameState.attempts[q] >= 2) msg = '힌트를 읽어보면 분명 알 수 있을 거야! ';
+        if (gameState.attempts[q] >= 3) msg = '괜찮아! 해설을 확인해 보자! ';
+        fb.className = 'feedback wrong';
+        fb.innerHTML = '<b>' + msg + '</b>' + (gameState.attempts[q] >= 3 ? '<br>' + data.explanation : '');
+        playSound('wrong');
+
+        gameState.answered[q] = undefined;
+    }
+    fb.style.display = 'block';
+
+    if (data.section === 'boss' && isCorrect) {
+        updateBossHP();
+    }
+
+    checkSectionComplete(q);
+
+    updateTracker();
+    return isCorrect;
+}
+
+// ====== BOSS HP ======
+function updateBossHP() {
+    const bossQs = [9, 10, 11, 12];
+    const correct = bossQs.filter(q => gameState.answered[q] === true).length;
+    const pct = Math.max(0, 100 - (correct * 25));
+    document.getElementById('bossHpBar').style.width = pct + '%';
+    if (correct === 4) {
+        document.getElementById('bossReward').classList.add('show');
+        if (!gameState.badges.includes('bossSlayer')) {
+            gameState.badges.push('bossSlayer');
+        }
+    }
+}
+
+function showBossOverlay() {
+    if (gameState.bossShown) return;
+    gameState.bossShown = true;
+    document.getElementById('bossOverlay').classList.add('show');
+    playSound('boss');
+}
+
+function closeBossOverlay() {
+    document.getElementById('bossOverlay').classList.remove('show');
+    document.getElementById('bossZoneHeader').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+// ====== SECTION COMPLETE CHECK ======
+function checkSectionComplete(q) {
+    // Warmup complete (all 4 answered)
+    const warmupQs = [1, 2, 3, 4];
+    const warmupDone = warmupQs.every(i => gameState.answered[i] !== undefined);
+    if (warmupDone && !gameState.warmupRewardShown) {
+        gameState.warmupRewardShown = true;
+        const warmupCorrect = warmupQs.filter(i => gameState.answered[i] === true).length;
+        const reward = document.getElementById('warmupReward');
+        if (warmupCorrect === 4) {
+            document.getElementById('warmupRewardTitle').textContent = '워밍업 존 완벽 클리어!';
+            document.getElementById('warmupRewardMsg').textContent = '미뇽이 기뻐서 춤추고 있어!';
+            if (!gameState.badges.includes('warmupMaster')) gameState.badges.push('warmupMaster');
+        } else {
+            document.getElementById('warmupRewardTitle').textContent = '워밍업 존 클리어!';
+            document.getElementById('warmupRewardMsg').textContent = warmupCorrect + '문제 정답! 잘했어!';
+        }
+        reward.classList.add('show');
+        addXP(20, 'warmup_reward');
+    }
+
+    // Skill complete -> show mini game
+    const skillQs = [5, 6, 7, 8];
+    const skillDone = skillQs.every(i => gameState.answered[i] !== undefined);
+    if (skillDone && !gameState.miniGameDone) {
+        const skillCorrect = skillQs.filter(i => gameState.answered[i] === true).length;
+        if (skillCorrect === 4 && !gameState.badges.includes('skilled')) {
+            gameState.badges.push('skilled');
+        }
+        document.getElementById('miniGameSection').classList.add('show');
+    }
+}
+
+// ====== BADGE SYSTEM ======
+const badgeDefs = [
+    { id: 'firstStep', name: '첫 걸음', icon: '&#x1F7E2;', desc: '첫 정답' },
+    { id: 'combo3', name: '3콤보', icon: '&#x1F535;', desc: '3연속 정답' },
+    { id: 'combo5', name: '5콤보', icon: '&#x1F7E1;', desc: '5연속 정답' },
+    { id: 'warmupMaster', name: '워밍업 마스터', icon: '&#x2B50;', desc: '기본 전문' },
+    { id: 'skilled', name: '실력자', icon: '&#x1F525;', desc: '실력 전문' },
+    { id: 'bossSlayer', name: '보스 슬레이어', icon: '&#x2694;', desc: '보스 처치' },
+    { id: 'perfect', name: '퍼펙트', icon: '&#x1F3C6;', desc: '전부 정답' },
+    { id: 'noHint', name: '힌트 불필요', icon: '&#x1F31F;', desc: '힌트 없이 클리어' },
+    { id: 'creative', name: '창의왕', icon: '&#x1F451;', desc: '창의 문제 정답' }
+];
+
+function checkBadges(q) {
+    if (!gameState.badges.includes('firstStep')) {
+        gameState.badges.push('firstStep');
+    }
+    if (gameState.combo >= 3 && !gameState.badges.includes('combo3')) {
+        gameState.badges.push('combo3');
+    }
+    if (gameState.combo >= 5 && !gameState.badges.includes('combo5')) {
+        gameState.badges.push('combo5');
+    }
+    if ((q === 13 || q === 14) && gameState.answered[q] === true && !gameState.badges.includes('creative')) {
+        gameState.badges.push('creative');
+    }
+}
+
+function renderBadges(container) {
+    container.innerHTML = '';
+    badgeDefs.forEach(bd => {
+        const earned = gameState.badges.includes(bd.id);
+        const div = document.createElement('div');
+        div.className = 'badge-item ' + (earned ? 'earned' : 'locked');
+        div.innerHTML = `<span class="badge-icon">${bd.icon}</span><span class="badge-name">${bd.name}</span>`;
+        container.appendChild(div);
+    });
+}
+
+// ====== MINI GAME: 망나뇽 먹이 주기 ======
+// 각 라운드: 계산식 + 열매 3개 중 정답 고르기
+const feedRounds = [
+    { expr: '12 × 30', answer: 360, wrong: [340, 380] },
+    { expr: '480 ÷ 16', answer: 30, wrong: [28, 32] },
+    { expr: '25 × 24', answer: 600, wrong: [580, 640] },
+    { expr: '630 ÷ 21', answer: 30, wrong: [27, 33] }
+];
+const berryIcons = ['&#x1F34E;', '&#x1F34A;', '&#x1F347;']; // 사과, 귤, 포도
+
+let feedRound = 0, feedLocked = false;
+
+function startMiniGame() {
+    document.getElementById('miniGameStartBtn').style.display = 'none';
+    feedRound = 0;
+    showFeedRound();
+}
+
+function showFeedRound() {
+    const round = feedRounds[feedRound];
+    document.getElementById('feedQuestion').innerHTML =
+        `${round.expr} = ? <span style="color:var(--gray); font-size:0.85rem;">(${feedRound + 1}/${feedRounds.length})</span>`;
+
+    // 정답 + 오답 섞기
+    const choices = [round.answer, ...round.wrong];
+    for (let i = choices.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [choices[i], choices[j]] = [choices[j], choices[i]];
+    }
+
+    const grid = document.getElementById('miniGameGrid');
+    grid.innerHTML = '';
+    choices.forEach((val, idx) => {
+        const div = document.createElement('div');
+        div.className = 'mini-game-card flipped';
+        div.innerHTML = `<span class="card-front">${berryIcons[idx % 3]}<br>${val}</span>`;
+        div.onclick = () => pickBerry(div, val === feedRounds[feedRound].answer);
+        grid.appendChild(div);
+    });
+    document.getElementById('miniGameStatus').textContent = '정답이 적힌 열매를 골라 망나뇽에게 주세요!';
+    document.getElementById('miniGameStatus').style.color = '';
+    feedLocked = false;
+}
+
+function pickBerry(el, correct) {
+    if (feedLocked) return;
+    if (correct) {
+        feedLocked = true;
+        el.classList.add('matched');
+        playSound('correct');
+        const target = document.getElementById('feedTarget');
+        target.classList.add('level-up-flash');
+        setTimeout(() => target.classList.remove('level-up-flash'), 800);
+        document.getElementById('miniGameStatus').textContent = '냠냠! 망나뇽이 맛있게 먹었어요!';
+        document.getElementById('miniGameStatus').style.color = '#2e7d32';
+
+        feedRound++;
+        if (feedRound < feedRounds.length) {
+            setTimeout(showFeedRound, 1100);
+        } else {
+            setTimeout(completeMiniGame, 1100);
+        }
+    } else {
+        el.style.opacity = '0.35';
+        el.style.pointerEvents = 'none';
+        playSound('wrong');
+        document.getElementById('miniGameStatus').textContent = '으악, 그 열매가 아니야! 다시 골라 보자!';
+        document.getElementById('miniGameStatus').style.color = '#e65100';
+    }
+}
+
+function completeMiniGame() {
+    gameState.miniGameDone = true;
+    document.getElementById('miniGameGrid').innerHTML = '';
+    document.getElementById('feedQuestion').textContent = '';
+    document.getElementById('miniGameStatus').textContent = '미니게임 클리어! +15 XP';
+    document.getElementById('miniGameStatus').style.color = '#2e7d32';
+    addXP(15, 'minigame');
+    playSound('levelup');
+
+    setTimeout(() => {
+        showBossOverlay();
+    }, 1500);
+}
+
+// ====== GRADE ALL ======
+function gradeAll() {
+    let correct = 0;
+    for (let i = 1; i <= 14; i++) {
+        const data = answers[i];
+        if (data.type === 'input' || data.type === 'pair') {
+            const input = document.getElementById('input' + i);
+            if (input) userAnswers[i] = input.value;
+        } else if (data.type === 'dual') {
+            const a = document.getElementById('input' + i);
+            const b = document.getElementById('input' + i + 'b');
+            if (a && b) userAnswers[i] = [a.value, b.value];
+        }
+        if (userAnswers[i] !== undefined) {
+            if (checkAnswer(i)) correct++;
+        }
+    }
+
+    if (correct === 14) {
+        if (!gameState.badges.includes('perfect')) {
+            gameState.badges.push('perfect');
+            addXP(50, 'perfect');
+        }
+    }
+    const noHints = Object.keys(gameState.hintsUsed).length === 0 || Object.values(gameState.hintsUsed).every(v => v === 0);
+    if (correct === 14 && noHints && !gameState.badges.includes('noHint')) {
+        gameState.badges.push('noHint');
+    }
+
+    const screen = document.getElementById('resultScreen');
+    screen.classList.add('show');
+    document.getElementById('resultScore').textContent = correct + ' / 14';
+    document.getElementById('resultXp').textContent = '총 XP: ' + gameState.currentXP;
+
+    if (correct >= 12) {
+        document.getElementById('resultMsg').textContent = '완벽해요! 곱셈 포탈이 활짝 열렸다!';
+        document.getElementById('resultPokemon').innerHTML = pokeImg(149, 96) + '<br>망나뇽이 인정했다!';
+    } else if (correct >= 9) {
+        document.getElementById('resultMsg').textContent = '훌륭해요! 체육관 리더 수준!';
+        document.getElementById('resultPokemon').innerHTML = pokeImg(148, 96) + '<br>신뇽이 함께한다!';
+    } else if (correct >= 6) {
+        document.getElementById('resultMsg').textContent = '잘했어요! 조금만 더 연습하면 돼요!';
+        document.getElementById('resultPokemon').innerHTML = pokeImg(147, 72) + '<br>미뇽이 응원해요!';
+    } else if (correct >= 3) {
+        document.getElementById('resultMsg').textContent = '괜찮아요! 개념을 다시 읽고 도전!';
+        document.getElementById('resultPokemon').innerHTML = pokeImg(147, 72) + '<br>미뇽과 함께 복습!';
+    } else {
+        document.getElementById('resultMsg').textContent = '포기하지 마! 위의 개념부터 다시!';
+        document.getElementById('resultPokemon').innerHTML = pokeImg(147, 72) + '<br>미뇽이 기다려요!';
+    }
+
+    renderBadges(document.getElementById('resultBadges'));
+    screen.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    saveProgress();
+}
+
+// ====== RETRY WRONG ======
+function retryWrong() {
+    document.getElementById('resultScreen').classList.remove('show');
+
+    for (let i = 1; i <= 14; i++) {
+        const card = document.getElementById('q' + i);
+        if (gameState.answered[i] === true) {
+            card.style.opacity = '0.5';
+            card.style.pointerEvents = 'none';
+        } else {
+            card.style.opacity = '1';
+            card.style.pointerEvents = 'auto';
+            const fb = document.getElementById('fb' + i);
+            fb.className = 'feedback'; fb.style.display = 'none';
+            card.classList.remove('answered-correct', 'answered-wrong');
+            resetQuestionInputs(i);
+            delete userAnswers[i];
+            delete gameState.answered[i];
+            gameState.attempts[i] = 0;
+        }
+    }
+    window.scrollTo({ top: document.getElementById('quiz').offsetTop - 150, behavior: 'smooth' });
+}
+
+function resetQuestionInputs(i) {
+    const card = document.getElementById('q' + i);
+    const data = answers[i];
+    if (data.type === 'option') {
+        card.querySelectorAll('.quiz-option').forEach(o => o.classList.remove('selected', 'correct', 'wrong'));
+    } else if (data.type === 'ox') {
+        card.querySelectorAll('.ox-option').forEach(o => o.classList.remove('selected', 'correct', 'wrong'));
+    } else {
+        const ids = data.type === 'dual' ? ['input' + i, 'input' + i + 'b'] : ['input' + i];
+        ids.forEach(id => {
+            const input = document.getElementById(id);
+            if (input) { input.value = ''; input.classList.remove('correct', 'wrong'); }
+        });
+    }
+}
+
+// ====== RESET ALL ======
+function resetAll() {
+    for (let i = 1; i <= 14; i++) {
+        const fb = document.getElementById('fb' + i);
+        fb.className = 'feedback'; fb.style.display = 'none';
+        const card = document.getElementById('q' + i);
+        card.classList.remove('answered-correct', 'answered-wrong');
+        card.style.opacity = '1';
+        card.style.pointerEvents = 'auto';
+
+        for (let h = 1; h <= 3; h++) {
+            const hbox = document.getElementById('hint' + i + '_' + h);
+            if (hbox) hbox.classList.remove('show');
+        }
+        const hbtns = document.getElementById('hintBtns' + i);
+        if (hbtns) {
+            const btns = hbtns.querySelectorAll('button');
+            btns.forEach((b, idx) => { if (idx > 0) b.style.display = 'none'; });
+        }
+
+        resetQuestionInputs(i);
+    }
+
+    gameState.currentXP = 0;
+    gameState.level = 1;
+    gameState.combo = 0;
+    gameState.maxCombo = 0;
+    gameState.badges = [];
+    gameState.hintsUsed = {};
+    gameState.attempts = {};
+    gameState.answered = {};
+    gameState.startTime = Date.now();
+    gameState.miniGameDone = false;
+    gameState.bossShown = false;
+    gameState.warmupRewardShown = false;
+
+    for (const k in userAnswers) delete userAnswers[k];
+
+    document.getElementById('resultScreen').classList.remove('show');
+    document.getElementById('warmupReward').classList.remove('show');
+    document.getElementById('bossReward').classList.remove('show');
+    document.getElementById('miniGameSection').classList.remove('show');
+    document.getElementById('miniGameStartBtn').style.display = 'inline-block';
+    document.getElementById('miniGameGrid').innerHTML = '';
+    document.getElementById('feedQuestion').textContent = '';
+    document.getElementById('miniGameStatus').textContent = '';
+    document.getElementById('bossHpBar').style.width = '100%';
+
+    updateTracker();
+    window.scrollTo({ top: document.getElementById('quiz').offsetTop - 150, behavior: 'smooth' });
+}
+
+// ====== SOUND EFFECTS (Web Audio API) ======
+function toggleSound() {
+    gameState.soundOn = !gameState.soundOn;
+    document.getElementById('soundToggle').textContent = gameState.soundOn ? '소리 ON' : '소리 OFF';
+    if (gameState.soundOn && !audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    }
+}
+
+function playSound(type) {
+    if (!gameState.soundOn || !audioCtx) return;
+    try {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        gain.gain.value = 0.12;
+
+        if (type === 'correct') {
+            osc.frequency.setValueAtTime(523, audioCtx.currentTime);
+            osc.frequency.setValueAtTime(659, audioCtx.currentTime + 0.1);
+            osc.frequency.setValueAtTime(784, audioCtx.currentTime + 0.2);
+            gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.4);
+            osc.start(audioCtx.currentTime);
+            osc.stop(audioCtx.currentTime + 0.4);
+        } else if (type === 'wrong') {
+            osc.frequency.setValueAtTime(220, audioCtx.currentTime);
+            osc.frequency.setValueAtTime(196, audioCtx.currentTime + 0.15);
+            gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.3);
+            osc.start(audioCtx.currentTime);
+            osc.stop(audioCtx.currentTime + 0.3);
+        } else if (type === 'levelup') {
+            osc.frequency.setValueAtTime(523, audioCtx.currentTime);
+            osc.frequency.setValueAtTime(659, audioCtx.currentTime + 0.12);
+            osc.frequency.setValueAtTime(784, audioCtx.currentTime + 0.24);
+            osc.frequency.setValueAtTime(1047, audioCtx.currentTime + 0.36);
+            gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.6);
+            osc.start(audioCtx.currentTime);
+            osc.stop(audioCtx.currentTime + 0.6);
+        } else if (type === 'boss') {
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(80, audioCtx.currentTime);
+            osc.frequency.setValueAtTime(60, audioCtx.currentTime + 0.3);
+            gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.5);
+            osc.start(audioCtx.currentTime);
+            osc.stop(audioCtx.currentTime + 0.5);
+        }
+    } catch (e) {}
+}
+
+// ====== CONFETTI ======
+function showConfetti() {
+    const chars = ['*', '+', '.'];
+    const colors = ['#ffb648', '#ee6b2f', '#6390f0', '#7ac74c', '#e91e63', '#9c27b0'];
+    for (let i = 0; i < 15; i++) {
+        const el = document.createElement('div');
+        el.className = 'confetti-star';
+        el.textContent = chars[Math.floor(Math.random() * chars.length)];
+        el.style.left = Math.random() * 100 + 'vw';
+        el.style.color = colors[Math.floor(Math.random() * colors.length)];
+        el.style.animationDelay = Math.random() * 0.5 + 's';
+        el.style.fontSize = (1 + Math.random()) + 'rem';
+        document.body.appendChild(el);
+        setTimeout(() => el.remove(), 2000);
+    }
+}
+
+// ====== LOCAL STORAGE ======
+function saveProgress() {
+    try {
+        const hs = localStorage.getItem('math4-unit3-highscore');
+        const hx = localStorage.getItem('math4-unit3-highxp');
+        const correctCount = Object.values(gameState.answered).filter(v => v === true).length;
+        if (!hs || correctCount > parseInt(hs)) {
+            localStorage.setItem('math4-unit3-highscore', correctCount);
+        }
+        if (!hx || gameState.currentXP > parseInt(hx)) {
+            localStorage.setItem('math4-unit3-highxp', gameState.currentXP);
+        }
+        localStorage.setItem('math4-unit3-badges', JSON.stringify(gameState.badges));
+    } catch (e) {}
+}
+
+// ====== INIT ======
+updateTracker();
+</script>
+</body>
+</html>
