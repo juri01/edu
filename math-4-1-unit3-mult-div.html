@@ -1676,6 +1676,7 @@
         <div class="result-xp" id="resultXp">총 XP: 0</div>
         <div class="result-msg" id="resultMsg"></div>
         <div class="result-pokemon" id="resultPokemon"></div>
+        <div id="resultReview" style="margin-top:14px;"></div>
         <h3 style="color:rgba(255,255,255,0.7); margin-top:20px; font-size:0.95rem;">획득 뱃지</h3>
         <div class="badge-container" id="resultBadges"></div>
         <div class="result-buttons">
@@ -1747,6 +1748,16 @@ const answers = {
     14: { type:'pair', answer:['67','83'], section:'bonus', difficulty:'creative', xp:40,
           explanation:'☐ × 15 ≥ 1000 &rarr; ☐ ≥ 67<br>☐ × 12 ≤ 999 &rarr; ☐ ≤ 83<br>따라서 67 ≤ ☐ ≤ 83. 답: <b>67, 83</b>' }
 };
+
+// 복습 루프: 각 문제 → 관련 개념 섹션
+const CONCEPTS = {
+    1:['concept1','곱셈의 원리'], 2:['concept3','나눗셈의 원리'], 3:['concept1','곱셈의 원리'],
+    4:['concept4','검산'], 5:['concept2','곱셈 세로셈'], 6:['concept3','나눗셈의 원리'],
+    7:['concept3','나눗셈의 원리'], 8:['concept4','검산'], 9:['concept4','검산'],
+    10:['concept2','곱셈 세로셈'], 11:['concept3','나눗셈의 원리'], 12:['concept3','나눗셈의 원리'],
+    13:['concept3','나눗셈의 원리'], 14:['concept1','곱셈의 원리']
+};
+const reviewLink = q => { const c = CONCEPTS[q]; return c ? ` <a href="#${c[0]}" style="color:#1565c0; font-weight:700;">📚 '${c[1]}' 개념 다시 보기</a>` : ''; };
 
 // pair형(쉼표로 두 수) 검사
 function checkPair(val, expected) {
@@ -1981,7 +1992,7 @@ function checkAnswer(q) {
         if (gameState.attempts[q] >= 2) msg = '힌트를 읽어보면 분명 알 수 있을 거야! ';
         if (gameState.attempts[q] >= 3) msg = '괜찮아! 해설을 확인해 보자! ';
         fb.className = 'feedback wrong';
-        fb.innerHTML = '<b>' + msg + '</b>' + (gameState.attempts[q] >= 3 ? '<br>' + data.explanation : '');
+        fb.innerHTML = '<b>' + msg + '</b>' + (gameState.attempts[q] >= 2 ? reviewLink(q) : '') + (gameState.attempts[q] >= 3 ? '<br>' + data.explanation : '');
         playSound('wrong');
 
         gameState.answered[q] = undefined;
@@ -2232,6 +2243,14 @@ function gradeAll() {
         document.getElementById('resultPokemon').innerHTML = pokeImg(147, 72) + '<br>미뇽이 기다려요!';
     }
 
+    {
+        const wrong=[]; for(let i=1;i<=14;i++){ if(userAnswers[i]!==undefined && gameState.answered[i]!==true) wrong.push(i); }
+        const rv=document.getElementById('resultReview');
+        if(wrong.length){ const seen=new Set(),items=[];
+            wrong.forEach(q=>{ const c=CONCEPTS[q]; if(c&&!seen.has(c[0])){ seen.add(c[0]); items.push(`<a href="#${c[0]}" onclick="document.getElementById('resultScreen').classList.remove('show')" style="display:inline-block; margin:3px; padding:5px 12px; background:rgba(255,255,255,0.15); border:1px solid rgba(255,255,255,0.35); border-radius:14px; color:#fff; font-size:0.85rem; font-weight:700;">📚 ${c[1]}</a>`); } });
+            rv.innerHTML=`<div style="color:#ffd; font-size:0.9rem; margin-bottom:4px;">이 개념을 다시 보면 좋아요!</div>`+items.join('');
+        } else { rv.innerHTML=`<div style="color:#aef; font-size:0.92rem;">🌟 모든 문제를 맞혔어요! 개념을 완벽하게 이해했네요!</div>`; }
+    }
     renderBadges(document.getElementById('resultBadges'));
     screen.scrollIntoView({ behavior: 'smooth', block: 'center' });
     saveProgress();

@@ -1445,6 +1445,7 @@
         <div class="result-xp" id="resultXp">총 XP: 0</div>
         <div class="result-msg" id="resultMsg"></div>
         <div class="result-pokemon" id="resultPokemon"></div>
+        <div id="resultReview" style="margin-top:14px;"></div>
         <h3 style="color:rgba(255,255,255,0.7); margin-top:20px; font-size:0.95rem;">획득 뱃지</h3>
         <div class="badge-container" id="resultBadges"></div>
         <div class="result-buttons">
@@ -1488,6 +1489,15 @@ const answers = {
 };
 const N = 12;
 const SECTIONS = { warmup:[1,2,3,4], skill:[5,6,7,8], boss:[9,10], bonus:[11,12] };
+
+// 복습 루프: 각 문제 → 관련 개념 섹션
+const CONCEPTS = {
+    1:['concept2','각의 종류'], 2:['concept1','각도기 읽기'], 3:['concept2','각의 종류'],
+    4:['concept4','삼각형 세 각·시계'], 5:['concept3','각도의 합과 차'], 6:['concept3','각도의 합과 차'],
+    7:['concept4','삼각형 세 각·시계'], 8:['concept2','각의 종류'], 9:['concept4','삼각형 세 각·시계'],
+    10:['concept4','삼각형 세 각·시계'], 11:['concept3','각도의 합과 차'], 12:['concept4','삼각형 세 각·시계']
+};
+const reviewLink = q => { const c = CONCEPTS[q]; return c ? ` <a href="#${c[0]}" style="color:#1565c0; font-weight:700;">📚 '${c[1]}' 개념 다시 보기</a>` : ''; };
 
 const gameState = { currentXP:0, combo:0, badges:[], hintsUsed:{}, attempts:{}, answered:{} };
 const userAnswers = {};
@@ -1561,7 +1571,7 @@ function checkAnswer(q){
         fb.className='feedback correct'; fb.innerHTML=pokeImg(448,32)+' <b>정답!</b> '+m+data.explanation;
     } else {
         let m='아쉬워요! 다시 생각해볼까? '; if(gameState.attempts[q]>=2) m='힌트를 읽어보면 알 수 있을 거야! '; if(gameState.attempts[q]>=3) m='해설을 확인해 보자! ';
-        fb.className='feedback wrong'; fb.innerHTML='<b>'+m+'</b>'+(gameState.attempts[q]>=3?'<br>'+data.explanation:'');
+        fb.className='feedback wrong'; fb.innerHTML='<b>'+m+'</b>'+(gameState.attempts[q]>=2?reviewLink(q):'')+(gameState.attempts[q]>=3?'<br>'+data.explanation:'');
         gameState.answered[q]=undefined;
     }
     fb.style.display='block';
@@ -1607,6 +1617,15 @@ function gradeAll(){
     else if(correct>=8){ document.getElementById('resultMsg').textContent='훌륭해요! 도장 배지 획득 수준!'; document.getElementById('resultPokemon').innerHTML=pokeImg(359,96)+'<br>압솔이 함께한다!'; }
     else if(correct>=5){ document.getElementById('resultMsg').textContent='잘했어요! 조금만 더 연습!'; document.getElementById('resultPokemon').innerHTML=pokeImg(447,72)+'<br>리올이 응원해요!'; }
     else { document.getElementById('resultMsg').textContent='개념을 다시 읽고 도전!'; document.getElementById('resultPokemon').innerHTML=pokeImg(447,72)+'<br>리올과 함께 복습!'; }
+    // 복습 추천: 틀린 문제의 개념을 모아 링크 (중복 제거)
+    const wrong = []; for(let i=1;i<=N;i++){ if(userAnswers[i]!==undefined && gameState.answered[i]!==true) wrong.push(i); }
+    const rv = document.getElementById('resultReview');
+    if(wrong.length){
+        const seen=new Set(), items=[];
+        wrong.forEach(q=>{ const c=CONCEPTS[q]; if(c && !seen.has(c[0])){ seen.add(c[0]); items.push(`<a href="#${c[0]}" onclick="document.getElementById('resultScreen').classList.remove('show')" style="display:inline-block; margin:3px; padding:5px 12px; background:rgba(255,255,255,0.15); border:1px solid rgba(255,255,255,0.35); border-radius:14px; color:#fff; font-size:0.85rem; font-weight:700;">📚 ${c[1]}</a>`); } });
+        rv.innerHTML = `<div style="color:#ffd; font-size:0.9rem; margin-bottom:4px;">이 개념을 다시 보면 좋아요!</div>${items.join('')}`;
+    } else { rv.innerHTML = `<div style="color:#aef; font-size:0.92rem;">🌟 모든 문제를 맞혔어요! 개념을 완벽하게 이해했네요!</div>`; }
+
     renderBadges(document.getElementById('resultBadges'));
     s.scrollIntoView({behavior:'smooth',block:'center'});
 }
