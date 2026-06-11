@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>포켓몬 사회 탐험 — 문제를 풀고 포켓몬을 잡아라!</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&family=Press+Start+2P&display=swap');
+:root{
+    --frame:#2f3a2e; --screen-bg:#f6f7f0;
+    --hp-green:#30d860; --hp-yellow:#f8d030; --hp-red:#f05038;
+    --accent:#2e8b57; --accent-dark:#206040; --gold:#e0a92c; --earth:#b8884a;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:'Noto Sans KR',sans-serif;background:#16241a;
+    background-image:radial-gradient(1px 1px at 20% 30%,rgba(255,255,255,.4) 50%,transparent),radial-gradient(1.5px 1.5px at 70% 60%,rgba(255,255,255,.3) 50%,transparent),radial-gradient(1px 1px at 85% 20%,rgba(255,255,255,.4) 50%,transparent);
+    min-height:100vh;display:flex;justify-content:center;align-items:flex-start;padding:16px 8px;color:#22301f;}
+.game-console{width:100%;max-width:560px;background:var(--accent);border-radius:20px;padding:14px 14px 22px;
+    box-shadow:0 10px 40px rgba(0,0,0,.5),inset 0 -4px 0 rgba(0,0,0,.25),inset 0 2px 0 rgba(255,255,255,.25);}
+.console-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;padding:0 6px;}
+.console-led{width:12px;height:12px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#8fe,#2a7);box-shadow:0 0 8px rgba(120,230,150,.8);animation:led 2.4s infinite;}
+@keyframes led{0%,90%,100%{opacity:1;}95%{opacity:.4;}}
+.console-title{font-family:'Press Start 2P',monospace;font-size:.5rem;color:rgba(255,255,255,.85);letter-spacing:1px;}
+.game-screen{background:var(--screen-bg);border:6px solid var(--frame);border-radius:10px;overflow:hidden;position:relative;min-height:580px;}
+.screen{display:none;min-height:568px;}
+.screen.active{display:flex;flex-direction:column;}
+.pixel-btn{font-family:'Noto Sans KR',sans-serif;font-weight:900;font-size:1rem;background:#fff;border:3px solid var(--frame);border-radius:8px;box-shadow:0 4px 0 var(--frame);padding:12px 22px;cursor:pointer;transition:transform .06s,box-shadow .06s;color:var(--frame);min-height:48px;}
+.pixel-btn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--frame);}
+.pixel-btn:disabled{opacity:.45;cursor:not-allowed;}
+.pixel-btn.green{background:var(--accent);color:#fff;}
+.pixel-btn.gold{background:var(--gold);color:#3a2c00;}
+.pixel-btn.brown{background:var(--earth);color:#fff;}
+.pixel-sprite{image-rendering:pixelated;}
+
+/* 타이틀 */
+#titleScreen{justify-content:center;align-items:center;text-align:center;gap:14px;padding:24px;
+    background:linear-gradient(180deg,#9fd8f0 0%,#cdeefb 44%,#9cc86a 45%,#6fa348 100%);}
+.title-logo{font-size:2.1rem;font-weight:900;line-height:1.25;color:#fff;
+    text-shadow:3px 3px 0 var(--accent-dark),-2px -2px 0 var(--accent-dark),2px -2px 0 var(--accent-dark),-2px 2px 0 var(--accent-dark),0 6px 12px rgba(0,0,0,.3);letter-spacing:2px;}
+.title-sub{font-weight:700;color:#234;background:rgba(255,255,255,.78);padding:4px 18px;border-radius:20px;}
+.title-globe{font-size:4rem;animation:bob 1.8s ease-in-out infinite;}
+@keyframes bob{0%,100%{transform:translateY(0);}50%{transform:translateY(-12px);}}
+.title-sprites{display:flex;gap:8px;}
+.title-sprites img{width:64px;height:64px;}
+.title-hint{font-family:'Press Start 2P',monospace;font-size:.55rem;color:#234;animation:bl 1.2s steps(2) infinite;}
+@keyframes bl{50%{opacity:0;}}
+
+/* 맵 */
+#mapScreen{padding:18px 16px;gap:12px;background:linear-gradient(180deg,#dff0d0,#f0f6e6);}
+.map-header{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;}
+.map-header h1{font-size:1.15rem;font-weight:900;}
+.trainer-info{display:flex;gap:8px;align-items:center;background:#fff;border:3px solid var(--frame);border-radius:10px;padding:4px 12px;font-weight:700;font-size:.85rem;}
+.area-card{display:flex;align-items:center;gap:14px;border:3px solid var(--frame);border-radius:12px;padding:14px 16px;cursor:pointer;box-shadow:0 4px 0 rgba(0,0,0,.2);transition:transform .08s;position:relative;overflow:hidden;}
+.area-card:active{transform:translateY(2px);box-shadow:0 2px 0 rgba(0,0,0,.2);}
+.area-icon{font-size:2rem;flex-shrink:0;}
+.area-name{font-weight:900;font-size:1.05rem;}
+.area-desc{font-size:.8rem;opacity:.85;}
+.area-preview{margin-left:auto;display:flex;flex-shrink:0;}
+.area-preview img{width:42px;height:42px;margin-left:-12px;}
+.area-map{background:linear-gradient(135deg,#bfe0f4,#9cc8ea);}
+.area-his{background:linear-gradient(135deg,#e6d2a8,#d0b274);}
+.area-gov{background:linear-gradient(135deg,#cfe8c0,#a8d488);}
+.map-bottom{display:flex;gap:10px;justify-content:center;margin-top:auto;padding-top:8px;flex-wrap:wrap;}
+
+/* 배틀 */
+.battle-stage{position:relative;height:280px;overflow:hidden;flex-shrink:0;}
+.bg-map{background:linear-gradient(180deg,#bfe6f8 0%,#dff2fb 55%,#a8d0e8 56%,#88b8d8 100%);}
+.bg-his{background:linear-gradient(180deg,#d8c49a 0%,#e8d8b0 55%,#c8a870 56%,#a88850 100%);}
+.bg-gov{background:linear-gradient(180deg,#c8e8f0 0%,#e0f0f4 55%,#a8d090 56%,#88b870 100%);}
+.platform{position:absolute;border-radius:50%;background:rgba(0,0,0,.16);}
+.platform.enemy-side{width:170px;height:42px;right:24px;top:150px;}
+.platform.player-side{width:190px;height:48px;left:12px;bottom:-16px;}
+.enemy-sprite{position:absolute;right:54px;top:46px;width:120px;height:120px;image-rendering:pixelated;transition:filter .2s;z-index:2;}
+.enemy-sprite.idle{animation:eidle 2s ease-in-out infinite;}
+@keyframes eidle{0%,100%{transform:translateY(0);}50%{transform:translateY(-5px);}}
+@keyframes eflash{0%,100%{filter:none;}25%,75%{filter:brightness(3) saturate(0);}50%{filter:brightness(1);}}
+.enemy-sprite.hit{animation:eflash .5s;}
+@keyframes eappear{0%{transform:scale(0);}70%{transform:scale(1.15);}100%{transform:scale(1);}}
+.enemy-sprite.appear{animation:eappear .5s ease-out;}
+@keyframes elunge{0%,100%{transform:translate(0,0);}40%{transform:translate(-44px,34px);}}
+.enemy-sprite.attacking{animation:elunge .55s ease-in-out;}
+@keyframes esuck{0%{transform:scale(1);filter:brightness(1);}100%{transform:scale(0);filter:brightness(4) hue-rotate(40deg);}}
+.enemy-sprite.captured{animation:esuck .5s forwards;transform-origin:50% 100%;}
+.player-sprite{position:absolute;left:42px;bottom:-6px;width:140px;height:140px;image-rendering:pixelated;z-index:2;}
+@keyframes phit{0%,100%{transform:translateX(0);}25%{transform:translateX(-10px);}75%{transform:translateX(10px);}}
+.player-sprite.hit{animation:phit .4s;}
+.info-box-b{position:absolute;z-index:3;background:#f8f8e8;border:3px solid var(--frame);border-radius:8px;padding:7px 12px 8px;min-width:190px;box-shadow:3px 3px 0 rgba(0,0,0,.25);}
+.info-box-b.enemy{left:14px;top:14px;}
+.info-box-b.player{right:14px;bottom:14px;}
+.info-name{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-weight:900;font-size:.95rem;}
+.info-name .lv{font-family:'Press Start 2P',monospace;font-size:.5rem;color:#555;}
+.hp-row{display:flex;align-items:center;gap:6px;margin-top:5px;}
+.hp-label{font-family:'Press Start 2P',monospace;font-size:.5rem;color:#c88a00;}
+.hp-bar-out{flex:1;height:10px;background:#585858;border-radius:5px;border:1.5px solid var(--frame);overflow:hidden;}
+.hp-bar-in{height:100%;width:100%;background:var(--hp-green);transition:width .6s,background .4s;border-radius:4px;}
+.hearts{margin-top:5px;font-size:.95rem;letter-spacing:2px;}
+.battle-panel{flex:1;background:#fff;border-top:5px solid var(--frame);padding:14px 16px 16px;display:flex;flex-direction:column;gap:10px;}
+.b-dialog{font-weight:700;font-size:1.02rem;line-height:1.5;min-height:46px;}
+.b-dialog .em{color:var(--accent);}
+.q-card{background:#eef4ec;border:2.5px solid var(--frame);border-radius:10px;padding:11px 14px;font-weight:700;font-size:1.05rem;line-height:1.6;}
+.q-choices{display:flex;flex-direction:column;gap:7px;}
+.q-choice{border:2.5px solid var(--frame);border-radius:8px;background:#f4f7f2;padding:10px 14px;text-align:left;font-weight:600;font-size:1rem;cursor:pointer;box-shadow:0 3px 0 rgba(47,58,46,.5);min-height:46px;transition:transform .06s,box-shadow .06s;display:flex;gap:8px;align-items:center;}
+.q-choice:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(47,58,46,.5);}
+.q-choice .num{font-weight:900;color:var(--accent);flex-shrink:0;}
+.q-choice.correct{background:#c8f0c0;border-color:#2e7d32;}
+.q-choice.wrong{background:#ffd8c0;border-color:#e65100;}
+.b-actions{display:flex;gap:8px;flex-wrap:wrap;}
+.b-actions .pixel-btn{flex:1;font-size:.9rem;padding:10px 8px;}
+.hint-line{background:#fff8dc;border:2px dashed #d8b830;border-radius:8px;padding:8px 12px;font-size:.88rem;font-weight:500;display:none;}
+.hint-line.show{display:block;}
+.expl-card{background:#eef6ff;border:2.5px solid #4a90c2;border-radius:10px;padding:10px 14px;display:flex;gap:10px;align-items:flex-start;}
+.expl-card img{width:46px;height:46px;image-rendering:pixelated;flex-shrink:0;}
+.expl-card .t{font-weight:900;font-size:.85rem;color:#1c5a86;margin-bottom:2px;}
+.expl-card .b{font-size:.92rem;font-weight:500;line-height:1.5;}
+.thrown-ball{position:absolute;z-index:4;width:32px;height:32px;border-radius:50%;background:linear-gradient(180deg,#ee4040 0%,#ee4040 46%,#2f3a2e 46%,#2f3a2e 54%,#f8f8f8 54%,#f8f8f8 100%);border:3px solid var(--frame);left:88px;bottom:88px;display:none;}
+.thrown-ball::after{content:'';position:absolute;top:50%;left:50%;width:8px;height:8px;border-radius:50%;background:#fff;border:2.5px solid var(--frame);transform:translate(-50%,-50%);}
+@keyframes arc{0%{left:88px;bottom:88px;transform:rotate(0) scale(1);}50%{left:270px;bottom:220px;transform:rotate(1turn);}100%{left:360px;bottom:125px;transform:rotate(2turn);}}
+.thrown-ball.flying{display:block;animation:arc .7s ease-in forwards;}
+.thrown-ball.landed{display:block;left:360px;bottom:125px;}
+@keyframes shake{0%,100%{transform:rotate(0);}20%{transform:rotate(-22deg) translateX(-4px);}60%{transform:rotate(22deg) translateX(4px);}}
+.thrown-ball.shaking{animation:shake .7s ease-in-out;}
+@keyframes star{0%{opacity:0;transform:translateY(0) scale(.4);}40%{opacity:1;}100%{opacity:0;transform:translateY(-34px) scale(1.2);}}
+.catch-star{position:absolute;z-index:5;font-size:1.3rem;animation:star 1s ease-out forwards;pointer-events:none;}
+.game-toast{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);background:rgba(25,40,28,.93);color:#fff;border:3px solid var(--gold);border-radius:12px;padding:18px 24px;text-align:center;font-weight:900;font-size:1.05rem;z-index:20;display:none;box-shadow:0 0 24px rgba(224,169,44,.35);}
+.game-toast.show{display:block;animation:eappear .4s;}
+
+/* 작전 브리핑 */
+.briefing-overlay{position:absolute;inset:0;z-index:30;background:rgba(20,30,22,.82);display:none;justify-content:center;align-items:center;padding:20px;}
+.briefing-overlay.show{display:flex;}
+.briefing-box{background:var(--screen-bg);border:4px solid var(--gold);border-radius:14px;max-width:420px;width:100%;padding:20px 22px;text-align:center;box-shadow:0 0 30px rgba(224,169,44,.35);animation:eappear .35s ease-out;}
+.briefing-box h2{font-size:1.1rem;font-weight:900;margin-bottom:2px;}
+.briefing-box .b-area{font-size:.8rem;color:#777;font-weight:700;margin-bottom:8px;}
+.briefing-box img{width:72px;height:72px;image-rendering:pixelated;}
+.briefing-points{text-align:left;background:#fff;border:2.5px solid var(--frame);border-radius:10px;padding:10px 14px;margin:12px 0 14px;font-size:.95rem;font-weight:500;line-height:1.65;}
+.briefing-points b{color:var(--accent-dark);}
+
+/* 도감 */
+#dexScreen{padding:18px 16px;gap:12px;background:linear-gradient(180deg,#eef6e6,#f6f7f0);}
+.dex-header{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;}
+.dex-header h1{font-size:1.15rem;font-weight:900;}
+.dex-progress{background:#fff;border:3px solid var(--frame);border-radius:10px;padding:4px 12px;font-weight:900;font-size:.9rem;}
+.dex-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;overflow-y:auto;}
+.dex-cell{background:#fff;border:2.5px solid #c8ccc0;border-radius:10px;padding:8px 4px 6px;text-align:center;}
+.dex-cell img{width:60px;height:60px;image-rendering:pixelated;}
+.dex-cell .dn{font-size:.72rem;font-weight:700;}
+.dex-cell.uncaught img{filter:brightness(0) opacity(.45);}
+.dex-cell.uncaught .dn{color:#aaa;}
+.dex-cell.caught{border-color:var(--gold);box-shadow:0 0 8px rgba(224,169,44,.35);}
+
+/* 트레이너 카드 */
+#trainerScreen{padding:18px 16px;gap:10px;background:linear-gradient(180deg,#fff7e8,#f4efe0);}
+.tp{display:flex;align-items:center;gap:12px;background:#fff;border:3px solid var(--frame);border-radius:12px;padding:10px 14px;}
+.tp img{width:60px;height:60px;image-rendering:pixelated;}
+.stat-row{display:flex;align-items:center;gap:10px;background:#fff;border:2.5px solid var(--frame);border-radius:10px;padding:8px 12px;}
+.stat-name{font-weight:900;font-size:.86rem;width:120px;flex-shrink:0;}
+.stat-bar-out{flex:1;height:14px;background:#e8e8e0;border-radius:7px;border:1.5px solid var(--frame);overflow:hidden;}
+.stat-bar-in{height:100%;border-radius:6px;transition:width .6s;}
+.stat-val{font-size:.72rem;font-weight:700;width:78px;text-align:right;flex-shrink:0;color:#666;}
+.t-advice{background:#fff8dc;border:3px solid #d8b830;border-radius:10px;padding:10px 14px;font-size:.92rem;font-weight:500;}
+
+@media (max-width:480px){
+    .battle-stage{height:240px;}
+    .enemy-sprite{width:100px;height:100px;right:30px;top:44px;}
+    .player-sprite{width:112px;height:112px;left:20px;}
+    .platform.enemy-side{width:134px;right:18px;top:128px;}
+    .info-box-b{min-width:150px;padding:6px 10px;}
+    .info-name{font-size:.82rem;}
+    .title-logo{font-size:1.6rem;}
+    .dex-grid{grid-template-columns:repeat(3,1fr);}
+    @keyframes arc{0%{left:60px;bottom:78px;transform:rotate(0);}50%{left:180px;bottom:190px;transform:rotate(1turn);}100%{left:240px;bottom:118px;transform:rotate(2turn);}}
+    .thrown-ball.landed{left:240px;bottom:118px;}
+}
+</style>
+</head>
+<body>
+<div class="game-console">
+    <div class="console-top"><div class="console-led"></div><div class="console-title">SOCIAL POKE EXPLORER v1.0</div><div style="width:12px;"></div></div>
+    <div class="game-screen">
+
+        <!-- 타이틀 -->
+        <div class="screen active" id="titleScreen">
+            <div class="title-globe">🗺️</div>
+            <div class="title-logo">포켓몬<br>사회 탐험!</div>
+            <div class="title-sub">문제를 풀어야 잡을 수 있다!</div>
+            <div class="title-sprites">
+                <img class="pixel-sprite" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/155.png" alt="">
+                <img class="pixel-sprite" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/175.png" alt="">
+                <img class="pixel-sprite" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/183.png" alt="">
+            </div>
+            <button class="pixel-btn green" onclick="goMap()" style="font-size:1.1rem;padding:14px 38px;">탐험 시작!</button>
+            <div class="title-hint">4학년 1학기 사회</div>
+        </div>
+
+        <!-- 맵 -->
+        <div class="screen" id="mapScreen">
+            <div class="map-header">
+                <h1>어느 지역으로?</h1>
+                <div class="trainer-info"><span id="trainerRank">새내기 탐험가</span><span style="color:#888;">|</span><span id="trainerCatches">0마리</span></div>
+            </div>
+            <div class="area-card area-map" onclick="enterArea('map')">
+                <div class="area-icon">🧭</div>
+                <div><div class="area-name">지도 탐험대</div><div class="area-desc">1단원 · 지도, 방위, 기호, 축척, 등고선</div></div>
+                <div class="area-preview" id="prevMap"></div>
+            </div>
+            <div class="area-card area-his" onclick="enterArea('his')">
+                <div class="area-icon">🏛️</div>
+                <div><div class="area-name">역사 유적지</div><div class="area-desc">2단원 · 문화유산, 답사, 역사 인물</div></div>
+                <div class="area-preview" id="prevHis"></div>
+            </div>
+            <div class="area-card area-gov" onclick="enterArea('gov')">
+                <div class="area-icon">🏢</div>
+                <div><div class="area-name">우리 고장 광장</div><div class="area-desc">3단원 · 공공기관, 중심지, 주민 참여</div></div>
+                <div class="area-preview" id="prevGov"></div>
+            </div>
+            <div class="map-bottom">
+                <button class="pixel-btn gold" onclick="goDex()">📖 도감</button>
+                <button class="pixel-btn brown" onclick="goTrainer()">📇 탐험가 카드</button>
+                <button class="pixel-btn" onclick="goTitle()">타이틀</button>
+            </div>
+        </div>
+
+        <!-- 배틀 -->
+        <div class="screen" id="battleScreen">
+            <div class="battle-stage bg-map" id="battleStage">
+                <div class="info-box-b enemy">
+                    <div class="info-name"><span id="enemyName">???</span><span class="lv" id="enemyLv">Lv.5</span></div>
+                    <div class="hp-row"><span class="hp-label">HP</span><div class="hp-bar-out"><div class="hp-bar-in" id="enemyHpBar"></div></div></div>
+                </div>
+                <div class="info-box-b player">
+                    <div class="info-name"><span>탐험가</span><span class="lv">CATCH</span></div>
+                    <div class="hearts" id="playerHearts">❤️❤️❤️</div>
+                </div>
+                <div class="platform enemy-side"></div>
+                <div class="platform player-side"></div>
+                <img class="enemy-sprite idle" id="enemySprite" src="" alt="야생 포켓몬">
+                <img class="player-sprite pixel-sprite" id="playerSprite" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/back/155.png" alt="">
+                <div class="thrown-ball" id="thrownBall"></div>
+            </div>
+            <div class="battle-panel">
+                <div class="b-dialog" id="battleDialog">야생 포켓몬이 나타났다!</div>
+                <div class="hint-line" id="hintLine"></div>
+                <div id="questionArea"></div>
+                <div class="b-actions" id="battleActions"></div>
+            </div>
+            <div class="game-toast" id="gameToast"></div>
+        </div>
+
+        <!-- 도감 -->
+        <div class="screen" id="dexScreen">
+            <div class="dex-header"><h1>📖 탐험 도감</h1><div class="dex-progress" id="dexProgress">0 / 0</div></div>
+            <div class="dex-grid" id="dexGrid"></div>
+            <div class="map-bottom"><button class="pixel-btn brown" onclick="goMap()">맵으로</button></div>
+        </div>
+
+        <!-- 탐험가 카드 -->
+        <div class="screen" id="trainerScreen">
+            <div class="dex-header"><h1>📇 탐험가 카드</h1><div class="dex-progress" id="trainerCardRank">-</div></div>
+            <div class="tp"><img class="pixel-sprite" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/175.png" alt="">
+                <div><div style="font-weight:900;font-size:1.05rem;" id="tcTitle">새내기 탐험가</div><div style="font-size:.85rem;color:#666;" id="tcSub"></div></div></div>
+            <div style="font-weight:900;font-size:.92rem;margin-top:2px;">단원별 이해도</div>
+            <div id="statList" style="display:flex;flex-direction:column;gap:8px;"></div>
+            <div class="t-advice" id="tAdvice"></div>
+            <div class="map-bottom"><button class="pixel-btn brown" onclick="goMap()">맵으로</button></div>
+        </div>
+
+        <!-- 작전 브리핑 (화면 위 오버레이) -->
+        <div class="briefing-overlay" id="briefingOverlay">
+            <div class="briefing-box">
+                <img class="pixel-sprite" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/175.png" alt="토게피">
+                <h2>토게피의 탐험 안내!</h2>
+                <div class="b-area" id="briefArea"></div>
+                <div class="briefing-points" id="briefPoints"></div>
+                <button class="pixel-btn green" onclick="confirmBriefing()" style="width:100%;">알겠어, 출발!</button>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<script>
+const SPRITE='https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/';
+const pokeImg=(id,sz)=>`<img src="${SPRITE}${id}.png" style="width:${sz||64}px;height:${sz||64}px;vertical-align:middle;object-fit:contain;image-rendering:pixelated;">`;
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const $=id=>document.getElementById(id);
+const hasJong=n=>{const c=n.charCodeAt(n.length-1);return c>=0xAC00&&c<=0xD7A3&&(c-0xAC00)%28!==0;};
+const ga=n=>hasJong(n)?'이':'가';
+
+// ════ 사냥터 = 단원 (수학 게임과 겹치지 않는 포켓몬) ════
+const AREAS={
+    map:{ name:'지도 탐험대', bg:'bg-map', unit:'1단원 지도와 위치',
+        pool:[{id:152,name:'치코리타'},{id:155,name:'브케인'},{id:158,name:'리아코'},{id:163,name:'부우부'},{id:175,name:'토게피'},{id:187,name:'해너츠'}] },
+    his:{ name:'역사 유적지', bg:'bg-his', unit:'2단원 지역의 역사',
+        pool:[{id:138,name:'암나이트'},{id:140,name:'투구'},{id:345,name:'릴링'},{id:347,name:'아노딕스'},{id:246,name:'애버라스'},{id:220,name:'꾸꾸리'}] },
+    gov:{ name:'우리 고장 광장', bg:'bg-gov', unit:'3단원 공공기관과 주민참여',
+        pool:[{id:183,name:'마릴'},{id:209,name:'블루'},{id:216,name:'깜지곰'},{id:261,name:'포챠나'},{id:264,name:'직구리'},{id:311,name:'플러시'}] }
+};
+
+// ════ 문제은행 (5지선다, 4학년 사회 개념 기반) ════
+// choices[0]이 정답 — 출제 시 셔플
+const BANK={
+ map:[
+  {q:'지도에서 방향(동서남북)을 알려 주는 것은 무엇일까요?',choices:['방위표','범례','축척','등고선','기호'],expl:'방위표는 지도에서 방향을 알려 줘요. 방위표가 없으면 지도의 위쪽이 북쪽이에요.'},
+  {q:'지도에 쓰인 기호가 무엇을 뜻하는지 모아서 설명해 둔 것은?',choices:['범례','방위표','축척','등고선','나침반'],expl:'범례는 지도에 쓰인 기호의 뜻을 모아 놓은 것이에요.'},
+  {q:'실제 거리를 지도에서 줄인 정도를 나타낸 것은?',choices:['축척','범례','방위표','기호','등고선'],expl:'축척은 실제 거리를 지도에 얼마나 줄였는지 나타내요.'},
+  {q:'땅의 높낮이를 같은 높이끼리 선으로 이어 나타낸 것은?',choices:['등고선','축척','방위표','범례','기호'],expl:'등고선은 같은 높이의 땅을 이은 선이에요. 촘촘할수록 경사가 급해요.'},
+  {q:'학교, 우체국 같은 것을 지도에 간단히 나타낸 약속을 무엇이라 할까요?',choices:['기호','범례','축척','방위','등고선'],expl:'기호는 건물·시설 등을 지도에 간단히 나타낸 약속이에요.'},
+  {q:'방위표가 없을 때, 지도의 위쪽은 어느 방위일까요?',choices:['북쪽','남쪽','동쪽','서쪽','아래쪽'],expl:'약속상 지도의 위쪽은 북쪽, 아래쪽은 남쪽이에요.'},
+  {q:'동쪽의 반대 방위는 무엇일까요?',choices:['서쪽','남쪽','북쪽','동남쪽','북동쪽'],expl:'동↔서, 남↔북이 서로 반대 방위예요.'},
+  {q:'지도는 무엇을 어떻게 나타낸 그림일까요?',choices:['위에서 내려다본 모습을 줄여 나타낸 것','옆에서 본 모습을 그대로 그린 것','상상해서 그린 그림','실제 크기 그대로 그린 것','사진을 그대로 붙인 것'],expl:'지도는 위에서 내려다본 땅의 모습을 일정하게 줄여 약속된 기호로 나타내요.'},
+  {q:'산, 하천, 들판처럼 땅의 생김새를 무엇이라고 할까요?',choices:['지형','기후','인구','산업','교통'],expl:'산·하천·들·바다 같은 땅의 생김새를 지형이라고 해요.'},
+  {q:'북쪽과 동쪽 사이의 방위를 무엇이라고 할까요?',choices:['북동쪽','북서쪽','남동쪽','남서쪽','정북쪽'],expl:'네 방위 사이를 북동·북서·남동·남서로 더 자세히 나타내요.'},
+  {q:'축척에서 줄인 정도가 클수록(많이 줄일수록) 지도에 나타나는 범위는?',choices:['더 넓은 지역을 나타낸다','더 좁은 지역만 나타낸다','범위가 변하지 않는다','건물만 나타난다','색이 진해진다'],expl:'많이 줄이면 같은 종이에 더 넓은 지역을 담을 수 있어요.'},
+  {q:'다음 중 지도에서 찾을 수 있는 정보가 아닌 것은?',choices:['그날의 기분','도로와 길','산과 강의 위치','건물의 위치','땅의 높낮이'],expl:'지도는 위치·지형·시설 정보를 담아요. 사람의 기분은 알 수 없어요.'},
+ ],
+ his:[
+  {q:'옛날 사람들이 남긴, 문화적으로 가치가 큰 것을 무엇이라고 할까요?',choices:['문화유산','자연재해','특산물','공공기관','일기예보'],expl:'문화유산은 조상이 남긴 소중한 문화적 가치가 있는 것이에요.'},
+  {q:'건축물, 그림, 책처럼 형태가 있는 문화유산을 무엇이라 할까요?',choices:['유형 문화유산','무형 문화유산','자연유산','관광지','박물관'],expl:'형태가 있으면 유형 문화유산, 형태가 없으면 무형 문화유산이에요.'},
+  {q:'노래, 춤, 기술처럼 형태가 없는 문화유산을 무엇이라 할까요?',choices:['무형 문화유산','유형 문화유산','자연유산','유적지','기념물'],expl:'판소리·탈춤·전통 기술처럼 형태가 없는 것은 무형 문화유산이에요.'},
+  {q:'문화유산을 직접 찾아가 살펴보고 조사하는 활동을 무엇이라 할까요?',choices:['답사','상상','발명','수출','예방'],expl:'답사는 직접 현장에 가서 보고 조사하는 것이에요.'},
+  {q:'불국사와 석굴암이 있는, 신라의 옛 도읍 지역은 어디일까요?',choices:['경주','부산','인천','대전','강릉'],expl:'경주는 신라의 도읍으로 불국사·석굴암 등 문화유산이 많아요.'},
+  {q:'세계적으로 가치 있는 유산을 정하고 보호하는 국제기구는?',choices:['유네스코','적십자','올림픽위원회','기상청','국립공원'],expl:'유네스코는 세계유산을 지정하고 보호하는 국제기구예요.'},
+  {q:'문화유산을 조사하는 방법으로 알맞지 않은 것은?',choices:['문화유산을 망가뜨려 본다','직접 답사를 간다','책이나 누리집에서 찾아본다','문화 관광 해설사에게 묻는다','박물관을 방문한다'],expl:'문화유산은 소중히 보호해야 해요. 망가뜨리는 것은 옳지 않아요.'},
+  {q:'지역의 역사를 알기 위해 조사할 수 있는 대상이 아닌 것은?',choices:['내일의 날씨','옛 건물과 유적','역사적 인물','옛이야기와 기록','오래된 지명'],expl:'역사는 과거의 일이에요. 내일의 날씨는 역사 조사 대상이 아니에요.'},
+  {q:'문화유산을 잘 보존해야 하는 까닭으로 알맞은 것은?',choices:['조상의 지혜가 담긴 소중한 것이라서','돈이 많이 들어서','오래되어 쓸모없어서','새것으로 바꾸기 위해서','관광을 막기 위해서'],expl:'문화유산에는 조상의 지혜와 우리 역사가 담겨 있어 잘 보존해야 해요.'},
+  {q:'옛 기록이나 유물을 모아 전시하고 보존하는 곳은 어디일까요?',choices:['박물관','놀이공원','시장','터미널','병원'],expl:'박물관은 유물과 문화유산을 모아 전시·보존하는 곳이에요.'},
+ ],
+ gov:[
+  {q:'주민 전체의 이익과 편의를 위해 국가나 지방자치단체가 세우고 관리하는 기관은?',choices:['공공기관','백화점','놀이터','편의점','아파트'],expl:'공공기관은 주민 모두를 위해 나라·지자체가 세운 기관이에요.'},
+  {q:'불을 끄고 화재를 예방하며 위급할 때 사람을 구조하는 공공기관은?',choices:['소방서','우체국','도서관','은행','시장'],expl:'소방서는 화재를 끄고 예방하며 구조 활동을 해요.'},
+  {q:'책을 빌려주고 자료를 찾아볼 수 있게 해 주는 공공기관은?',choices:['도서관','경찰서','소방서','보건소','우체국'],expl:'도서관은 책과 자료를 제공하는 공공기관이에요.'},
+  {q:'법과 질서를 지키고 주민의 안전을 책임지는 공공기관은?',choices:['경찰서','도서관','우체국','보건소','시청'],expl:'경찰서는 질서 유지와 안전을 책임지는 공공기관이에요.'},
+  {q:'예방 접종을 하고 주민의 건강을 돌보는 공공기관은?',choices:['보건소','소방서','도서관','우체국','경찰서'],expl:'보건소는 예방접종·건강 관리 등 주민 건강을 돌봐요.'},
+  {q:'편지와 물건(우편물)을 부치고 배달해 주는 공공기관은?',choices:['우체국','보건소','시장','박물관','은행'],expl:'우체국은 우편물을 부치고 배달하는 일을 해요.'},
+  {q:'사람과 시설, 가게가 많이 모여 있어 사람들이 많이 찾는 곳을 무엇이라 할까요?',choices:['중심지','외곽','농촌','갯벌','산골'],expl:'중심지는 사람과 시설이 많이 모인 곳이에요.'},
+  {q:'지역의 문제를 해결하기 위해 주민이 뜻을 모아 참여하는 것을 무엇이라 할까요?',choices:['주민 참여','수출','이사','관광','예방'],expl:'주민 참여는 지역 문제 해결에 주민이 함께 참여하는 것이에요.'},
+  {q:'주민 참여의 방법으로 알맞지 않은 것은?',choices:['혼자 불평만 하고 아무것도 안 한다','서명 운동에 참여한다','공청회에 참석한다','시·도청 누리집에 의견을 낸다','주민 투표에 참여한다'],expl:'불평만 하는 것은 참여가 아니에요. 의견을 내고 행동하는 것이 주민 참여예요.'},
+  {q:'지역의 대표(시장·도지사 등)를 주민이 직접 뽑는 일을 무엇이라 할까요?',choices:['선거','답사','수출','관람','예방'],expl:'선거는 주민이 대표를 직접 뽑는 민주적인 방법이에요.'},
+  {q:'다음 중 공공기관이 아닌 곳은?',choices:['개인이 운영하는 분식집','시청','경찰서','도서관','보건소'],expl:'개인 가게는 공공기관이 아니에요. 공공기관은 주민 모두를 위한 곳이에요.'},
+ ]
+};
+
+const UNIT_LABEL={map:'1단원 지도와 위치',his:'2단원 지역의 역사',gov:'3단원 공공기관·주민참여'};
+const BRIEF={
+ map:'&#x2460; 지도는 <b>위에서 내려다본 땅</b>을 줄여 그린 그림!<br>&#x2461; <b>방위표</b>=방향, <b>범례</b>=기호 뜻, <b>축척</b>=줄인 정도, <b>등고선</b>=높낮이!',
+ his:'&#x2460; <b>문화유산</b>=조상이 남긴 소중한 것! 형태가 있으면 <b>유형</b>, 없으면 <b>무형</b>!<br>&#x2461; 직접 찾아가 살펴보는 건 <b>답사</b>!',
+ gov:'&#x2460; <b>공공기관</b>=주민 모두를 위해 나라가 세운 곳 (소방서·도서관·보건소…)<br>&#x2461; 지역 문제에 함께하는 <b>주민 참여</b>, 대표를 뽑는 <b>선거</b>!'
+};
+
+const RANKS=[[0,'새내기 탐험가'],[3,'견습 탐험가'],[6,'마을 탐험가'],[9,'지역 박사'],[12,'고장 지킴이'],[15,'사회 마스터']];
+
+const game={
+    caught:new Set(JSON.parse(localStorage.getItem('social41-dex')||'[]')),
+    briefed:new Set(JSON.parse(localStorage.getItem('social41-briefed')||'[]')),
+    stats:JSON.parse(localStorage.getItem('social41-stats')||'{}'),
+    area:null,enemy:null,hearts:3,phase:'idle',currentQ:null,lastWrong:null,pendingArea:null,soundOn:true
+};
+let audioCtx=null;
+function save(){try{localStorage.setItem('social41-dex',JSON.stringify([...game.caught]));localStorage.setItem('social41-briefed',JSON.stringify([...game.briefed]));localStorage.setItem('social41-stats',JSON.stringify(game.stats));}catch(e){}}
+
+function showScreen(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));$(id).classList.add('active');}
+function goTitle(){showScreen('titleScreen');}
+function goMap(){updateMapUI();showScreen('mapScreen');}
+function goDex(){renderDex();showScreen('dexScreen');}
+function trainerRank(){let n=RANKS[0][1];for(const[c,r]of RANKS)if(game.caught.size>=c)n=r;return n;}
+function dexTotal(){return Object.values(AREAS).reduce((n,a)=>n+a.pool.length,0);}
+
+function updateMapUI(){
+    $('trainerRank').textContent=trainerRank();
+    $('trainerCatches').textContent=game.caught.size+'마리';
+    for(const[k,a]of Object.entries(AREAS)){
+        const el=$('prev'+k.charAt(0).toUpperCase()+k.slice(1));if(!el)continue;
+        el.innerHTML=a.pool.slice(0,3).map(p=>`<img class="pixel-sprite" src="${SPRITE}${p.id}.png" style="${game.caught.has(p.id)?'':'filter:brightness(0) opacity(.4);'}">`).join('');
+    }
+}
+
+function enterArea(k){ if(!game.briefed.has(k)){showBriefing(k);return;} startEncounter(k); }
+function showBriefing(k){ game.pendingArea=k; $('briefArea').textContent='─ '+AREAS[k].name+' 안내 ─'; $('briefPoints').innerHTML=BRIEF[k]; $('briefingOverlay').classList.add('show'); }
+function confirmBriefing(){ $('briefingOverlay').classList.remove('show'); game.briefed.add(game.pendingArea); save(); startEncounter(game.pendingArea); }
+
+function startEncounter(k){
+    game.area=k; const a=AREAS[k];
+    const uncaught=a.pool.filter(p=>!game.caught.has(p.id));
+    const mon=(uncaught.length&&Math.random()<0.8)?pick(uncaught):pick(a.pool);
+    game.enemy={id:mon.id,name:mon.name,lv:(2+Math.floor(Math.random()*8)),maxHp:2,hp:2};
+    game.hearts=3; game.phase='question';
+    const st=$('battleStage'); st.className='battle-stage '+a.bg;
+    const sp=$('enemySprite'); sp.src=SPRITE+mon.id+'.png'; sp.className='enemy-sprite appear';
+    setTimeout(()=>sp.className='enemy-sprite idle',600);
+    $('enemyName').textContent=mon.name; $('enemyLv').textContent='Lv.'+game.enemy.lv;
+    $('thrownBall').className='thrown-ball';
+    updateBattleUI(); showScreen('battleScreen');
+    setDialog(`앗! 야생 <span class="em">${mon.name}</span>${ga(mon.name)} 나타났다!`); playSound('enc');
+    setTimeout(nextQuestion,900);
+}
+function updateBattleUI(){
+    const e=game.enemy,pct=(e.hp/e.maxHp)*100,bar=$('enemyHpBar');
+    bar.style.width=pct+'%'; bar.style.background=pct>50?'var(--hp-green)':pct>25?'var(--hp-yellow)':'var(--hp-red)';
+    $('playerHearts').innerHTML='❤️'.repeat(game.hearts)+'🤍'.repeat(3-game.hearts);
+}
+function setDialog(h){$('battleDialog').innerHTML=h;}
+
+function nextQuestion(){
+    if(game.phase==='done')return; game.phase='question';
+    const bank=BANK[game.area]; const item=pick(bank);
+    // 보기 셔플 (정답 위치 외우기 방지)
+    const correct=item.choices[0];
+    const opts=shuffle([...item.choices]);
+    game.currentQ={q:item.q,answer:correct,opts,expl:item.expl};
+    $('hintLine').className='hint-line'; $('hintLine').textContent='';
+    setDialog(`${game.enemy.name}에게 문제 공격!`);
+    $('questionArea').innerHTML=`<div class="q-card">${item.q}</div><div class="q-choices">`+
+        opts.map((c,i)=>`<div class="q-choice" onclick="answer(this,${i})"><span class="num">${i+1}.</span><span>${c}</span></div>`).join('')+`</div>`;
+    $('battleActions').innerHTML=`<button class="pixel-btn gold" onclick="showHintLine()">힌트</button><button class="pixel-btn" onclick="flee()">도망가기</button>`;
+}
+function showHintLine(){ const h=$('hintLine'); h.textContent='💡 '+game.currentQ.expl; h.classList.add('show'); }
+
+function answer(el,i){
+    if(game.phase!=='question')return;
+    const chosen=game.currentQ.opts[i];
+    const correct=chosen===game.currentQ.answer;
+    document.querySelectorAll('.q-choice').forEach((o,idx)=>{ if(game.currentQ.opts[idx]===game.currentQ.answer)o.classList.add('correct'); });
+    if(!correct)el.classList.add('wrong');
+    // 통계
+    const st=game.stats[game.area]||(game.stats[game.area]={c:0,t:0}); st.t++; if(correct)st.c++;
+    resolve(correct);
+}
+
+function resolve(correct){
+    game.phase='resolving';
+    if(correct){
+        playSound('correct');
+        const sp=$('enemySprite'); sp.classList.remove('idle'); sp.classList.add('hit');
+        setTimeout(()=>{sp.classList.remove('hit');sp.classList.add('idle');},550);
+        game.enemy.hp--; updateBattleUI();
+        if(game.enemy.hp<=0){ setDialog(`잘했어! <span class="em">${game.enemy.name}</span>${ga(game.enemy.name)} 지쳤다... 지금이 기회야!`); readyCatch(); }
+        else { setDialog(`정답! ${game.enemy.name}의 HP가 줄었다! (남은 HP ${game.enemy.hp})`); setTimeout(nextQuestion,1200); }
+    } else {
+        playSound('wrong');
+        const e=$('enemySprite'); e.classList.remove('idle'); e.classList.add('attacking');
+        const pl=$('playerSprite'); setTimeout(()=>{pl.classList.add('hit');playSound('hit');},280);
+        setTimeout(()=>{e.classList.remove('attacking');e.classList.add('idle');pl.classList.remove('hit');},700);
+        game.hearts--; updateBattleUI();
+        if(game.hearts<=0){
+            game.phase='done';
+            setDialog(`정답은 <b>${game.currentQ.answer}</b>! 야생 ${game.enemy.name}${ga(game.enemy.name)} 도망쳤다...`);
+            setTimeout(()=>showExpl(`<button class="pixel-btn brown" onclick="goMap()">맵으로 돌아가기</button>`),1300);
+        } else {
+            setDialog(`아쉽다! ${game.enemy.name}의 반격! (하트 ${game.hearts}개 남음)`);
+            setTimeout(()=>showExpl(`<button class="pixel-btn green" onclick="nextQuestion()">알겠어, 다시!</button>`),1300);
+        }
+    }
+}
+function showExpl(actions){
+    $('hintLine').className='hint-line';
+    $('questionArea').innerHTML=`<div class="expl-card"><img src="${SPRITE}175.png" alt="토게피"><div><div class="t">📘 토게피의 사회 노트</div><div class="b"><b>정답: ${game.currentQ.answer}</b><br>${game.currentQ.expl}</div></div></div>`;
+    $('battleActions').innerHTML=actions;
+}
+
+function readyCatch(){ game.phase='catchReady'; $('questionArea').innerHTML=''; $('hintLine').className='hint-line';
+    $('battleActions').innerHTML=`<button class="pixel-btn green" onclick="throwBall()" style="font-size:1.05rem;">&#x26BE; 몬스터볼 던지기!</button>`; }
+function throwBall(){ if(game.phase!=='catchReady')return; game.phase='throwing'; $('battleActions').innerHTML=''; setDialog('몬스터볼을 던졌다!'); playSound('throw');
+    const b=$('thrownBall'); b.className='thrown-ball flying';
+    setTimeout(()=>{ const sp=$('enemySprite'); sp.classList.remove('idle'); sp.classList.add('captured'); b.className='thrown-ball landed'; },680);
+    let sh=0; const iv=setInterval(()=>{ sh++; const be=$('thrownBall'); be.classList.remove('shaking'); void be.offsetWidth; be.classList.add('shaking'); playSound('shake'); setDialog('흔들흔들'+'.'.repeat(sh)); if(sh>=3){clearInterval(iv);setTimeout(catchDone,800);} },900);
+}
+function catchDone(){
+    game.phase='done'; playSound('catch'); setDialog(`찰칵! <span class="em">${game.enemy.name}</span>을(를) 잡았다!`);
+    const stg=$('battleStage'),b=$('thrownBall');
+    for(let i=0;i<4;i++){ const s=document.createElement('div'); s.className='catch-star'; s.textContent='✨'; s.style.left=(b.offsetLeft-10+i*18)+'px'; s.style.bottom=(parseInt(getComputedStyle(b).bottom)+20)+'px'; s.style.animationDelay=(i*0.12)+'s'; stg.appendChild(s); setTimeout(()=>s.remove(),1400); }
+    const isNew=!game.caught.has(game.enemy.id); game.caught.add(game.enemy.id); save();
+    setTimeout(()=>{ toast(`${game.enemy.name}을(를) 잡았다! 🎉<br>${pokeImg(game.enemy.id,84)}<br><span style="font-size:.85rem;font-weight:500;">${isNew?'도감에 등록됐어!':'이미 도감에 있는 친구야!'} (${game.caught.size}/${dexTotal()})</span>`); setTimeout(goMap,2300); },900);
+}
+function flee(){ if(game.phase==='throwing')return; game.phase='done'; setDialog('무사히 빠져나왔다!'); setTimeout(goMap,700); }
+function toast(h){ const t=$('gameToast'); t.innerHTML=h; t.classList.add('show'); setTimeout(()=>t.classList.remove('show'),2200); }
+
+function renderDex(){
+    const g=$('dexGrid'); g.innerHTML='';
+    for(const a of Object.values(AREAS)) for(const p of a.pool){
+        const c=game.caught.has(p.id); const d=document.createElement('div');
+        d.className='dex-cell '+(c?'caught':'uncaught');
+        d.innerHTML=`<img src="${SPRITE}${p.id}.png"><div class="dn">${c?p.name:'???'}</div>`; g.appendChild(d);
+    }
+    $('dexProgress').textContent=game.caught.size+' / '+dexTotal();
+}
+
+function goTrainer(){
+    $('trainerCardRank').textContent=game.caught.size+' / '+dexTotal();
+    $('tcTitle').textContent=trainerRank();
+    $('tcSub').textContent=`도감 ${game.caught.size}마리 수집`;
+    const list=$('statList'); list.innerHTML=''; let weak=null;
+    for(const[k,a]of Object.entries(AREAS)){
+        const st=game.stats[k]; const row=document.createElement('div'); row.className='stat-row';
+        if(!st||st.t===0){ row.innerHTML=`<div class="stat-name">${UNIT_LABEL[k]}</div><div class="stat-bar-out"><div class="stat-bar-in" style="width:0%"></div></div><div class="stat-val">기록 없음</div>`; }
+        else{ const pct=Math.round(st.c/st.t*100); const col=pct>=80?'var(--hp-green)':pct>=50?'var(--hp-yellow)':'var(--hp-red)';
+            row.innerHTML=`<div class="stat-name">${UNIT_LABEL[k]}</div><div class="stat-bar-out"><div class="stat-bar-in" style="width:${pct}%;background:${col};"></div></div><div class="stat-val">${pct}% (${st.c}/${st.t})</div>`;
+            if(st.t>=3&&(!weak||pct<weak.pct))weak={name:AREAS[k].name,pct}; }
+        list.appendChild(row);
+    }
+    $('tAdvice').innerHTML=weak&&weak.pct<80?`💡 <b>${weak.name}</b> 이해도가 ${weak.pct}%야. 그 지역을 더 탐험해 보자!`:`🌟 모든 단원이 튼튼해! 새로운 포켓몬을 더 잡아 보자!`;
+    showScreen('trainerScreen');
+}
+
+// 사운드
+document.addEventListener('click',()=>{if(!audioCtx){try{audioCtx=new(window.AudioContext||window.webkitAudioContext)();}catch(e){}}},{once:true});
+function beep(f,d,t){ if(!audioCtx)return; try{const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type=t||'square';o.connect(g);g.connect(audioCtx.destination);g.gain.value=.07;const st=d/f.length;f.forEach((x,i)=>o.frequency.setValueAtTime(x,audioCtx.currentTime+i*st));g.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+d);o.start();o.stop(audioCtx.currentTime+d);}catch(e){} }
+function playSound(k){ if(k==='correct')beep([523,659,784],.3); else if(k==='wrong')beep([220,180],.3); else if(k==='hit')beep([140,100],.18,'sawtooth'); else if(k==='enc')beep([392,523,659,784],.45); else if(k==='throw')beep([600,900],.2); else if(k==='shake')beep([300],.12); else if(k==='catch')beep([523,659,784,1047,1319],.7); }
+
+updateMapUI();
+</script>
+</body>
+</html>
