@@ -289,14 +289,66 @@ const ga=n=>hasJong(n)?'이':'가';
 // ════ 사냥터 = 단원 (수학 게임과 겹치지 않는 포켓몬) ════
 const AREAS={
     map:{ name:'지도 탐험대', bg:'bg-map', unit:'1단원 지도와 위치',
-        pool:[{id:152,name:'치코리타'},{id:155,name:'브케인'},{id:158,name:'리아코'},{id:163,name:'부우부'},{id:175,name:'토게피'},{id:187,name:'해너츠'}] },
+        pool:[{id:152,name:'치코리타'},{id:155,name:'브케인'},{id:158,name:'리아코'},{id:163,name:'부우부'},{id:175,name:'토게피'},{id:187,name:'해너츠'},{id:161,name:'꼬리선'},{id:165,name:'레디바'},{id:193,name:'왕눈해'}] },
     his:{ name:'역사 유적지', bg:'bg-his', unit:'2단원 지역의 역사',
-        pool:[{id:138,name:'암나이트'},{id:140,name:'투구'},{id:345,name:'릴링'},{id:347,name:'아노딕스'},{id:246,name:'애버라스'},{id:220,name:'꾸꾸리'}] },
+        pool:[{id:138,name:'암나이트'},{id:140,name:'투구'},{id:345,name:'릴링'},{id:347,name:'아노딕스'},{id:246,name:'애버라스'},{id:220,name:'꾸꾸리'},{id:231,name:'코코리'},{id:304,name:'가보리'},{id:27,name:'모래두지'}] },
     gov:{ name:'우리 고장 광장', bg:'bg-gov', unit:'3단원 공공기관과 주민참여',
-        pool:[{id:183,name:'마릴'},{id:209,name:'블루'},{id:216,name:'깜지곰'},{id:261,name:'포챠나'},{id:264,name:'직구리'},{id:311,name:'플러시'}] }
+        pool:[{id:183,name:'마릴'},{id:209,name:'블루'},{id:216,name:'깜지곰'},{id:261,name:'포챠나'},{id:264,name:'직구리'},{id:311,name:'플러시'},{id:298,name:'루리리'},{id:287,name:'게을로'},{id:325,name:'피그쵸'}] }
 };
 
-// ════ 문제은행 (5지선다, 4학년 사회 개념 기반) ════
+
+// ════ 검증된 한국 사회 데이터 (템플릿 생성기용) ════
+const KOR={
+  gwangyeoksi:['부산광역시','대구광역시','인천광역시','광주광역시','대전광역시','울산광역시'],
+  notGwangyeoksi:['서울특별시','세종특별자치시','경기도','강원특별자치도','충청북도','충청남도','전북특별자치도','전라남도','경상북도','경상남도','제주특별자치도'],
+  mapTerms:[
+    {t:'방위표',d:'지도에서 방향(동서남북)을 알려 주는 것'},
+    {t:'범례',d:'지도에 쓰인 기호의 뜻을 모아 설명해 둔 것'},
+    {t:'축척',d:'실제 거리를 지도에서 줄인 정도를 나타낸 것'},
+    {t:'등고선',d:'땅의 높낮이를 같은 높이끼리 선으로 이어 나타낸 것'},
+    {t:'기호',d:'건물·시설 등을 지도에 간단히 나타낸 약속'}],
+  directions:[['동쪽','서쪽'],['서쪽','동쪽'],['남쪽','북쪽'],['북쪽','남쪽'],['북동쪽','남서쪽'],['남서쪽','북동쪽'],['북서쪽','남동쪽'],['남동쪽','북서쪽']],
+  tangible:['불국사','석굴암','수원화성','경복궁','첨성대','숭례문','다보탑'],
+  intangible:['판소리','탈춤','강강술래','김장 문화','종묘제례악','줄다리기','택견'],
+  heritageRegion:[['불국사','경주'],['석굴암','경주'],['첨성대','경주'],['수원화성','수원'],['종묘','서울'],['경복궁','서울'],['창덕궁','서울'],['해인사 장경판전','합천'],['공산성','공주']],
+  regions:['경주','수원','서울','합천','공주','부여','안동','강릉','전주'],
+  govRoles:[
+    {k:'소방서',r:'불을 끄고 화재를 예방하며 위급한 사람을 구조하는'},
+    {k:'경찰서',r:'질서를 지키고 주민의 안전을 책임지는'},
+    {k:'도서관',r:'책을 빌려주고 자료를 찾아볼 수 있게 하는'},
+    {k:'보건소',r:'예방접종을 하고 주민의 건강을 돌보는'},
+    {k:'우체국',r:'편지와 물건(우편물)을 부치고 배달하는'},
+    {k:'시청·구청',r:'지역의 살림과 행정 업무를 맡아보는'},
+    {k:'기상청',r:'날씨를 관측하고 예보하는'}]
+};
+// answer를 0번으로, 나머지 풀에서 중복 없이 distractor 4개 → 5지선다
+function mc5(answer,pool){ const d=[]; const cand=pool.filter(x=>x!==answer); while(d.length<4&&cand.length){ const i=Math.floor(Math.random()*cand.length); d.push(cand.splice(i,1)[0]); } return [answer,...d]; }
+
+// 지역특화 = 한국 전국 기준 랜덤 생성
+const GEN={
+  map:[
+    ()=>{ const x=pick(KOR.mapTerms); return {q:`다음 설명에 알맞은 것은?<br>"${x.d}"`,choices:mc5(x.t,KOR.mapTerms.map(o=>o.t)),expl:`${x.t}: ${x.d}.`}; },
+    ()=>{ const [a,b]=pick(KOR.directions); return {q:`<b>${a}</b>의 반대 방위는 무엇일까요?`,choices:mc5(b,KOR.directions.map(d=>d[0])),expl:`${a}의 반대는 ${b}이에요. (동↔서, 남↔북)`}; },
+    ()=>{ return {q:'우리나라의 광역자치단체(시·도)는 모두 몇 개일까요?',choices:mc5('17개',['15개','16개','18개','19개','20개']),expl:'특별시 1, 광역시 6, 특별자치시 1, 도 6, 특별자치도 3 → 모두 17개예요.'}; },
+    ()=>{ const g=pick(KOR.gwangyeoksi); return {q:'다음 중 <b>광역시</b>는 어느 것일까요?',choices:mc5(g,KOR.notGwangyeoksi),expl:'광역시는 부산·대구·인천·광주·대전·울산 6곳이에요.'}; }
+  ],
+  his:[
+    ()=>{ const a=pick(KOR.intangible); return {q:'다음 중 <b>무형 문화유산</b>은 어느 것일까요?',choices:mc5(a,KOR.tangible),expl:`${a}처럼 형태가 없는 것이 무형 문화유산이에요. (건축물·그림 등 형태가 있으면 유형)`}; },
+    ()=>{ const a=pick(KOR.tangible); return {q:'다음 중 <b>유형 문화유산</b>은 어느 것일까요?',choices:mc5(a,KOR.intangible),expl:`${a}처럼 형태가 있는 것이 유형 문화유산이에요.`}; },
+    ()=>{ const [h,reg]=pick(KOR.heritageRegion); return {q:`<b>${h}</b>${ga(h)} 있는 지역은 어디일까요?`,choices:mc5(reg,KOR.regions),expl:`${h}은(는) ${reg}에 있는 문화유산이에요.`}; }
+  ],
+  gov:[
+    ()=>{ const x=pick(KOR.govRoles); return {q:`<b>${x.r}</b> 일을 하는 공공기관은?`,choices:mc5(x.k,KOR.govRoles.map(o=>o.k)),expl:`${x.k}는 ${x.r} 일을 해요.`}; },
+    ()=>{ const x=pick(KOR.govRoles); return {q:`<b>${x.k}</b>에서 하는 일로 알맞은 것은?`,choices:mc5(x.r+' 일',KOR.govRoles.map(o=>o.r+' 일')),expl:`${x.k}는 ${x.r} 일을 해요.`}; }
+  ]
+};
+function drawQuestion(area){
+  const gens=GEN[area];
+  if(gens && Math.random()<0.6) return pick(gens)();
+  return pick(BANK[area]);
+}
+
+// ════ 고정 문제은행 (5지선다, 개념 기반) ════
 // choices[0]이 정답 — 출제 시 셔플
 const BANK={
  map:[
@@ -402,7 +454,7 @@ function setDialog(h){$('battleDialog').innerHTML=h;}
 
 function nextQuestion(){
     if(game.phase==='done')return; game.phase='question';
-    const bank=BANK[game.area]; const item=pick(bank);
+    const item=drawQuestion(game.area);
     // 보기 셔플 (정답 위치 외우기 방지)
     const correct=item.choices[0];
     const opts=shuffle([...item.choices]);
