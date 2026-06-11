@@ -986,6 +986,14 @@
                 position: static; width: auto;
             }
         }
+    
+        /* 교사용 정답·해설 */
+        .teacher-key { display:none; margin-top:20px; background:#fffef5; border:2px solid #d8b830; border-radius:12px; padding:18px 20px; }
+        .teacher-key.show { display:block; }
+        .teacher-key h3 { font-size:1.05rem; margin-bottom:10px; color:#7a5c00; }
+        .teacher-key ol { padding-left:22px; }
+        .teacher-key li { margin-bottom:8px; font-size:0.92rem; line-height:1.55; }
+        @media print { .teacher-key { background:white !important; border:1px solid #999; page-break-before: always; } .teacher-key.show { display:block !important; } }
     </style>
 </head>
 <body>
@@ -1437,7 +1445,11 @@
     <div style="text-align:center; margin-top:24px; display:flex; gap:12px; justify-content:center; flex-wrap:wrap;">
         <button class="btn btn-check" onclick="gradeAll()" style="font-size:1.05rem; padding:14px 32px;">전체 채점하기</button>
         <button class="btn btn-reset" onclick="resetAll()" style="font-size:1.05rem; padding:14px 32px;">다시 풀기</button>
+        <button class="btn" onclick="toggleAnswerKey()" style="background:#fff3cd; color:#7a5c00; border:2px solid #d8b830;">교사용 정답·해설</button>
+
     </div>
+
+    <div class="teacher-key" id="teacherKey"></div>
 
     <div class="result-screen" id="resultScreen">
         <h2 style="color:var(--pika-yellow); margin-bottom:12px;">오늘의 성적</h2>
@@ -1670,6 +1682,17 @@ function showConfetti(){
         el.style.color=colors[Math.floor(Math.random()*colors.length)]; el.style.animationDelay=Math.random()*0.5+'s';
         el.style.fontSize=(1+Math.random())+'rem'; document.body.appendChild(el); setTimeout(()=>el.remove(),2000); }
 }
+
+function toggleAnswerKey(){
+    const box = document.getElementById('teacherKey');
+    if(box.classList.contains('show')){ box.classList.remove('show'); return; }
+    let html = '<h3>📋 교사용 정답 · 해설</h3><ol>';
+    for(let i=1;i<=12;i++){ const a=answers[i]; if(!a) continue; html += '<li><b>문제 '+i+'</b> &mdash; '+a.explanation+'</li>'; }
+    html += '</ol>';
+    box.innerHTML = html; box.classList.add('show');
+    box.scrollIntoView({behavior:'smooth', block:'start'});
+}
+
 </script>
 </body>
 </html>
