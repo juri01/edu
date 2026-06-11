@@ -844,7 +844,8 @@ function genQuestion(tier, roll) {
             return { type: 'input', cat: 'multBasic', text: `${a} × ${b} = ?`, answer: String(ans),
                      placeholder: '곱을 쓰세요',
                      hint: `${b} = ${b / 10} × 10이야. 먼저 ${a} × ${b / 10} = ${a * (b / 10)}을 구하고 0을 붙이자!`,
-                     principle: `몇십을 곱할 땐 <b>(몇)을 곱한 뒤 0을 하나 붙이기</b>! ${b}은 ${b / 10} × 10이니까, ×${b / 10}을 먼저 하고 ×10은 0으로 처리하는 거야. 0을 빠뜨리면 답이 10배 작아져!` };
+                     principle: `몇십을 곱할 땐 <b>(몇)을 곱한 뒤 0을 하나 붙이기</b>! ${b}은 ${b / 10} × 10이니까, ×${b / 10}을 먼저 하고 ×10은 0으로 처리하는 거야. 0을 빠뜨리면 답이 10배 작아져!`,
+                     traps: { [String(a * (b / 10))]: `<b>0을 빠뜨렸어!</b> ${a} × ${b / 10} = ${fmt(a * (b / 10))}까지는 맞아. 그런데 ${b}은 ${b / 10}×<b>10</b>이라서 끝에 <b>0을 하나</b> 더 붙여야 해 → ${fmt(ans)}` } };
         } else {
             // (두/세 자리) ÷ (두 자리), 나누어떨어짐 → 몫
             // 교과서 도입 순서대로 35%는 (두 자리) ÷ (두 자리)
@@ -866,10 +867,21 @@ function genQuestion(tier, roll) {
             const t = Math.floor(b / 10) * 10, o = b % 10;
             // 어림값: 계산 전 어림 → 계산 후 검토 습관 (2022 개정 강조)
             const estA = Math.round(a / 100) * 100 || 100, estB = Math.round(b / 10) * 10 || 10;
+            // 분할 공격: 한 문제를 3단계로 쪼갠 스캐폴딩 (틀렸을 때 제공)
+            const tDigit = Math.floor(b / 10);
+            const steps = [
+                { text:`①단계 — <b>${a} × ${o}</b> 는? (일의 자리부터)`, answer:String(a * o), placeholder:'곱을 쓰세요',
+                  hint:`${a} × ${o}를 차근차근 계산해 봐.` },
+                { text:`②단계 — <b>${a} × ${b}</b> 의 둘째 줄! ${a} × ${t} 는? (${b}의 십의 자리는 ${tDigit}, 곧 ${t})`, answer:String(a * t), placeholder:'곱을 쓰세요',
+                  hint:`${a} × ${tDigit} = ${fmt(a * tDigit)}, 끝에 0을 붙이면 ${a} × ${t} = ${fmt(a * t)}.` },
+                { text:`③단계 — 두 부분곱을 더하자! <b>${fmt(a * o)} + ${fmt(a * t)}</b> 는?`, answer:String(ans), placeholder:'합을 쓰세요',
+                  hint:`${fmt(a * o)} + ${fmt(a * t)} = ?` }
+            ];
             return { type: 'input', cat: 'multAdv', text: `${a} × ${b} = ?`, answer: String(ans),
-                     placeholder: '곱을 쓰세요',
+                     placeholder: '곱을 쓰세요', steps,
                      hint: `먼저 어림! 약 ${estA} × ${estB} = ${fmt(estA * estB)}쯤이야. 정확히는 쪼개서: ${a} × ${t} = ${fmt(a * t)}, ${a} × ${o} = ${fmt(a * o)}. 둘을 더하면?`,
-                     principle: `① <b>어림 먼저</b>: 약 ${estA} × ${estB} = ${fmt(estA * estB)}쯤이라고 짐작해 두면 엉뚱한 답을 걸러낼 수 있어!<br>② <b>쪼개서 곱하기</b>: ${b} = ${t} + ${o}이니까 ×${t}와 ×${o}를 각각 구해 더해. 세로셈 둘째 줄은 <b>한 칸 왼쪽</b>!<br>③ 답이 나오면 <b>어림값과 비교</b>해 검토!` };
+                     principle: `① <b>어림 먼저</b>: 약 ${estA} × ${estB} = ${fmt(estA * estB)}쯤이라고 짐작해 두면 엉뚱한 답을 걸러낼 수 있어!<br>② <b>쪼개서 곱하기</b>: ${b} = ${t} + ${o}이니까 ×${t}와 ×${o}를 각각 구해 더해. 세로셈 둘째 줄은 <b>한 칸 왼쪽</b>!<br>③ 답이 나오면 <b>어림값과 비교</b>해 검토!`,
+                     traps: { [String(a * o + a * tDigit)]: `<b>둘째 줄을 한 칸 왼쪽으로!</b> ${a}×${o}=${fmt(a * o)}는 맞는데, 둘째 줄을 ${fmt(a * tDigit)}(=${a}×${tDigit})로 더했구나. ${b}의 ${tDigit}은 <b>십의 자리</b>라서 사실 ${fmt(a * t)}(=${a}×${t})야! → ${fmt(ans)}` } };
         } else if (r < 0.6) {
             // 몫 구하기 (나머지 있음)
             const b = ri(12, 28), q = ri(13, 38), rem = ri(1, b - 1);
@@ -951,7 +963,8 @@ function genQuestion(tier, roll) {
                  text: `${item[0]} ${fmt(total)}${item[2].includes('명') ? '명' : '개'}을(를) 한 ${item[1]} ${per}${item[2]} 최소 몇 개(대) 필요할까?`,
                  answer: String(q + 1), placeholder: '수를 쓰세요',
                  hint: `${total} ÷ ${per} = ${q} ··· ${rem}. 남은 ${rem}도 자리가 필요해! 올림!`,
-                 principle: `나머지가 있을 때는 상황을 봐야 해! "남는 것도 담아야 한다"면 <b>몫 + 1 (올림)</b>이 답이야. 나머지를 버리면 남은 친구들이 못 타잖아!` };
+                 principle: `나머지가 있을 때는 상황을 봐야 해! "남는 것도 담아야 한다"면 <b>몫 + 1 (올림)</b>이 답이야. 나머지를 버리면 남은 친구들이 못 타잖아!`,
+                 traps: { [String(q)]: `<b>나머지를 잊었어!</b> ${total} ÷ ${per} = ${q} ··· ${rem}이라서 몫은 ${q}이 맞아. 그런데 남은 ${rem}도 담아야 하니까 자리가 <b>하나 더</b> 필요해 → ${q + 1}` } };
     } else if (r < 0.67) {
         // 다단계 용돈 문제
         const pencil = pick([600, 700, 800, 900]);
@@ -1349,6 +1362,7 @@ function showHintLine() {
 
 function answerMC(el, val) {
     if (game.phase !== 'question') return;
+    game.lastAnswer = val;
     const correct = val === game.currentQ.answer;
     document.querySelectorAll('.q-option').forEach(o => {
         if (o.dataset.val === game.currentQ.answer) o.classList.add('correct');
@@ -1362,6 +1376,7 @@ function answerInput() {
     const input = $('qInput');
     const val = (input.value || '').replace(/[\s,]/g, '');
     if (!val) { setDialog('답을 입력해 줘!'); return; }
+    game.lastAnswer = val;
     resolveAnswer(val === game.currentQ.answer);
 }
 
@@ -1434,26 +1449,93 @@ function resolveAnswer(correct) {
                     <button class="pixel-btn" onclick="goMap()">맵으로 돌아가기</button>`);
             }, 1300);
         } else {
-            setDialog(`아쉽다! 정답은 <b>${fmtAns(game.currentQ.answer)}</b>. ${game.enemy.name}의 반격!${megaNote} (하트 ${game.hearts}개 남음)`);
+            // C. 함정 오답 교정: 사용자가 고른 답이 알려진 실수 패턴이면 콕 집어 설명
+            const trap = game.currentQ.traps && game.currentQ.traps[String(game.lastAnswer)];
+            const dlg = trap
+                ? `${game.enemy.name}의 반격!${megaNote} (하트 ${game.hearts}개 남음)`
+                : `아쉽다! 정답은 <b>${fmtAns(game.currentQ.answer)}</b>. ${game.enemy.name}의 반격!${megaNote} (하트 ${game.hearts}개 남음)`;
+            setDialog(dlg);
+            // B. 분할 공격: 쪼갤 수 있는 문제면 차근차근 모드 제공
+            const splitBtn = (game.currentQ.steps && !game.enemy.raid)
+                ? `<button class="pixel-btn gold" onclick="startSplit()">&#x1F50D; 분할 공격!</button>` : '';
             setTimeout(() => {
-                showPrincipleCard(`<button class="pixel-btn blue" onclick="nextQuestion()">알겠어, 다시 공격!</button>`);
+                showPrincipleCard(
+                    `${splitBtn}<button class="pixel-btn blue" onclick="nextQuestion()">알겠어, 다시 공격!</button>`,
+                    trap || game.currentQ.principle,
+                    trap ? '함정에 걸렸어! 이건 잘 틀리는 부분이야' : null
+                );
             }, 1300);
         }
     }
 }
 
 // ════ 원리 카드 (오답 직후 = 배움의 골든타임) ════
-function showPrincipleCard(actionsHtml) {
+function showPrincipleCard(actionsHtml, bodyHtml, titleOverride) {
     $('hintLine').className = 'hint-line';
+    const body = bodyHtml || (game.currentQ && game.currentQ.principle) || '';
+    const title = titleOverride || '피카츄의 원리 노트';
     $('questionArea').innerHTML = `
         <div class="principle-card">
             <img src="${SPRITE}25.png" alt="피카츄">
             <div>
-                <div class="p-title">&#x1F4A1; 피카츄의 원리 노트</div>
-                <div class="p-body">${game.currentQ.principle}</div>
+                <div class="p-title">&#x1F4A1; ${title}</div>
+                <div class="p-body">${body}</div>
             </div>
         </div>`;
     $('battleActions').innerHTML = actionsHtml;
+}
+
+// ════ B. 분할 공격: 한 문제를 단계별로 차근차근 (스캐폴딩) ════
+function startSplit() {
+    game.phase = 'split';
+    game.splitSteps = game.currentQ.steps;
+    game.splitIdx = 0;
+    renderSplitStep();
+}
+function renderSplitStep() {
+    const step = game.splitSteps[game.splitIdx];
+    const n = game.splitSteps.length;
+    setDialog(`&#x1F50D; <b>분할 공격</b> — 한 단계씩 차근차근! (${game.splitIdx + 1}/${n})`);
+    $('hintLine').className = 'hint-line'; $('hintLine').textContent = '';
+    $('questionArea').innerHTML = `<div class="q-card">${step.text}</div>
+        <div class="q-input-row">
+            <input type="text" class="q-input" id="splitInput" inputmode="numeric" placeholder="${step.placeholder || '답을 쓰세요'}" onkeydown="if(event.key==='Enter')answerSplit()">
+            <button class="pixel-btn red" onclick="answerSplit()">확인!</button>
+        </div>`;
+    $('battleActions').innerHTML = `<button class="pixel-btn gold" onclick="showSplitHint()">힌트</button>`;
+    setTimeout(() => { const i = $('splitInput'); if (i) i.focus(); }, 100);
+}
+function showSplitHint() {
+    const h = $('hintLine'); h.textContent = '💡 ' + (game.splitSteps[game.splitIdx].hint || ''); h.classList.add('show');
+}
+function answerSplit() {
+    if (game.phase !== 'split') return;
+    const step = game.splitSteps[game.splitIdx];
+    const val = ($('splitInput').value || '').replace(/[\s,]/g, '');
+    if (!val) { setDialog('답을 입력해 줘!'); return; }
+    if (val === String(step.answer)) {
+        playSound('correct');
+        game.splitIdx++;
+        if (game.splitIdx >= game.splitSteps.length) {
+            // 분할 완료 → 적에게 한 방 (학습 보조라 콤보/메가는 없음)
+            const sprite = $('enemySprite'); sprite.classList.remove('idle'); sprite.classList.add('hit');
+            setTimeout(() => { sprite.classList.remove('hit'); sprite.classList.add('idle'); }, 550);
+            game.enemy.hp = Math.max(0, game.enemy.hp - 1);
+            game.phase = 'resolving';
+            updateBattleUI();
+            setDialog('&#x2728; 차근차근 풀어서 명중! 단계로 나누니 쉽지?');
+            setTimeout(() => {
+                if (game.enemy.hp <= 0) { setDialog(`${game.enemy.name}${ga(game.enemy.name)} 비틀거린다... 지금이 기회야!`); readyCatch(); }
+                else nextQuestion();
+            }, 1300);
+        } else {
+            renderSplitStep();
+        }
+    } else {
+        playSound('wrong');
+        setDialog('거의 다 왔어! 힌트를 보고 다시 해볼까?');
+        showSplitHint();
+    }
 }
 
 // ════ 포획 ════
