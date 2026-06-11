@@ -158,6 +158,23 @@ body{font-family:'Noto Sans KR',sans-serif;background:#16241a;
 .stat-val{font-size:.72rem;font-weight:700;width:78px;text-align:right;flex-shrink:0;color:#666;}
 .t-advice{background:#fff8dc;border:3px solid #d8b830;border-radius:10px;padding:10px 14px;font-size:.92rem;font-weight:500;}
 
+
+/* 테라스탈 주얼 */
+.tera-jewel{position:absolute;right:96px;top:14px;z-index:3;font-size:1.6rem;filter:drop-shadow(0 0 8px #80e8ff) drop-shadow(0 0 14px rgba(200,140,255,.6));animation:jewel 2s ease-in-out infinite;pointer-events:none;}
+@keyframes jewel{0%,100%{transform:translateY(0) rotate(-8deg);}50%{transform:translateY(-6px) rotate(8deg);}}
+@keyframes teraShine{0%,100%{filter:drop-shadow(0 0 6px #80e8ff) saturate(1.4) hue-rotate(0);transform:translateY(0);}50%{filter:drop-shadow(0 0 16px #e890ff) saturate(1.7) hue-rotate(50deg);transform:translateY(-5px);}}
+.enemy-sprite.tera:not(.hit):not(.attacking):not(.captured){animation:teraShine 2.6s ease-in-out infinite;}
+/* VMAX 거대화 */
+.enemy-sprite.vmax{width:178px;height:178px;right:28px;top:2px;filter:drop-shadow(0 0 18px rgba(255,60,60,.7)) drop-shadow(0 4px 8px rgba(120,0,160,.5));}
+.vmax-badge{display:inline-block;background:linear-gradient(135deg,#e02020,#7b2ff0);color:#fff;font-size:.6rem;font-weight:900;padding:2px 8px;border-radius:10px;vertical-align:middle;margin-left:4px;animation:led 1.6s infinite;}
+/* 메가 진화 오라 */
+@keyframes megaPulse{0%,100%{filter:drop-shadow(0 0 10px gold) drop-shadow(0 0 22px rgba(255,190,0,.55));}50%{filter:drop-shadow(0 0 18px gold) drop-shadow(0 0 34px rgba(255,150,0,.75));}}
+.player-sprite.mega:not(.hit){animation:megaPulse 1.1s ease-in-out infinite;}
+/* 도감 특수표시 */
+.dex-cell.vmax-cell{border-color:#b04ad8;}
+.dex-tag{display:inline-block;font-size:.55rem;font-weight:900;background:linear-gradient(135deg,#e02020,#7b2ff0);color:#fff;padding:1px 6px;border-radius:8px;margin-top:2px;}
+.tera-mark{color:#38c8e8;font-weight:900;}
+
 @media (max-width:480px){
     .battle-stage{height:240px;}
     .enemy-sprite{width:100px;height:100px;right:30px;top:44px;}
@@ -167,6 +184,8 @@ body{font-family:'Noto Sans KR',sans-serif;background:#16241a;
     .info-name{font-size:.82rem;}
     .title-logo{font-size:1.6rem;}
     .dex-grid{grid-template-columns:repeat(3,1fr);}
+    .enemy-sprite.vmax{width:138px;height:138px;right:14px;top:14px;}
+    .tera-jewel{right:66px;top:16px;font-size:1.3rem;}
     @keyframes arc{0%{left:60px;bottom:78px;transform:rotate(0);}50%{left:180px;bottom:190px;transform:rotate(1turn);}100%{left:240px;bottom:118px;transform:rotate(2turn);}}
     .thrown-ball.landed{left:240px;bottom:118px;}
 }
@@ -199,17 +218,17 @@ body{font-family:'Noto Sans KR',sans-serif;background:#16241a;
             </div>
             <div class="area-card area-map" onclick="enterArea('map')">
                 <div class="area-icon">🧭</div>
-                <div><div class="area-name">지도 탐험대</div><div class="area-desc">1단원 · 지도, 방위, 기호, 축척, 등고선</div></div>
+                <div><div class="area-name">지도 탐험대 <span class="vmax-badge" id="vbadge_map" style="display:none;"></span></div><div class="area-desc">1단원 · 지도, 방위, 기호, 축척, 등고선</div></div>
                 <div class="area-preview" id="prevMap"></div>
             </div>
             <div class="area-card area-his" onclick="enterArea('his')">
                 <div class="area-icon">🏛️</div>
-                <div><div class="area-name">역사 유적지</div><div class="area-desc">2단원 · 문화유산, 답사, 역사 인물</div></div>
+                <div><div class="area-name">역사 유적지 <span class="vmax-badge" id="vbadge_his" style="display:none;"></span></div><div class="area-desc">2단원 · 문화유산, 답사, 역사 인물</div></div>
                 <div class="area-preview" id="prevHis"></div>
             </div>
             <div class="area-card area-gov" onclick="enterArea('gov')">
                 <div class="area-icon">🏢</div>
-                <div><div class="area-name">우리 고장 광장</div><div class="area-desc">3단원 · 공공기관, 중심지, 주민 참여</div></div>
+                <div><div class="area-name">우리 고장 광장 <span class="vmax-badge" id="vbadge_gov" style="display:none;"></span></div><div class="area-desc">3단원 · 공공기관, 중심지, 주민 참여</div></div>
                 <div class="area-preview" id="prevGov"></div>
             </div>
             <div class="map-bottom">
@@ -227,12 +246,13 @@ body{font-family:'Noto Sans KR',sans-serif;background:#16241a;
                     <div class="hp-row"><span class="hp-label">HP</span><div class="hp-bar-out"><div class="hp-bar-in" id="enemyHpBar"></div></div></div>
                 </div>
                 <div class="info-box-b player">
-                    <div class="info-name"><span>탐험가</span><span class="lv">CATCH</span></div>
+                    <div class="info-name"><span>탐험가</span><span class="lv" id="playerTag">CATCH</span></div>
                     <div class="hearts" id="playerHearts">❤️❤️❤️</div>
                 </div>
                 <div class="platform enemy-side"></div>
                 <div class="platform player-side"></div>
                 <img class="enemy-sprite idle" id="enemySprite" src="" alt="야생 포켓몬">
+                <div class="tera-jewel" id="teraJewel" style="display:none;">&#x1F4A0;</div>
                 <img class="player-sprite pixel-sprite" id="playerSprite" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/back/155.png" alt="">
                 <div class="thrown-ball" id="thrownBall"></div>
             </div>
@@ -405,62 +425,105 @@ const game={
     caught:new Set(JSON.parse(localStorage.getItem('social41-dex')||'[]')),
     briefed:new Set(JSON.parse(localStorage.getItem('social41-briefed')||'[]')),
     stats:JSON.parse(localStorage.getItem('social41-stats')||'{}'),
-    area:null,enemy:null,hearts:3,phase:'idle',currentQ:null,lastWrong:null,pendingArea:null,soundOn:true
+    teraSet:new Set(JSON.parse(localStorage.getItem('social41-tera')||'[]')),
+    vmaxCleared:new Set(JSON.parse(localStorage.getItem('social41-vmax')||'[]')),
+    area:null,enemy:null,hearts:3,phase:'idle',currentQ:null,pendingArea:null,soundOn:true,
+    combo:0,mega:false,teraArea:null,raidSteps:null
 };
 let audioCtx=null;
-function save(){try{localStorage.setItem('social41-dex',JSON.stringify([...game.caught]));localStorage.setItem('social41-briefed',JSON.stringify([...game.briefed]));localStorage.setItem('social41-stats',JSON.stringify(game.stats));}catch(e){}}
+function save(){try{localStorage.setItem('social41-dex',JSON.stringify([...game.caught]));localStorage.setItem('social41-briefed',JSON.stringify([...game.briefed]));localStorage.setItem('social41-stats',JSON.stringify(game.stats));localStorage.setItem('social41-tera',JSON.stringify([...game.teraSet]));localStorage.setItem('social41-vmax',JSON.stringify([...game.vmaxCleared]));}catch(e){}}
+
+// VMAX 레이드 보스 (단원 종합) — 사회/수학 게임과 겹치지 않는 전설
+const RAIDS={ map:{id:249,name:'루기아'}, his:{id:250,name:'칠색조'}, gov:{id:245,name:'스이쿤'} };
+function raidAvailable(k){ return AREAS[k].pool.every(p=>game.caught.has(p.id)) && !game.vmaxCleared.has(k); }
+function hasMegaStone(){ return game.vmaxCleared.size>0; }
+function activateMega(){ game.mega=true; $('playerSprite').classList.add('mega'); playSound('mega'); toast('✨ 파트너가 <b>메가 진화</b>했다!<br><span style="font-size:.85rem;font-weight:500;">다음 정답은 데미지 2!</span>'); }
+function endMega(){ game.mega=false; $('playerSprite').classList.remove('mega'); }
+const TERA_OTHER={ map:['his','gov'], his:['map','gov'], gov:['map','his'] };
+const AREA_SHORT={ map:'지도', his:'역사', gov:'공공기관' };
 
 function showScreen(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));$(id).classList.add('active');}
 function goTitle(){showScreen('titleScreen');}
-function goMap(){updateMapUI();showScreen('mapScreen');}
+function goMap(){endMega();updateMapUI();showScreen('mapScreen');}
 function goDex(){renderDex();showScreen('dexScreen');}
 function trainerRank(){let n=RANKS[0][1];for(const[c,r]of RANKS)if(game.caught.size>=c)n=r;return n;}
-function dexTotal(){return Object.values(AREAS).reduce((n,a)=>n+a.pool.length,0);}
+function dexTotal(){return Object.values(AREAS).reduce((n,a)=>n+a.pool.length,0)+Object.keys(RAIDS).length;}
 
 function updateMapUI(){
-    $('trainerRank').textContent=trainerRank();
+    $('trainerRank').textContent=trainerRank()+(hasMegaStone()?' 💎':'');
     $('trainerCatches').textContent=game.caught.size+'마리';
     for(const[k,a]of Object.entries(AREAS)){
         const el=$('prev'+k.charAt(0).toUpperCase()+k.slice(1));if(!el)continue;
         el.innerHTML=a.pool.slice(0,3).map(p=>`<img class="pixel-sprite" src="${SPRITE}${p.id}.png" style="${game.caught.has(p.id)?'':'filter:brightness(0) opacity(.4);'}">`).join('');
+        const bd=$('vbadge_'+k);
+        if(bd){ if(raidAvailable(k)){bd.textContent='⚡VMAX 레이드!';bd.style.display='inline-block';} else if(game.vmaxCleared.has(k)){bd.textContent='VMAX ✓';bd.style.display='inline-block';bd.style.animation='none';} else {bd.style.display='none';} }
     }
 }
 
-function enterArea(k){ if(!game.briefed.has(k)){showBriefing(k);return;} startEncounter(k); }
+function enterArea(k){ if(!game.briefed.has(k)){showBriefing(k);return;} if(raidAvailable(k)){startRaid(k);return;} startEncounter(k); }
 function showBriefing(k){ game.pendingArea=k; $('briefArea').textContent='─ '+AREAS[k].name+' 안내 ─'; $('briefPoints').innerHTML=BRIEF[k]; $('briefingOverlay').classList.add('show'); }
-function confirmBriefing(){ $('briefingOverlay').classList.remove('show'); game.briefed.add(game.pendingArea); save(); startEncounter(game.pendingArea); }
+function confirmBriefing(){ $('briefingOverlay').classList.remove('show'); game.briefed.add(game.pendingArea); save(); if(raidAvailable(game.pendingArea)){startRaid(game.pendingArea);}else{startEncounter(game.pendingArea);} }
 
 function startEncounter(k){
     game.area=k; const a=AREAS[k];
     const uncaught=a.pool.filter(p=>!game.caught.has(p.id));
     const mon=(uncaught.length&&Math.random()<0.8)?pick(uncaught):pick(a.pool);
-    game.enemy={id:mon.id,name:mon.name,lv:(2+Math.floor(Math.random()*8)),maxHp:2,hp:2};
+    // 12% 테라스탈한 개체 — 결정화된 채 등장, 배틀 내내 다른 단원 문제로 출제
+    const isTera=Math.random()<0.12;
+    const teraArea=isTera?pick(TERA_OTHER[k]):null;
+    game.teraArea=teraArea; game.raidSteps=null;
+    game.enemy={id:mon.id,name:mon.name,lv:(2+Math.floor(Math.random()*8))+(isTera?5:0),maxHp:2,hp:2,tera:isTera};
     game.hearts=3; game.phase='question';
     const st=$('battleStage'); st.className='battle-stage '+a.bg;
-    const sp=$('enemySprite'); sp.src=SPRITE+mon.id+'.png'; sp.className='enemy-sprite appear';
-    setTimeout(()=>sp.className='enemy-sprite idle',600);
-    $('enemyName').textContent=mon.name; $('enemyLv').textContent='Lv.'+game.enemy.lv;
+    const sp=$('enemySprite'); sp.src=SPRITE+mon.id+'.png'; sp.className='enemy-sprite appear'+(isTera?' tera':'');
+    setTimeout(()=>sp.className='enemy-sprite idle'+(isTera?' tera':''),600);
+    $('teraJewel').style.display=isTera?'block':'none';
+    $('enemyName').textContent=(isTera?'✦ ':'')+mon.name; $('enemyLv').textContent='Lv.'+game.enemy.lv;
     $('thrownBall').className='thrown-ball';
     updateBattleUI(); showScreen('battleScreen');
-    setDialog(`앗! 야생 <span class="em">${mon.name}</span>${ga(mon.name)} 나타났다!`); playSound('enc');
-    setTimeout(nextQuestion,900);
+    if(isTera){ setDialog(`<span class="em">테라스탈한 ${mon.name}</span>${ga(mon.name)} 나타났다! 결정화되어 이번엔 <b>${AREA_SHORT[teraArea]} 단원</b> 문제로 도전해 와!`); playSound('tera'); }
+    else { setDialog(`앗! 야생 <span class="em">${mon.name}</span>${ga(mon.name)} 나타났다!`); playSound('enc'); }
+    setTimeout(nextQuestion,isTera?1400:900);
+}
+
+// VMAX 레이드: 단원 종합 4문제 (한 문제 = 한 타격)
+function startRaid(k){
+    game.area=k; game.teraArea=null; const a=AREAS[k], boss=RAIDS[k];
+    game.raidSteps=[0,1,2,3].map(()=>drawQuestion(k));
+    game.enemy={id:boss.id,name:boss.name,lv:50,maxHp:4,hp:4,raid:true};
+    game.hearts=3; game.phase='question';
+    const st=$('battleStage'); st.className='battle-stage '+a.bg;
+    const sp=$('enemySprite'); sp.src=SPRITE+boss.id+'.png'; sp.className='enemy-sprite appear vmax';
+    setTimeout(()=>sp.className='enemy-sprite idle vmax',600);
+    $('teraJewel').style.display='none';
+    $('enemyName').textContent='VMAX '+boss.name; $('enemyLv').textContent='Lv.50';
+    $('thrownBall').className='thrown-ball';
+    updateBattleUI(); showScreen('battleScreen');
+    setDialog(`거대한 <span class="em">VMAX ${boss.name}</span>${ga(boss.name)} 나타났다! <b>단원 종합 4문제</b>를 모두 풀어 쓰러뜨리자!`); playSound('boss');
+    setTimeout(nextQuestion,1500);
 }
 function updateBattleUI(){
     const e=game.enemy,pct=(e.hp/e.maxHp)*100,bar=$('enemyHpBar');
     bar.style.width=pct+'%'; bar.style.background=pct>50?'var(--hp-green)':pct>25?'var(--hp-yellow)':'var(--hp-red)';
     $('playerHearts').innerHTML='❤️'.repeat(game.hearts)+'🤍'.repeat(3-game.hearts);
+    const tag=$('playerTag'); if(tag)tag.textContent=game.mega?'MEGA!':(game.combo>0?'콤보'+game.combo:'CATCH');
 }
 function setDialog(h){$('battleDialog').innerHTML=h;}
 
 function nextQuestion(){
     if(game.phase==='done')return; game.phase='question';
-    const item=drawQuestion(game.area);
+    let item;
+    if(game.enemy.raid){ item=game.raidSteps[game.enemy.maxHp-game.enemy.hp]; }
+    else if(game.enemy.tera){ item=drawQuestion(game.teraArea); }
+    else { item=drawQuestion(game.area); }
     // 보기 셔플 (정답 위치 외우기 방지)
     const correct=item.choices[0];
     const opts=shuffle([...item.choices]);
     game.currentQ={q:item.q,answer:correct,opts,expl:item.expl};
     $('hintLine').className='hint-line'; $('hintLine').textContent='';
-    setDialog(`${game.enemy.name}에게 문제 공격!`);
+    if(game.enemy.raid){ const step=game.enemy.maxHp-game.enemy.hp+1; setDialog(`<b>[${step}/${game.enemy.maxHp}단계]</b> 차근차근 풀어 VMAX를 쓰러뜨리자!`); }
+    else if(game.enemy.tera){ setDialog(`✦ <b>${AREA_SHORT[game.teraArea]} 단원</b> 문제! ${game.enemy.name}에게 공격!`); }
+    else { setDialog(`${game.enemy.name}에게 문제 공격!`); }
     $('questionArea').innerHTML=`<div class="q-card">${item.q}</div><div class="q-choices">`+
         opts.map((c,i)=>`<div class="q-choice" onclick="answer(this,${i})"><span class="num">${i+1}.</span><span>${c}</span></div>`).join('')+`</div>`;
     $('battleActions').innerHTML=`<button class="pixel-btn gold" onclick="showHintLine()">힌트</button><button class="pixel-btn" onclick="flee()">도망가기</button>`;
@@ -473,8 +536,9 @@ function answer(el,i){
     const correct=chosen===game.currentQ.answer;
     document.querySelectorAll('.q-choice').forEach((o,idx)=>{ if(game.currentQ.opts[idx]===game.currentQ.answer)o.classList.add('correct'); });
     if(!correct)el.classList.add('wrong');
-    // 통계
-    const st=game.stats[game.area]||(game.stats[game.area]={c:0,t:0}); st.t++; if(correct)st.c++;
+    // 통계 (테라스탈이면 출제된 단원 기준으로 기록)
+    const statKey=game.enemy.tera?game.teraArea:game.area;
+    const st=game.stats[statKey]||(game.stats[statKey]={c:0,t:0}); st.t++; if(correct)st.c++;
     resolve(correct);
 }
 
@@ -483,22 +547,32 @@ function resolve(correct){
     if(correct){
         playSound('correct');
         const sp=$('enemySprite'); sp.classList.remove('idle'); sp.classList.add('hit');
-        setTimeout(()=>{sp.classList.remove('hit');sp.classList.add('idle');},550);
-        game.enemy.hp--; updateBattleUI();
+        setTimeout(()=>{sp.className='enemy-sprite idle'+(game.enemy.tera?' tera':'')+(game.enemy.raid?' vmax':'');},550);
+        game.combo++;
+        const wasMega=game.mega;
+        const dmg=(game.mega&&!game.enemy.raid)?2:1;
+        game.enemy.hp=Math.max(0,game.enemy.hp-dmg);
+        let megaMsg='';
+        if(!game.mega&&game.combo>=3&&hasMegaStone()&&game.enemy.hp>0){ activateMega(); }
+        else if(game.combo===3&&!hasMegaStone()){ megaMsg=' <span style="font-size:.82rem;color:#888;">(메가스톤이 있다면 메가 진화했을 텐데! VMAX 레이드를 깨 보자)</span>'; }
+        updateBattleUI();
         if(game.enemy.hp<=0){ setDialog(`잘했어! <span class="em">${game.enemy.name}</span>${ga(game.enemy.name)} 지쳤다... 지금이 기회야!`); readyCatch(); }
-        else { setDialog(`정답! ${game.enemy.name}의 HP가 줄었다! (남은 HP ${game.enemy.hp})`); setTimeout(nextQuestion,1200); }
+        else { setDialog((wasMega&&dmg===2?`<b>메가 적중!</b> 데미지 2! `:`정답! `)+`(남은 HP ${game.enemy.hp})`+megaMsg); setTimeout(nextQuestion,1200); }
     } else {
         playSound('wrong');
         const e=$('enemySprite'); e.classList.remove('idle'); e.classList.add('attacking');
         const pl=$('playerSprite'); setTimeout(()=>{pl.classList.add('hit');playSound('hit');},280);
-        setTimeout(()=>{e.classList.remove('attacking');e.classList.add('idle');pl.classList.remove('hit');},700);
-        game.hearts--; updateBattleUI();
+        setTimeout(()=>{e.className='enemy-sprite idle'+(game.enemy.tera?' tera':'')+(game.enemy.raid?' vmax':'');pl.classList.remove('hit');},700);
+        game.hearts--; game.combo=0;
+        const megaBroke=game.mega; if(game.mega)endMega();
+        updateBattleUI();
+        const note=megaBroke?' <b>메가 진화가 풀렸다...</b>':'';
         if(game.hearts<=0){
             game.phase='done';
             setDialog(`정답은 <b>${game.currentQ.answer}</b>! 야생 ${game.enemy.name}${ga(game.enemy.name)} 도망쳤다...`);
             setTimeout(()=>showExpl(`<button class="pixel-btn brown" onclick="goMap()">맵으로 돌아가기</button>`),1300);
         } else {
-            setDialog(`아쉽다! ${game.enemy.name}의 반격! (하트 ${game.hearts}개 남음)`);
+            setDialog(`아쉽다! ${game.enemy.name}의 반격!${note} (하트 ${game.hearts}개 남음)`);
             setTimeout(()=>showExpl(`<button class="pixel-btn green" onclick="nextQuestion()">알겠어, 다시!</button>`),1300);
         }
     }
@@ -513,15 +587,20 @@ function readyCatch(){ game.phase='catchReady'; $('questionArea').innerHTML=''; 
     $('battleActions').innerHTML=`<button class="pixel-btn green" onclick="throwBall()" style="font-size:1.05rem;">&#x26BE; 몬스터볼 던지기!</button>`; }
 function throwBall(){ if(game.phase!=='catchReady')return; game.phase='throwing'; $('battleActions').innerHTML=''; setDialog('몬스터볼을 던졌다!'); playSound('throw');
     const b=$('thrownBall'); b.className='thrown-ball flying';
-    setTimeout(()=>{ const sp=$('enemySprite'); sp.classList.remove('idle'); sp.classList.add('captured'); b.className='thrown-ball landed'; },680);
+    setTimeout(()=>{ const sp=$('enemySprite'); sp.classList.remove('idle'); sp.classList.add('captured'); $('teraJewel').style.display='none'; b.className='thrown-ball landed'; },680);
     let sh=0; const iv=setInterval(()=>{ sh++; const be=$('thrownBall'); be.classList.remove('shaking'); void be.offsetWidth; be.classList.add('shaking'); playSound('shake'); setDialog('흔들흔들'+'.'.repeat(sh)); if(sh>=3){clearInterval(iv);setTimeout(catchDone,800);} },900);
 }
 function catchDone(){
     game.phase='done'; playSound('catch'); setDialog(`찰칵! <span class="em">${game.enemy.name}</span>을(를) 잡았다!`);
     const stg=$('battleStage'),b=$('thrownBall');
     for(let i=0;i<4;i++){ const s=document.createElement('div'); s.className='catch-star'; s.textContent='✨'; s.style.left=(b.offsetLeft-10+i*18)+'px'; s.style.bottom=(parseInt(getComputedStyle(b).bottom)+20)+'px'; s.style.animationDelay=(i*0.12)+'s'; stg.appendChild(s); setTimeout(()=>s.remove(),1400); }
-    const isNew=!game.caught.has(game.enemy.id); game.caught.add(game.enemy.id); save();
-    setTimeout(()=>{ toast(`${game.enemy.name}을(를) 잡았다! 🎉<br>${pokeImg(game.enemy.id,84)}<br><span style="font-size:.85rem;font-weight:500;">${isNew?'도감에 등록됐어!':'이미 도감에 있는 친구야!'} (${game.caught.size}/${dexTotal()})</span>`); setTimeout(goMap,2300); },900);
+    const isNew=!game.caught.has(game.enemy.id); game.caught.add(game.enemy.id);
+    if(game.enemy.tera)game.teraSet.add(game.enemy.id);
+    let extra='';
+    if(game.enemy.raid){ const first=game.vmaxCleared.size===0; game.vmaxCleared.add(game.area); extra=first?'<br>💎 <b>메가스톤 획득!</b> 이제 3연속 정답이면 메가 진화!':'<br>⚡ VMAX 레이드 클리어!'; }
+    if(game.enemy.tera)extra+='<br>✦ 테라스탈 개체! 도감에 빛나는 기록이 남았어!';
+    save();
+    setTimeout(()=>{ toast(`${game.enemy.raid?'VMAX ':''}${game.enemy.name}을(를) 잡았다! 🎉<br>${pokeImg(game.enemy.id,84)}<br><span style="font-size:.85rem;font-weight:500;">${isNew?'도감에 등록됐어!':'이미 도감에 있는 친구야!'} (${game.caught.size}/${dexTotal()})</span>${extra}`); setTimeout(goMap,game.enemy.raid?3000:2300); },900);
 }
 function flee(){ if(game.phase==='throwing')return; game.phase='done'; setDialog('무사히 빠져나왔다!'); setTimeout(goMap,700); }
 function toast(h){ const t=$('gameToast'); t.innerHTML=h; t.classList.add('show'); setTimeout(()=>t.classList.remove('show'),2200); }
@@ -529,9 +608,14 @@ function toast(h){ const t=$('gameToast'); t.innerHTML=h; t.classList.add('show'
 function renderDex(){
     const g=$('dexGrid'); g.innerHTML='';
     for(const a of Object.values(AREAS)) for(const p of a.pool){
-        const c=game.caught.has(p.id); const d=document.createElement('div');
+        const c=game.caught.has(p.id), tera=game.teraSet.has(p.id); const d=document.createElement('div');
         d.className='dex-cell '+(c?'caught':'uncaught');
-        d.innerHTML=`<img src="${SPRITE}${p.id}.png"><div class="dn">${c?p.name:'???'}</div>`; g.appendChild(d);
+        d.innerHTML=`<img src="${SPRITE}${p.id}.png"><div class="dn">${c?(tera?'<span class="tera-mark">✦</span> ':'')+p.name:'???'}</div>`; g.appendChild(d);
+    }
+    for(const boss of Object.values(RAIDS)){
+        const c=game.caught.has(boss.id); const d=document.createElement('div');
+        d.className='dex-cell vmax-cell '+(c?'caught':'uncaught');
+        d.innerHTML=`<img src="${SPRITE}${boss.id}.png"><div class="dn">${c?boss.name:'???'}</div><div class="dex-tag">VMAX</div>`; g.appendChild(d);
     }
     $('dexProgress').textContent=game.caught.size+' / '+dexTotal();
 }
@@ -539,7 +623,7 @@ function renderDex(){
 function goTrainer(){
     $('trainerCardRank').textContent=game.caught.size+' / '+dexTotal();
     $('tcTitle').textContent=trainerRank();
-    $('tcSub').textContent=`도감 ${game.caught.size}마리 수집`;
+    $('tcSub').textContent=`도감 ${game.caught.size}마리 · 테라 ✦ ${game.teraSet.size} · VMAX ⚡ ${game.vmaxCleared.size}`+(hasMegaStone()?' · 💎메가스톤':'');
     const list=$('statList'); list.innerHTML=''; let weak=null;
     for(const[k,a]of Object.entries(AREAS)){
         const st=game.stats[k]; const row=document.createElement('div'); row.className='stat-row';
@@ -556,7 +640,7 @@ function goTrainer(){
 // 사운드
 document.addEventListener('click',()=>{if(!audioCtx){try{audioCtx=new(window.AudioContext||window.webkitAudioContext)();}catch(e){}}},{once:true});
 function beep(f,d,t){ if(!audioCtx)return; try{const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type=t||'square';o.connect(g);g.connect(audioCtx.destination);g.gain.value=.07;const st=d/f.length;f.forEach((x,i)=>o.frequency.setValueAtTime(x,audioCtx.currentTime+i*st));g.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+d);o.start();o.stop(audioCtx.currentTime+d);}catch(e){} }
-function playSound(k){ if(k==='correct')beep([523,659,784],.3); else if(k==='wrong')beep([220,180],.3); else if(k==='hit')beep([140,100],.18,'sawtooth'); else if(k==='enc')beep([392,523,659,784],.45); else if(k==='throw')beep([600,900],.2); else if(k==='shake')beep([300],.12); else if(k==='catch')beep([523,659,784,1047,1319],.7); }
+function playSound(k){ if(k==='correct')beep([523,659,784],.3); else if(k==='wrong')beep([220,180],.3); else if(k==='hit')beep([140,100],.18,'sawtooth'); else if(k==='enc')beep([392,523,659,784],.45); else if(k==='throw')beep([600,900],.2); else if(k==='shake')beep([300],.12); else if(k==='catch')beep([523,659,784,1047,1319],.7); else if(k==='mega')beep([392,523,659,784,1047],.6); else if(k==='tera')beep([880,1100,1320,1100,880],.5,'triangle'); else if(k==='boss')beep([90,70,90,60],.7,'sawtooth'); }
 
 updateMapUI();
 </script>
