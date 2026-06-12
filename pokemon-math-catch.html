@@ -388,6 +388,12 @@ body {
 .principle-card .p-title { font-weight: 900; font-size: 0.85rem; color: #a06000; margin-bottom: 2px; }
 .principle-card .p-body { font-size: 0.92rem; font-weight: 500; line-height: 1.55; }
 .principle-card .p-body b { color: var(--accent); }
+.principle-card .p-solution {
+    margin-top: 8px; padding: 8px 10px;
+    background: #fff; border: 2px dashed #e8b820; border-radius: 8px;
+    font-size: 0.92rem; font-weight: 500; line-height: 1.6;
+}
+.principle-card .p-solution b { color: var(--accent); }
 
 /* ====== 작전 브리핑 (지역 첫 입장) ====== */
 .briefing-overlay {
@@ -845,6 +851,13 @@ function genQuestion(tier, roll) {
             const ans = a * b;
             return { type: 'input', cat: 'multBasic', text: `${a} × ${b} = ?`, answer: String(ans),
                      placeholder: '곱을 쓰세요',
+                     steps: [
+                         { text:`①단계 — 먼저 <b>${a} × ${b / 10}</b> 은?`, answer:String(a * (b / 10)), placeholder:'곱을 쓰세요',
+                           hint:`${a} × ${b / 10}을 차근차근 계산해 봐.` },
+                         { text:`②단계 — ${b}은 ${b / 10}×10! <b>${fmt(a * (b / 10))}에 0을 하나</b> 붙이면?`, answer:String(ans), placeholder:'곱을 쓰세요',
+                           hint:`${fmt(a * (b / 10))} 뒤에 0을 하나 붙여 봐.` }
+                     ],
+                     solution: `① ${a} × ${b / 10} = ${fmt(a * (b / 10))}<br>② 끝에 0을 하나 붙이면 → ${a} × ${b} = <b>${fmt(ans)}</b>`,
                      hint: `${b} = ${b / 10} × 10이야. 먼저 ${a} × ${b / 10} = ${a * (b / 10)}을 구하고 0을 붙이자!`,
                      principle: `몇십을 곱할 땐 <b>(몇)을 곱한 뒤 0을 하나 붙이기</b>! ${b}은 ${b / 10} × 10이니까, ×${b / 10}을 먼저 하고 ×10은 0으로 처리하는 거야. 0을 빠뜨리면 답이 10배 작아져!`,
                      traps: { [String(a * (b / 10))]: `<b>0을 빠뜨렸어!</b> ${a} × ${b / 10} = ${fmt(a * (b / 10))}까지는 맞아. 그런데 ${b}은 ${b / 10}×<b>10</b>이라서 끝에 <b>0을 하나</b> 더 붙여야 해 → ${fmt(ans)}` } };
@@ -856,6 +869,7 @@ function genQuestion(tier, roll) {
             const a = b * q;
             return { type: 'input', cat: 'divBasic', text: `${a} ÷ ${b} = ?  (몫을 쓰세요)`, answer: String(q),
                      placeholder: '몫을 쓰세요',
+                     solution: `${b} × ${q} = ${fmt(a)}로 딱 나누어떨어져! → ${a} ÷ ${b} = <b>${q}</b>`,
                      hint: `${b} × 10 = ${b * 10}, ${b} × 20 = ${b * 20}... 몇십부터 어림해 보자!`,
                      principle: `두 자리 수로 나눌 땐 <b>몫을 몇십으로 어림</b>하는 게 먼저야! 나누는 수 × 10, × 20, × 30...을 차례로 계산해서 나눠지는 수에 가까운 범위를 찾자.` };
         }
@@ -881,6 +895,7 @@ function genQuestion(tier, roll) {
             ];
             return { type: 'input', cat: 'multAdv', text: `${a} × ${b} = ?`, answer: String(ans),
                      placeholder: '곱을 쓰세요', steps,
+                     solution: `① ${a} × ${o} = ${fmt(a * o)}<br>② ${a} × ${t} = ${fmt(a * t)}<br>③ ${fmt(a * o)} + ${fmt(a * t)} = <b>${fmt(ans)}</b>`,
                      hint: `먼저 어림! 약 ${estA} × ${estB} = ${fmt(estA * estB)}쯤이야. 정확히는 쪼개서: ${a} × ${t} = ${fmt(a * t)}, ${a} × ${o} = ${fmt(a * o)}. 둘을 더하면?`,
                      principle: `① <b>어림 먼저</b>: 약 ${estA} × ${estB} = ${fmt(estA * estB)}쯤이라고 짐작해 두면 엉뚱한 답을 걸러낼 수 있어!<br>② <b>쪼개서 곱하기</b>: ${b} = ${t} + ${o}이니까 ×${t}와 ×${o}를 각각 구해 더해. 세로셈 둘째 줄은 <b>한 칸 왼쪽</b>!<br>③ 답이 나오면 <b>어림값과 비교</b>해 검토!`,
                      traps: { [String(a * o + a * tDigit)]: `<b>둘째 줄을 한 칸 왼쪽으로!</b> ${a}×${o}=${fmt(a * o)}는 맞는데, 둘째 줄을 ${fmt(a * tDigit)}(=${a}×${tDigit})로 더했구나. ${b}의 ${tDigit}은 <b>십의 자리</b>라서 사실 ${fmt(a * t)}(=${a}×${t})야! → ${fmt(ans)}` } };
@@ -888,8 +903,18 @@ function genQuestion(tier, roll) {
             // 몫 구하기 (나머지 있음)
             const b = ri(12, 28), q = ri(13, 38), rem = ri(1, b - 1);
             const a = b * q + rem;
+            const est = (q % 10 === 0) ? q - 10 : Math.floor(q / 10) * 10;
             return { type: 'input', cat: 'divAdv', text: `${a} ÷ ${b}의 <b>몫</b>은? (나머지가 있어요)`, answer: String(q),
                      placeholder: '몫을 쓰세요',
+                     steps: [
+                         { text:`①단계 — 어림부터! <b>${b} × ${est}</b> 은?`, answer:String(b * est), placeholder:'곱을 쓰세요',
+                           hint:`${b} × ${est / 10} = ${b * (est / 10)}에 0을 붙이면 돼.` },
+                         { text:`②단계 — ${a}에서 ${fmt(b * est)}을 빼면 얼마가 남지? <b>${a} − ${fmt(b * est)}</b> 은?`, answer:String(a - b * est), placeholder:'남은 수',
+                           hint:`${a} − ${fmt(b * est)}를 차근차근!` },
+                         { text:`③단계 — 남은 ${a - b * est}에는 ${b}이 <b>${q - est}번</b> 더 들어가고 ${rem}이 남아. 그럼 전체 몫은 ${est} + ${q - est} = ?`, answer:String(q), placeholder:'몫을 쓰세요',
+                           hint:`${est} + ${q - est} = ?` }
+                     ],
+                     solution: `${b} × ${q} = ${fmt(b * q)} → ${a} − ${fmt(b * q)} = ${rem} (나머지 ${rem} < ${b}, OK!)<br>그래서 몫은 <b>${q}</b>`,
                      hint: `${b} × ${q - 3} = ${b * (q - 3)}, ${b} × ${q + 2} = ${b * (q + 2)}... 이 사이에서 찾아보자!`,
                      principle: `몫은 <b>어림 → 곱해서 확인</b> 순서로 찾아! 그리고 <b>나머지는 나누는 수보다 작아야</b> 해. 나머지가 더 크면 "한 번 더 나눌 수 있다"는 뜻이니까 몫을 키워야 해.` };
         } else if (r < 0.8) {
@@ -898,6 +923,13 @@ function genQuestion(tier, roll) {
             const a = b * q + rem;
             return { type: 'input', cat: 'divAdv', text: `${a} ÷ ${b} = ${q} ··· ?  <b>나머지</b>는?`, answer: String(rem),
                      placeholder: '나머지를 쓰세요',
+                     steps: [
+                         { text:`①단계 — 먼저 <b>${b} × ${q}</b> 는?`, answer:String(b * q), placeholder:'곱을 쓰세요',
+                           hint:`${b} × ${q}를 차근차근 계산해 봐.` },
+                         { text:`②단계 — 나누고 남은 것! <b>${a} − ${fmt(b * q)}</b> 은?`, answer:String(rem), placeholder:'나머지',
+                           hint:`${a} − ${fmt(b * q)} = ?` }
+                     ],
+                     solution: `① ${b} × ${q} = ${fmt(b * q)}<br>② ${a} − ${fmt(b * q)} = <b>${rem}</b>`,
                      hint: `${b} × ${q} = ${b * q}. 그럼 ${a} - ${b * q} = ?`,
                      principle: `나머지 = 나눠지는 수 − (나누는 수 × 몫)! 나누고 <b>남은 것</b>이 나머지야. 나머지는 <b>항상 나누는 수보다 작아야</b> 한다는 것도 기억해!` };
         } else {
@@ -907,6 +939,13 @@ function genQuestion(tier, roll) {
             return { type: 'input', cat: 'inverse',
                      text: `어떤 수를 ${b}로 나누면 몫이 ${q}, 나머지가 ${rem}이에요. 어떤 수는?`,
                      answer: String(a), placeholder: '어떤 수를 쓰세요',
+                     steps: [
+                         { text:`①단계 — 검산 공식! 나누는 수 × 몫 = <b>${b} × ${q}</b> 는?`, answer:String(b * q), placeholder:'곱을 쓰세요',
+                           hint:`${b} × ${q}를 차근차근!` },
+                         { text:`②단계 — 나머지를 더하자! <b>${fmt(b * q)} + ${rem}</b> 은?`, answer:String(a), placeholder:'어떤 수',
+                           hint:`${fmt(b * q)} + ${rem} = ?` }
+                     ],
+                     solution: `① ${b} × ${q} = ${fmt(b * q)}<br>② ${fmt(b * q)} + ${rem} = <b>${fmt(a)}</b>`,
                      hint: `검산 공식! 나누는 수 × 몫 + 나머지 = ${b} × ${q} + ${rem}`,
                      principle: `검산 공식을 거꾸로 쓰면 원래 수를 찾을 수 있어! <b>어떤 수 = 나누는 수 × 몫 + 나머지</b>. 곱셈과 나눗셈은 서로 반대 관계라서 가능한 마법이야. 나머지 더하기를 잊지 마!` };
         }
@@ -919,6 +958,7 @@ function genQuestion(tier, roll) {
             return { type: 'input', cat: 'angle', svg: angleSVG(ang),
                      text: `각도기 위 <b style="color:#1565c0;">파란 변</b>이 가리키는 각도는 몇 도(°)일까?`,
                      answer: String(ang), placeholder: '각도(°)',
+                     solution: `밑금(0°)에서 출발해서 눈금을 따라가면 파란 변은 <b>${ang}°</b> 눈금에 닿아 있어!`,
                      hint: `파란 변이 닿은 눈금의 숫자를 읽으면 돼! 밑금(0°)에서 시작해 따라가 보자.`,
                      principle: `각도기 읽기 3단계: ① <b>중심을 꼭짓점에</b> ② <b>밑금을 한 변에</b> ③ <b>0°에서 시작한 쪽 눈금</b>을 따라 읽기! 안쪽/바깥쪽 눈금을 헷갈리지 않게 항상 0°부터 따라가자.` };
         } else if (r5 < 0.55) {
@@ -940,6 +980,7 @@ function genQuestion(tier, roll) {
             return { type: 'input', cat: 'angle',
                      text: isSum ? `${x}° + ${y}° = 몇 도일까?` : `${big}° - ${sm}° = 몇 도일까?`,
                      answer: String(ans), placeholder: '각도(°)',
+                     solution: isSum ? `${x} + ${y} = <b>${ans}</b> → ${ans}°` : `${big} − ${sm} = <b>${ans}</b> → ${ans}°`,
                      hint: `각도도 보통 수처럼 계산해! ${isSum ? `${x} + ${y}` : `${big} - ${sm}`} = ?`,
                      principle: `각도의 합과 차는 <b>자연수 계산과 똑같이</b> 하고 단위(°)만 붙이면 돼! 자나 각도기 없이도 계산으로 새 각도를 알 수 있어.` };
         } else {
@@ -949,6 +990,13 @@ function genQuestion(tier, roll) {
             return { type: 'input', cat: 'angle',
                      text: `삼각형의 두 각이 <b>${x}°</b>와 <b>${y}°</b>일 때, 나머지 한 각은 몇 도일까?`,
                      answer: String(ans), placeholder: '각도(°)',
+                     steps: [
+                         { text:`①단계 — 두 각의 합! <b>${x} + ${y}</b> 는?`, answer:String(x + y), placeholder:'합',
+                           hint:`${x} + ${y}를 계산해 봐.` },
+                         { text:`②단계 — 세 각의 합은 180°! <b>180 − ${x + y}</b> 는?`, answer:String(ans), placeholder:'각도(°)',
+                           hint:`180 − ${x + y} = ?` }
+                     ],
+                     solution: `① 두 각의 합: ${x} + ${y} = ${x + y}<br>② 180 − ${x + y} = <b>${ans}°</b>`,
                      hint: `삼각형 세 각의 합은 180°! 180 - (${x} + ${y}) = ?`,
                      principle: `<b>삼각형 세 각의 합은 언제나 180°</b>! 두 각을 더해 180°에서 빼면 돼. 크든 작든, 어떤 모양의 삼각형이든 똑같아!` };
         }
@@ -964,6 +1012,15 @@ function genQuestion(tier, roll) {
         return { type: 'input', cat: 'word',
                  text: `${item[0]} ${fmt(total)}${item[2].includes('명') ? '명' : '개'}을(를) 한 ${item[1]} ${per}${item[2]} 최소 몇 개(대) 필요할까?`,
                  answer: String(q + 1), placeholder: '수를 쓰세요',
+                 steps: [
+                     { text:`①단계 — 먼저 나누자! <b>${fmt(total)} ÷ ${per}의 몫</b>은?`, answer:String(q), placeholder:'몫',
+                       hint:`${per} × ${q} = ${fmt(per * q)}이야.` },
+                     { text:`②단계 — <b>나머지</b>는? (몇이 남지?)`, answer:String(rem), placeholder:'나머지',
+                       hint:`${fmt(total)} − ${fmt(per * q)} = ?` },
+                     { text:`③단계 — 남은 ${rem}도 자리가 필요해! <b>${q} + 1</b> 은?`, answer:String(q + 1), placeholder:'수를 쓰세요',
+                       hint:`몫에 1을 더하면 돼.` }
+                 ],
+                 solution: `① ${fmt(total)} ÷ ${per} = ${q} ··· ${rem}<br>② 남은 ${rem}도 자리가 필요하니까 ${q} + 1 = <b>${q + 1}</b>`,
                  hint: `${total} ÷ ${per} = ${q} ··· ${rem}. 남은 ${rem}도 자리가 필요해! 올림!`,
                  principle: `나머지가 있을 때는 상황을 봐야 해! "남는 것도 담아야 한다"면 <b>몫 + 1 (올림)</b>이 답이야. 나머지를 버리면 남은 친구들이 못 타잖아!`,
                  traps: { [String(q)]: `<b>나머지를 잊었어!</b> ${total} ÷ ${per} = ${q} ··· ${rem}이라서 몫은 ${q}이 맞아. 그런데 남은 ${rem}도 담아야 하니까 자리가 <b>하나 더</b> 필요해 → ${q + 1}` } };
@@ -976,6 +1033,13 @@ function genQuestion(tier, roll) {
         return { type: 'input', cat: 'word',
                  text: `용돈 ${fmt(money)}원으로 ${fmt(note)}원짜리 공책 1권을 사고, 남은 돈으로 ${pencil}원짜리 연필을 최대 몇 자루 살 수 있을까?`,
                  answer: String(cnt), placeholder: '자루 수를 쓰세요',
+                 steps: [
+                     { text:`①단계 — 공책을 사고 남은 돈! <b>${fmt(money)} − ${fmt(note)}</b> 은?`, answer:String(money - note), placeholder:'남은 돈',
+                       hint:`${fmt(money)} − ${fmt(note)}를 차근차근!` },
+                     { text:`②단계 — 남은 돈으로 연필을! <b>${fmt(money - note)} ÷ ${pencil}의 몫</b>은?`, answer:String(cnt), placeholder:'자루 수',
+                       hint:`${pencil} × ${cnt} = ${fmt(pencil * cnt)}이야.` }
+                 ],
+                 solution: `① 공책을 사고 남은 돈: ${fmt(money)} − ${fmt(note)} = ${fmt(money - note)}원<br>② ${fmt(money - note)} ÷ ${pencil} = ${cnt} ··· ${rem} → <b>${cnt}자루</b>`,
                  hint: `먼저 ${fmt(money)} - ${fmt(note)} = ${fmt(money - note)}원. 그다음 ÷ ${pencil}의 몫!`,
                  principle: `다단계 문장제는 <b>한 번에 한 단계씩</b>! ① 먼저 쓴 돈을 빼고 ② 남은 돈을 나눠. "최대 몇 개"는 <b>몫</b>이 답이야 — 나머지 돈으로는 하나를 더 살 수 없으니까.` };
     } else {
@@ -987,6 +1051,13 @@ function genQuestion(tier, roll) {
         return { type: 'input', cat: 'word',
                  text: `학생 ${students}명이 ${seat}인승 버스를 타요. 버스 ${buses}대를 빌렸다면 <b>빈 좌석</b>은 몇 개일까?`,
                  answer: String(empty), placeholder: '빈 좌석 수',
+                 steps: [
+                     { text:`①단계 — 전체 좌석부터! <b>${seat} × ${buses}</b> 는?`, answer:String(seat * buses), placeholder:'전체 좌석',
+                       hint:`${seat} × ${buses}를 계산해 봐.` },
+                     { text:`②단계 — 빈 좌석은 전체에서 학생을 뺀 것! <b>${fmt(seat * buses)} − ${students}</b> 는?`, answer:String(empty), placeholder:'빈 좌석',
+                       hint:`${fmt(seat * buses)} − ${students} = ?` }
+                 ],
+                 solution: `① 전체 좌석: ${seat} × ${buses} = ${fmt(seat * buses)}석<br>② ${fmt(seat * buses)} − ${students} = <b>${empty}석</b>`,
                  hint: `전체 좌석 = ${seat} × ${buses} = ${seat * buses}. 여기서 학생 수를 빼자!`,
                  principle: `<b>전체 − 사용한 것 = 남은 것</b>! 곱셈으로 전체(좌석 수 × 대수)를 먼저 구하고, 거기서 학생 수를 빼면 빈 좌석이야. 곱셈과 뺄셈을 이어 쓰는 문제!` };
     }
@@ -1003,6 +1074,7 @@ const game = {
     area: null,
     enemy: null,   // { id, name, lv, maxHp, hp, tera?, raid? }
     hearts: 3,
+    missStreak: 0, // 연속 오답 수 (2회부터 자동 힌트)
     currentQ: null,
     phase: 'idle', // question | catchReady | throwing | done
     combo: 0,      // 연속 정답 (세션 동안 유지)
@@ -1087,7 +1159,10 @@ function confirmBriefing() {
 }
 
 function openSchool() {
-    window.open('math-4-1-unit3-mult-div.html', '_blank');
+    // 방금 틀린 문제 유형에 맞는 워크시트로 (각도면 2단원, 그 외는 3단원)
+    const cat = game.currentQ && game.currentQ.cat;
+    const file = cat === 'angle' ? 'math-4-1-unit2-angle.html' : 'math-4-1-unit3-mult-div.html';
+    window.open(file, '_blank');
 }
 
 // ════ 화면 전환 ════
@@ -1166,6 +1241,7 @@ function startEncounter(key) {
         tera: isTera, teraTier
     };
     game.hearts = 3;
+    game.missStreak = 0;
     game.phase = 'question';
 
     const stage = $('battleStage');
@@ -1207,6 +1283,7 @@ function startRaid(key) {
         raid: true
     };
     game.hearts = 3;
+    game.missStreak = 0;
     game.phase = 'question';
 
     const stage = $('battleStage');
@@ -1235,10 +1312,13 @@ function genAngleRaid() {
     const cls = ang < 90 ? '예각' : ang === 90 ? '직각' : '둔각';
     return [
         { type:'input', cat:'angle', text:`시계가 <b>${hour}시 정각</b>이야. 시계 한 바퀴는 360°, 큰 눈금은 12칸! 큰 눈금 <b>한 칸</b>은 몇 도일까?`, answer:'30', placeholder:'각도(°)',
+          solution:`360 ÷ 12 = <b>30°</b>`,
           hint:`360 ÷ 12 = ?`, principle:`한 바퀴 360°를 12칸으로 똑같이 나누면 <b>360 ÷ 12 = 30°</b>! 나눗셈이 각도에서도 활약해.` },
         { type:'input', cat:'angle', text:`${hour}시 정각, 시침과 분침 사이는 큰 눈금 <b>몇 칸</b>일까?`, answer:String(hour), placeholder:'칸',
+          solution:`정각엔 분침이 12, 시침이 ${hour}를 가리켜 → 사이는 <b>${hour}칸</b>`,
           hint:`정각이면 분침은 12를, 시침은 ${hour}를 가리켜!`, principle:`정각에는 분침이 항상 12! 시침이 가리키는 숫자만큼 칸이 벌어져 있어.` },
         { type:'input', cat:'angle', text:`그럼 ${hour}시 정각에 시침과 분침이 이루는 <b>각도</b>는 몇 도?`, answer:String(ang), placeholder:'각도(°)',
+          solution:`30° × ${hour}칸 = <b>${ang}°</b>`,
           hint:`한 칸 30° × ${hour}칸 = ?`, principle:`<b>한 칸의 각도 × 칸 수 = 전체 각도</b>! 30° × ${hour} = ${ang}°. 곱셈과 각도의 만남이야.` },
         { type:'mc', cat:'angle', text:`마지막! ${ang}°는 어떤 각일까?`, answer:cls, choices:shuffle(['예각','직각','둔각']),
           hint:`90°와 비교해 보자!`, principle:`90°보다 작으면 <b>예각</b>, 딱 90°면 <b>직각</b>, 90°보다 크면 <b>둔각</b>!` }
@@ -1254,12 +1334,16 @@ function genRaidScenario() {
         const students = seat * q + rem, buses = q + 1;
         return [
             { type:'input', text:`학생 ${students}명이 ${seat}인승 버스를 타고 가요. ${students} ÷ ${seat}의 <b>몫</b>은?`, answer:String(q), placeholder:'몫',
+              solution:`${seat} × ${q} = ${seat * q} → ${students} ÷ ${seat}의 몫은 <b>${q}</b>`,
               hint:`${seat} × ${q} = ${seat * q}이에요.`, principle:`두 자리 수로 나눌 땐 <b>몇십으로 어림</b>부터! 나누는 수 × 10, × 5...를 계산해 범위를 좁히자.` },
             { type:'input', text:`그럼 <b>나머지</b>는? (몇 명이 남지?)`, answer:String(rem), placeholder:'나머지',
+              solution:`${students} − ${seat * q} = <b>${rem}</b>`,
               hint:`${students} - ${seat * q} = ?`, principle:`나머지 = 나눠지는 수 − (나누는 수 × 몫)! <b>나누는 수보다 작아야</b> 해.` },
             { type:'input', text:`남은 ${rem}명도 타야 해요. 버스는 <b>최소 몇 대</b> 필요할까?`, answer:String(buses), placeholder:'대',
+              solution:`몫 ${q}대 + 남은 ${rem}명이 탈 1대 = <b>${buses}대</b>`,
               hint:`몫 ${q}대에 1대를 더해야 해요.`, principle:`남는 것이 있으면 <b>올림</b>! 나머지를 담을 자리가 하나 더 필요하니까 몫 + 1.` },
             { type:'input', text:`마지막! 버스 ${buses}대의 전체 좌석(${seat} × ${buses}) 중 <b>빈 좌석</b>은 몇 개?`, answer:String(seat * buses - students), placeholder:'빈 좌석',
+              solution:`① ${seat} × ${buses} = ${seat * buses}석<br>② ${seat * buses} − ${students} = <b>${seat * buses - students}석</b>`,
               hint:`전체 좌석 ${seat * buses}석에서 학생 수를 빼요.`, principle:`<b>전체 − 사용한 것 = 남은 것</b>! 곱셈으로 전체를 구하고 뺄셈으로 마무리.` }
         ];
     }
@@ -1270,12 +1354,16 @@ function genRaidScenario() {
         const money = note + pencil * cnt + rem;
         return [
             { type:'input', text:`용돈 ${fmt(money)}원으로 ${fmt(note)}원짜리 공책을 1권 사요. <b>남은 돈</b>은?`, answer:String(money - note), placeholder:'남은 돈',
+              solution:`${fmt(money)} − ${fmt(note)} = <b>${fmt(money - note)}원</b>`,
               hint:`${fmt(money)} - ${fmt(note)} = ?`, principle:`다단계 문장제는 <b>한 번에 한 단계씩</b>! 먼저 쓴 돈부터 빼자.` },
             { type:'input', text:`남은 ${fmt(money - note)}원으로 ${pencil}원짜리 연필을 사요. ${fmt(money - note)} ÷ ${pencil}의 <b>몫</b>은?`, answer:String(cnt), placeholder:'몫',
+              solution:`${pencil} × ${cnt} = ${fmt(pencil * cnt)} → ${fmt(money - note)} ÷ ${pencil}의 몫은 <b>${cnt}</b>`,
               hint:`${pencil} × 10 = ${fmt(pencil * 10)}부터 어림해 보세요.`, principle:`"최대 몇 개"는 나눗셈의 <b>몫</b>이 답! 나머지 돈으로는 하나를 더 살 수 없어.` },
             { type:'input', text:`연필을 ${cnt}자루 사면 <b>남는 돈(나머지)</b>은?`, answer:String(rem), placeholder:'나머지',
+              solution:`${fmt(money - note)} − ${fmt(pencil * cnt)} = <b>${rem}원</b>`,
               hint:`${fmt(money - note)} - ${pencil} × ${cnt} = ?`, principle:`나머지 = 나눠지는 수 − (나누는 수 × 몫)!` },
             { type:'input', text:`마지막! 연필을 <b>한 자루 더</b> 사려면 얼마가 더 필요할까?`, answer:String(pencil - rem), placeholder:'원',
+              solution:`${pencil} − ${rem} = <b>${pencil - rem}원</b>`,
               hint:`연필값 ${pencil}원에서 남은 돈을 빼면?`, principle:`부족한 양 = 필요한 것 − 가진 것! 나머지를 활용하는 거꾸로 생각이야.` }
         ];
     }
@@ -1284,12 +1372,16 @@ function genRaidScenario() {
     const total = per * q + rem;
     return [
         { type:'input', text:`사과 ${total}개를 한 봉지에 ${per}개씩 담아요. ${total} ÷ ${per}의 <b>몫</b>은?`, answer:String(q), placeholder:'몫',
+          solution:`${per} × ${q} = ${per * q} → ${total} ÷ ${per}의 몫은 <b>${q}</b>`,
           hint:`${per} × ${q} = ${per * q}이에요.`, principle:`두 자리 수로 나눌 땐 <b>몇십으로 어림</b>부터!` },
         { type:'input', text:`그럼 <b>나머지</b>는? (몇 개가 남지?)`, answer:String(rem), placeholder:'나머지',
+          solution:`${total} − ${per * q} = <b>${rem}</b>`,
           hint:`${total} - ${per * q} = ?`, principle:`나머지 = 나눠지는 수 − (나누는 수 × 몫)! <b>나누는 수보다 작아야</b> 해.` },
         { type:'input', text:`남은 사과 ${rem}개도 담아야 해요. 봉지는 <b>최소 몇 개</b> 필요할까?`, answer:String(q + 1), placeholder:'봉지',
+          solution:`몫 ${q}개 + 남은 ${rem}개를 담을 1개 = <b>${q + 1}개</b>`,
           hint:`몫 ${q}개에 1개를 더!`, principle:`남는 것이 있으면 <b>올림</b>! 몫 + 1.` },
         { type:'input', text:`마지막! 마지막 봉지에 사과를 <b>몇 개 더</b> 담을 수 있을까?`, answer:String(per - rem), placeholder:'개',
+          solution:`${per} − ${rem} = <b>${per - rem}개</b>`,
           hint:`봉지 하나에 ${per}개까지 들어가는데 지금 ${rem}개 있어요.`, principle:`남은 공간 = 전체 칸 − 채운 것! 나머지를 거꾸로 생각해 보는 문제야.` }
     ];
 }
@@ -1309,19 +1401,32 @@ function setDialog(html) { $('battleDialog').innerHTML = html; }
 // ════ 문제 출제 ════
 // 테라스탈: 테라스탈한 야생 개체는 결정화된 채 등장하며, 테라 타입 '하나'로 배틀 내내 고정 출제 (원작 고증)
 const TERA_TYPES = { 1: '기초 연산', 2: '곱셈·나눗셈', 3: '몫과 나머지', 4: '문장제', 5: '각도' };
-const TERA_CANDIDATES = { grass: [2, 5], cave: [1, 3, 5], dragon: [2, 4, 5], angle: [1, 2, 3], legend: [3, 5] };
+// 테라 타입은 지역 난이도를 넘지 않게 (초보 지역에 각도·심화가 튀어나오지 않도록)
+const TERA_CANDIDATES = { grass: [1, 2], cave: [1, 3], dragon: [2, 4, 5], angle: [1, 2, 3], legend: [3, 5] };
+
+// 약한 유형 가중 출제: 두 번 뽑아 정답률 낮은 유형을 우선 (60% 확률로 적용)
+function weightedQuestion(tier) {
+    const q1 = genQuestion(tier);
+    if (Math.random() < 0.6) {
+        const q2 = genQuestion(tier);
+        const acc = c => { const s = game.stats[c]; return (s && s.t >= 3) ? s.c / s.t : 1; };
+        if (acc(q2.cat) < acc(q1.cat)) return q2;
+    }
+    return q1;
+}
 
 function nextQuestion() {
     if (game.phase === 'done') return;
     game.phase = 'question';
+    game.retryUsed = false; // 문제마다 같은 문제 재시도 1회
     const tier = AREAS[game.area].tier;
     let q;
     if (game.enemy.raid) {
         q = game.raidSteps[game.enemy.maxHp - game.enemy.hp];
     } else if (game.enemy.tera) {
-        q = genQuestion(game.enemy.teraTier); // 테라 타입 유형으로 고정 출제
+        q = weightedQuestion(game.enemy.teraTier); // 테라 타입 유형으로 고정 출제
     } else {
-        q = genQuestion(tier);
+        q = weightedQuestion(tier);
     }
     game.currentQ = q;
     $('hintLine').className = 'hint-line';
@@ -1354,6 +1459,13 @@ function nextQuestion() {
     $('battleActions').innerHTML = `
         <button class="pixel-btn gold" onclick="showHintLine()">힌트</button>
         <button class="pixel-btn" onclick="flee()">도망가기</button>`;
+
+    // 연속 2회 오답 → 피카츄가 먼저 힌트를 들고 온다 (좌절 방지)
+    if (game.missStreak >= 2 && q.hint) {
+        const h = $('hintLine');
+        h.innerHTML = '⚡ <b>피카츄의 응원 힌트:</b> ' + q.hint;
+        h.classList.add('show');
+    }
 }
 
 function showHintLine() {
@@ -1366,9 +1478,12 @@ function answerMC(el, val) {
     if (game.phase !== 'question') return;
     game.lastAnswer = val;
     const correct = val === game.currentQ.answer;
-    document.querySelectorAll('.q-option').forEach(o => {
-        if (o.dataset.val === game.currentQ.answer) o.classList.add('correct');
-    });
+    // 정답 보기 공개는 맞혔거나 재시도까지 쓴 뒤에만 (첫 오답엔 스스로 고칠 기회)
+    if (correct || game.retryUsed) {
+        document.querySelectorAll('.q-option').forEach(o => {
+            if (o.dataset.val === game.currentQ.answer) o.classList.add('correct');
+        });
+    }
     if (!correct) el.classList.add('wrong');
     resolveAnswer(correct);
 }
@@ -1397,6 +1512,7 @@ function resolveAnswer(correct) {
         setTimeout(() => { sprite.classList.remove('hit'); sprite.classList.add('idle'); }, 550);
 
         game.combo++;
+        game.missStreak = 0;
 
         // 데미지: 메가 진화 중엔 2 (레이드는 단계 학습이라 항상 1)
         const wasMega = game.mega;
@@ -1425,37 +1541,59 @@ function resolveAnswer(correct) {
         }
     } else {
         playSound('wrong');
-        const enemy = $('enemySprite');
-        enemy.classList.remove('idle');
-        enemy.classList.add('attacking');
-        const player = $('playerSprite');
-        setTimeout(() => { player.classList.add('hit'); playSound('hit'); }, 280);
-        setTimeout(() => {
-            enemy.classList.remove('attacking'); enemy.classList.add('idle');
-            player.classList.remove('hit');
-        }, 700);
+        const firstMiss = !game.retryUsed;
+        let megaNote = '';
 
-        game.hearts--;
-        game.combo = 0;
-        const megaBroke = game.mega;
-        if (game.mega) endMega();
-        updateBattleUI();
-        const megaNote = megaBroke ? ' <b>메가 진화가 풀렸다...</b>' : '';
+        if (firstMiss) {
+            // 첫 오답에만 반격 연출 + 하트 차감 (재시도 후 또 틀려도 추가 차감 없음)
+            const enemy = $('enemySprite');
+            enemy.classList.remove('idle');
+            enemy.classList.add('attacking');
+            const player = $('playerSprite');
+            setTimeout(() => { player.classList.add('hit'); playSound('hit'); }, 280);
+            setTimeout(() => {
+                enemy.classList.remove('attacking'); enemy.classList.add('idle');
+                player.classList.remove('hit');
+            }, 700);
+
+            game.hearts--;
+            game.combo = 0;
+            game.missStreak = (game.missStreak || 0) + 1;
+            const megaBroke = game.mega;
+            if (game.mega) endMega();
+            updateBattleUI();
+            megaNote = megaBroke ? ' <b>메가 진화가 풀렸다...</b>' : '';
+        }
 
         if (game.hearts <= 0) {
-            game.phase = 'done';
-            setDialog(`정답은 <b>${fmtAns(game.currentQ.answer)}</b>! 야생 ${game.enemy.name}${ga(game.enemy.name)} 도망쳤다... <b>포켓몬 스쿨</b>에서 수련하고 다시 올까?`);
+            game.phase = 'rest';
+            setDialog(`정답은 <b>${fmtAns(game.currentQ.answer)}</b>. 후유, 좀 힘들었지? 그런데 ${game.enemy.name}${ga(game.enemy.name)} <b>도망가지 않고 너를 기다리고 있어</b>!`);
             setTimeout(() => {
                 showPrincipleCard(`
+                    <button class="pixel-btn red" onclick="retryBattle()">&#x1F4AA; 기운 차리고 다시 도전!</button>
                     <button class="pixel-btn blue" onclick="openSchool()">&#x1F3EB; 스쿨에서 복습하기</button>
-                    <button class="pixel-btn" onclick="goMap()">맵으로 돌아가기</button>`);
+                    <button class="pixel-btn" onclick="goMap()">맵으로 돌아가기</button>`,
+                    null,
+                    '괜찮아! 틀린 만큼 강해지는 거야');
+            }, 1300);
+        } else if (firstMiss) {
+            // A'. 같은 문제 1회 재시도: 정답은 아직 비밀! 힌트와 함께 스스로 고칠 기회
+            game.retryUsed = true;
+            const cheer = pick(['괜찮아, 한 번 더 생각해 보자!', '아깝다! 다시 도전!', '거의 다 왔어, 한 번만 더!']);
+            setDialog(`${cheer} 같은 문제 <b>재도전</b>!${megaNote} (하트 ${game.hearts}개 남음)`);
+            setTimeout(() => {
+                game.phase = 'question';
+                showHintLine();
+                const input = $('qInput');
+                if (input) { input.value = ''; input.focus(); }
             }, 1300);
         } else {
-            // C. 함정 오답 교정: 사용자가 고른 답이 알려진 실수 패턴이면 콕 집어 설명
+            // C. 두 번째 오답: 정답 공개 + 원리/풀이 카드 (함정 오답이면 콕 집어 설명)
             const trap = game.currentQ.traps && game.currentQ.traps[String(game.lastAnswer)];
+            const cheer = pick(['괜찮아, 틀리면서 배우는 거야!', '실수는 두뇌가 자라는 소리래!', '좋은 도전이었어!']);
             const dlg = trap
-                ? `${game.enemy.name}의 반격!${megaNote} (하트 ${game.hearts}개 남음)`
-                : `아쉽다! 정답은 <b>${fmtAns(game.currentQ.answer)}</b>. ${game.enemy.name}의 반격!${megaNote} (하트 ${game.hearts}개 남음)`;
+                ? `${cheer} (하트 ${game.hearts}개 남음)`
+                : `${cheer} 정답은 <b>${fmtAns(game.currentQ.answer)}</b>. (하트 ${game.hearts}개 남음)`;
             setDialog(dlg);
             // B. 분할 공격: 쪼갤 수 있는 문제면 차근차근 모드 제공
             const splitBtn = (game.currentQ.steps && !game.enemy.raid)
@@ -1476,15 +1614,33 @@ function showPrincipleCard(actionsHtml, bodyHtml, titleOverride) {
     $('hintLine').className = 'hint-line';
     const body = bodyHtml || (game.currentQ && game.currentQ.principle) || '';
     const title = titleOverride || '피카츄의 원리 노트';
+    const sol = (game.currentQ && game.currentQ.solution)
+        ? `<div class="p-solution">&#x1F4DD; <b>풀이</b><br>${game.currentQ.solution}</div>` : '';
     $('questionArea').innerHTML = `
         <div class="principle-card">
             <img src="${SPRITE}25.png" alt="피카츄">
             <div>
                 <div class="p-title">&#x1F4A1; ${title}</div>
                 <div class="p-body">${body}</div>
+                ${sol}
             </div>
         </div>`;
     $('battleActions').innerHTML = actionsHtml;
+}
+
+// ════ 재도전: 하트가 다 닳아도 포켓몬은 기다려 준다 (좌절 방지) ════
+function retryBattle() {
+    if (game.phase !== 'rest') return;
+    game.hearts = 3;
+    game.missStreak = 0;
+    game.phase = 'resolving';
+    updateBattleUI();
+    playSound('encounter');
+    const dmg = game.enemy.maxHp - game.enemy.hp;
+    setDialog(dmg > 0
+        ? `좋아, 다시 가보자! 지금까지 깎은 HP ${dmg}은 <b>그대로</b>야. 조금만 더!`
+        : `좋아, 하트가 가득 찼다! 다시 가보자!`);
+    setTimeout(nextQuestion, 1100);
 }
 
 // ════ B. 분할 공격: 한 문제를 단계별로 차근차근 (스캐폴딩) ════
@@ -1524,8 +1680,10 @@ function answerSplit() {
             setTimeout(() => { sprite.classList.remove('hit'); sprite.classList.add('idle'); }, 550);
             game.enemy.hp = Math.max(0, game.enemy.hp - 1);
             game.phase = 'resolving';
+            let healMsg = '';
+            if (game.hearts < 3) { game.hearts++; healMsg = ' 끝까지 푼 보상으로 <b>하트 1개 회복</b>! ❤️'; }
             updateBattleUI();
-            setDialog('&#x2728; 차근차근 풀어서 명중! 단계로 나누니 쉽지?');
+            setDialog('&#x2728; 차근차근 풀어서 명중! 단계로 나누니 쉽지?' + healMsg);
             setTimeout(() => {
                 if (game.enemy.hp <= 0) { setDialog(`${game.enemy.name}${ga(game.enemy.name)} 비틀거린다... 지금이 기회야!`); readyCatch(); }
                 else nextQuestion();
