@@ -455,8 +455,9 @@ body {
     background: #f4f7fb;
     border: 2.5px solid var(--frame);
     border-radius: 10px;
-    padding: 10px 14px;
-    font-weight: 700; font-size: 1.05rem; line-height: 1.65;
+    padding: 11px 14px;
+    margin-bottom: 13px; /* 문제↔보기 간격 (붙어 보이던 것 분리) */
+    font-weight: 700; font-size: 1.06rem; line-height: 1.65;
 }
 .q-card.expr {
     font-size: 1.55rem; font-weight: 900;
