@@ -445,7 +445,7 @@ const game={
     dust:parseInt(localStorage.getItem('social41-dust')||'0',10),
     daily:JSON.parse(localStorage.getItem('social41-daily')||'null'),
     area:null,enemy:null,hearts:3,phase:'idle',currentQ:null,pendingArea:null,soundOn:true,
-    combo:0,mega:false,teraArea:null,raidSteps:null
+    combo:0,mega:false,teraArea:null,raidSteps:null,retryUsed:false,splitOpts:null
 };
 let audioCtx=null;
 
@@ -571,7 +571,7 @@ function updateBattleUI(){
 function setDialog(h){$('battleDialog').innerHTML=h;}
 
 function nextQuestion(){
-    if(game.phase==='done')return; game.phase='question';
+    if(game.phase==='done')return; game.phase='question'; game.retryUsed=false;
     let item;
     if(game.enemy.raid){ item=game.raidSteps[game.enemy.maxHp-game.enemy.hp]; }
     else if(game.enemy.tera){ item=drawQuestion(game.teraArea); }
@@ -602,40 +602,98 @@ function answer(el,i){
     resolve(correct);
 }
 
-function resolve(correct){
-    game.phase='resolving';
-    if(correct){
-        playSound('correct');
-        const sp=$('enemySprite'); sp.classList.remove('idle'); sp.classList.add('hit');
-        setTimeout(()=>{sp.className='enemy-sprite idle'+(game.enemy.tera?' tera':'')+(game.enemy.raid?' vmax':'');},550);
-        game.combo++;
-        gainProgress();
-        const wasMega=game.mega;
-        const dmg=(game.mega&&!game.enemy.raid)?2:1;
-        game.enemy.hp=Math.max(0,game.enemy.hp-dmg);
-        let megaMsg='';
+// 정답 적중 처리 (일반 정답 / 차근차근 보조 정답 공용)
+function landHit(assisted){
+    playSound('correct');
+    const sp=$('enemySprite'); sp.classList.remove('idle'); sp.classList.add('hit');
+    setTimeout(()=>{sp.className='enemy-sprite idle'+(game.enemy.tera?' tera':'')+(game.enemy.raid?' vmax':'');},550);
+    if(assisted){ game.combo=0; } else { game.combo++; }
+    gainProgress();
+    const wasMega=game.mega;
+    const dmg=(!assisted&&game.mega&&!game.enemy.raid)?2:1;
+    game.enemy.hp=Math.max(0,game.enemy.hp-dmg);
+    let megaMsg='';
+    if(!assisted){
         if(!game.mega&&game.combo>=3&&hasMegaStone()&&game.enemy.hp>0){ activateMega(); }
         else if(game.combo===3&&!hasMegaStone()){ megaMsg=' <span style="font-size:.82rem;color:#888;">(메가스톤이 있다면 메가 진화했을 텐데! VMAX 레이드를 깨 보자)</span>'; }
-        updateBattleUI();
-        if(game.enemy.hp<=0){ setDialog(`잘했어! <span class="em">${game.enemy.name}</span>${ga(game.enemy.name)} 지쳤다... 지금이 기회야!`); readyCatch(); }
-        else { setDialog((wasMega&&dmg===2?`<b>메가 적중!</b> 데미지 2! `:`정답! `)+`(남은 HP ${game.enemy.hp})`+megaMsg); setTimeout(nextQuestion,1200); }
+    }
+    updateBattleUI();
+    if(game.enemy.hp<=0){ setDialog(`잘했어! <span class="em">${game.enemy.name}</span>${ga(game.enemy.name)} 지쳤다... 지금이 기회야!`); readyCatch(); }
+    else {
+        const msg=assisted
+            ? `&#x1F50D; 차근차근 잘 풀었어! ${game.enemy.name}의 HP가 줄었다! (남은 HP ${game.enemy.hp})`
+            : (wasMega&&dmg===2?`<b>메가 적중!</b> 데미지 2! `:`정답! `)+`(남은 HP ${game.enemy.hp})`+megaMsg;
+        setDialog(msg); setTimeout(nextQuestion,1200);
+    }
+}
+
+function resolve(correct){
+    game.phase='resolving';
+    if(correct){ landHit(false); return; }
+    playSound('wrong');
+    const e=$('enemySprite'); e.classList.remove('idle'); e.classList.add('attacking');
+    const pl=$('playerSprite'); setTimeout(()=>{pl.classList.add('hit');playSound('hit');},280);
+    setTimeout(()=>{e.className='enemy-sprite idle'+(game.enemy.tera?' tera':'')+(game.enemy.raid?' vmax':'');pl.classList.remove('hit');},700);
+    game.hearts--; game.combo=0;
+    const megaBroke=game.mega; if(game.mega)endMega();
+    updateBattleUI();
+    const note=megaBroke?' <b>메가 진화가 풀렸다...</b>':'';
+    if(game.hearts<=0){
+        // 하트 소진 → 도망가지 않고 재도전 기회 (좌절 방지)
+        game.phase='rest';
+        setDialog(`정답은 <b>${game.currentQ.answer}</b>. 그래도 ${game.enemy.name}${ga(game.enemy.name)} <b>도망가지 않고 기다려</b> 줘!`);
+        setTimeout(()=>showExpl(`<button class="pixel-btn green" onclick="retryBattle()">&#x1F4AA; 기운 차리고 다시 도전!</button><button class="pixel-btn brown" onclick="goMap()">맵으로 돌아가기</button>`),1300);
+    } else if(!game.retryUsed&&!game.enemy.raid&&game.currentQ.opts.length>3){
+        // 분할 공격(차근차근): 보기를 3개로 좁혀 같은 문제 재도전 — 정답은 아직 비밀
+        game.retryUsed=true;
+        setDialog(`아쉽다!${note} 보기를 좁혀서 <b>차근차근</b> 다시 풀어 보자! (하트 ${game.hearts}개 남음)`);
+        setTimeout(startSplit,1300);
     } else {
-        playSound('wrong');
-        const e=$('enemySprite'); e.classList.remove('idle'); e.classList.add('attacking');
-        const pl=$('playerSprite'); setTimeout(()=>{pl.classList.add('hit');playSound('hit');},280);
-        setTimeout(()=>{e.className='enemy-sprite idle'+(game.enemy.tera?' tera':'')+(game.enemy.raid?' vmax':'');pl.classList.remove('hit');},700);
-        game.hearts--; game.combo=0;
-        const megaBroke=game.mega; if(game.mega)endMega();
-        updateBattleUI();
-        const note=megaBroke?' <b>메가 진화가 풀렸다...</b>':'';
-        if(game.hearts<=0){
-            game.phase='done';
-            setDialog(`정답은 <b>${game.currentQ.answer}</b>! 야생 ${game.enemy.name}${ga(game.enemy.name)} 도망쳤다...`);
-            setTimeout(()=>showExpl(`<button class="pixel-btn brown" onclick="goMap()">맵으로 돌아가기</button>`),1300);
-        } else {
-            setDialog(`아쉽다! ${game.enemy.name}의 반격!${note} (하트 ${game.hearts}개 남음)`);
-            setTimeout(()=>showExpl(`<button class="pixel-btn green" onclick="nextQuestion()">알겠어, 다시!</button>`),1300);
-        }
+        // 정답 공개 + 풀이
+        setDialog(`아쉽다! ${game.enemy.name}의 반격!${note} (하트 ${game.hearts}개 남음)`);
+        setTimeout(()=>showExpl(`<button class="pixel-btn green" onclick="nextQuestion()">알겠어, 다시!</button>`),1300);
+    }
+}
+
+// ════ 재도전: 하트가 다 닳아도 포켓몬은 기다려 준다 (깎은 HP 유지) ════
+function retryBattle(){
+    if(game.phase!=='rest')return;
+    game.hearts=3; game.retryUsed=false; game.phase='resolving';
+    updateBattleUI(); playSound('enc');
+    const dmg=game.enemy.maxHp-game.enemy.hp;
+    setDialog(dmg>0?`좋아, 다시 가보자! 지금까지 깎은 HP ${dmg}은 <b>그대로</b>야. 조금만 더!`:`좋아, 하트가 가득 찼다! 다시 가보자!`);
+    setTimeout(nextQuestion,1100);
+}
+
+// ════ 분할 공격(차근차근): 5지선다를 정답+오답 2개의 3지선다로 좁혀 스캐폴딩 ════
+function startSplit(){
+    const q=game.currentQ;
+    const wrongs=shuffle(q.opts.filter(o=>o!==q.answer)).slice(0,2);
+    game.splitOpts=shuffle([q.answer,...wrongs]);
+    game.phase='split';
+    setDialog('&#x1F50D; <b>차근차근 (분할 공격)</b> — 보기를 3개로 줄였어! 천천히 골라 봐.');
+    $('hintLine').className='hint-line'; $('hintLine').textContent='';
+    $('questionArea').innerHTML=`<div class="q-card">${q.q}</div><div class="q-choices">`+
+        game.splitOpts.map((c,i)=>`<div class="q-choice" onclick="answerSplit(this,${i})"><span class="num">${i+1}.</span><span>${c}</span></div>`).join('')+`</div>`;
+    $('battleActions').innerHTML=`<button class="pixel-btn gold" onclick="showHintLine()">힌트</button>`;
+}
+function answerSplit(el,i){
+    if(game.phase!=='split')return;
+    const correct=game.splitOpts[i]===game.currentQ.answer;
+    document.querySelectorAll('.q-choice').forEach((o,idx)=>{ if(game.splitOpts[idx]===game.currentQ.answer)o.classList.add('correct'); });
+    if(!correct)el.classList.add('wrong');
+    const statKey=game.enemy.tera?game.teraArea:game.area;
+    const st=game.stats[statKey]||(game.stats[statKey]={c:0,t:0}); st.t++; if(correct)st.c++;
+    game.phase='resolving';
+    if(correct){ setTimeout(()=>landHit(true),250); return; }
+    playSound('wrong'); game.hearts--; game.combo=0; updateBattleUI();
+    if(game.hearts<=0){
+        game.phase='rest';
+        setDialog(`정답은 <b>${game.currentQ.answer}</b>. 그래도 ${game.enemy.name}${ga(game.enemy.name)} 기다려 줄게!`);
+        setTimeout(()=>showExpl(`<button class="pixel-btn green" onclick="retryBattle()">&#x1F4AA; 기운 차리고 다시 도전!</button><button class="pixel-btn brown" onclick="goMap()">맵으로 돌아가기</button>`),1200);
+    } else {
+        setDialog(`아쉽다! 정답을 확인해 보자. (하트 ${game.hearts}개 남음)`);
+        setTimeout(()=>showExpl(`<button class="pixel-btn green" onclick="nextQuestion()">알겠어, 다시!</button>`),1200);
     }
 }
 function showExpl(actions){
