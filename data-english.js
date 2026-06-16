@@ -733,7 +733,8 @@ function nextQuestion() {
     const ttsPart = q.tts ? `<div style="text-align:center; margin:2px 0 6px;"><button class="pixel-btn blue" onclick="speakCurrent()">&#x1F50A; 다시 듣기</button></div>` : '';
     const svgPart = q.svg ? `<div style="text-align:center; margin-bottom:4px;">${q.svg}</div>` : '';
     if (q.type === 'mc') {
-        qa.innerHTML = qCard + ttsPart + svgPart + '<div class="q-options">' +
+        const wide = q.choices.some(c => String(c).replace(/<[^>]+>/g, '').length > 9); // 긴 보기(문장)는 1열로
+        qa.innerHTML = qCard + ttsPart + svgPart + `<div class="q-options${wide ? ' wide' : ''}">` +
             q.choices.map((c, i) => `<div class="q-option" data-i="${i}" onclick="answerMC(this,${i})">${c}</div>`).join('') +
             '</div>';
     } else {

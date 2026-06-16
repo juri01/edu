@@ -223,7 +223,8 @@ function answer(el,i){
     if(game.phase!=='question')return;
     const chosen=game.currentQ.opts[i];
     const correct=chosen===game.currentQ.answer;
-    document.querySelectorAll('.q-choice').forEach((o,idx)=>{ if(game.currentQ.opts[idx]===game.currentQ.answer)o.classList.add('correct'); });
+    // 정답 공개는 맞혔거나 재시도(보기 좁히기)까지 쓴 뒤에만 — 첫 오답엔 스스로 고칠 기회(찍기·일부러틀리기 억제)
+    if(correct||game.retryUsed) document.querySelectorAll('.q-choice').forEach((o,idx)=>{ if(game.currentQ.opts[idx]===game.currentQ.answer)o.classList.add('correct'); });
     if(!correct)el.classList.add('wrong');
     // 통계 (테라스탈이면 출제된 단원 기준으로 기록)
     const statKey=game.enemy.tera?game.enemy.teraTier:game.area;

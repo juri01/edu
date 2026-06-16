@@ -276,6 +276,7 @@ body {
 }
 .battle-dialog .em { color: var(--accent); }
 .q-options { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.q-options.wide { grid-template-columns: 1fr; } /* 긴 보기(문장)는 1열 — 2열에서 비좁던 것 */
 .q-option {
     border: 2.5px solid var(--frame); border-radius: 8px;
     background: #f4f6fa;
@@ -288,6 +289,10 @@ body {
 .q-option:active { transform: translateY(2px); box-shadow: 0 1px 0 rgba(48,57,67,0.6); }
 .q-option.correct { background: #c8f0c0; border-color: #2e7d32; }
 .q-option.wrong { background: #ffd8c0; border-color: #e65100; }
+/* 색약 대비: 정답/오답을 색뿐 아니라 ✓/✗ 아이콘으로도 표시 */
+.q-option.correct::after { content: ' ✓'; color: #1b7a2e; font-weight: 900; }
+.q-option.wrong::after { content: ' ✗'; color: #c0392b; font-weight: 900; }
+#battleActions { margin-top: 6px; } /* 보기↔액션 버튼 간격 — 오탭 방지 */
 .q-input-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 .q-input {
     flex: 1; min-width: 130px;
@@ -389,7 +394,7 @@ body {
 }
 .principle-card img { width: 52px; height: 52px; image-rendering: pixelated; flex-shrink: 0; }
 .principle-card .p-title { font-weight: 900; font-size: 0.85rem; color: #a06000; margin-bottom: 2px; }
-.principle-card .p-body { font-size: 0.92rem; font-weight: 500; line-height: 1.55; }
+.principle-card .p-body { font-size: 0.94rem; font-weight: 500; line-height: 1.62; }
 .principle-card .p-body b { color: var(--accent); }
 .principle-card .p-solution {
     margin-top: 8px; padding: 8px 10px;
@@ -523,6 +528,11 @@ body {
 
 @media (max-width: 480px) {
     .battle-stage { height: 250px; }
+    /* 작은 화면: 추가 여백·보기를 살짝 압축해 스크롤 줄임 (가독성 유지) */
+    .q-card { margin-bottom: 9px; }
+    .q-options { gap: 7px; }
+    .q-option { min-height: 44px; padding: 9px 6px; }
+    #battleActions { margin-top: 4px; }
     .enemy-sprite { width: 104px; height: 104px; right: 30px; top: 46px; }
     .player-sprite { width: 120px; height: 120px; left: 20px; }
     .platform.enemy-side { width: 140px; right: 16px; top: 134px; }
