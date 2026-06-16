@@ -2,7 +2,7 @@
 
 > 대상: `*-catch.html` 4과목 (수학·사회·영어·국어)
 > 성격: 문제를 풀어 포켓몬을 잡는 인터랙티브 탐험형 RPG. 외부 CDN 의존 없음.
-> 배포: **로컬 우선(정적 파일 + 집 PC의 작은 로컬 서버). 2026-06-16 멀티파일 전환 완료.** 4게임(`*-catch.html`)은 공유 `engine.js` 한 벌 + 과목별 `data-*.js`를 `<script src>`로 로드 → **엔진 수정은 `engine.js` 한 곳**(더는 4중 인라인 동기화 불필요). + 로컬 `/grade`(서술형 AI 채점)·`dashboard.html`(부모 학습현황). 서버 없으면/키 없으면 객관조건 폴백. AI 채점 활성화는 집 PC `ANTHROPIC_API_KEY`+`node server.mjs`(`HOST=0.0.0.0`이면 LAN). 참고: `extract.mjs`/`sync-ball.mjs`는 전환·동기화에 쓴 1회성 도구(전환 후 불필요).
+> 배포: **로컬 우선(정적 파일 + 집 PC의 작은 로컬 서버). 2026-06-16 멀티파일 전환 완료.** 4게임(`*-catch.html`)은 공유 `engine.js` 한 벌 + 과목별 `data-*.js`를 `<script src>`로 로드 → **엔진 수정은 `engine.js` 한 곳**(더는 4중 인라인 동기화 불필요). CSS도 math/eng/kor은 공유 `engine.css`(`<link>`) + 셸 인라인은 과목 테마·고유 규칙만 — social은 compact 변형이라 자체 인라인 CSS 유지. + 로컬 `/grade`(서술형 AI 채점)·`dashboard.html`(부모 학습현황). 서버 없으면/키 없으면 객관조건 폴백. AI 채점 활성화는 집 PC `ANTHROPIC_API_KEY`+`node server.mjs`(`HOST=0.0.0.0`이면 LAN). 참고: `extract.mjs`/`sync-ball.mjs`는 전환·동기화에 쓴 1회성 도구(전환 후 불필요).
 > 이 문서가 4개 게임의 구조·메커니즘·기능 패리티의 **정본**이다. 한 게임을 고쳤으면 이 문서의 체크리스트로 나머지 반영 여부를 판단한다.
 
 ---
