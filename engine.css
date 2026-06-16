@@ -382,7 +382,13 @@ body {
     z-index: 20; display: none;
     box-shadow: 0 0 24px rgba(255,203,5,0.3);
 }
-.game-toast.show { display: block; animation: popOut 0.4s; }
+.game-toast.show { display: block; animation: toastPop 0.4s; }
+/* 토스트 전용 — 중앙 정렬 translate를 유지한 채 팝(공유 popOut은 translate가 없어 가운데서 이동해 보였음) */
+@keyframes toastPop {
+    0%   { transform: translate(-50%, -50%) scale(0); }
+    70%  { transform: translate(-50%, -50%) scale(1.15); }
+    100% { transform: translate(-50%, -50%) scale(1); }
+}
 
 /* ====== 원리 카드 (오답 시) ====== */
 .principle-card {

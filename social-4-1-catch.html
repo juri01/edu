@@ -131,7 +131,8 @@ body{font-family:'Noto Sans KR',sans-serif;background:#16241a;
 @keyframes star{0%{opacity:0;transform:translateY(0) scale(.4);}40%{opacity:1;}100%{opacity:0;transform:translateY(-34px) scale(1.2);}}
 .catch-star{position:absolute;z-index:5;font-size:1.3rem;animation:star 1s ease-out forwards;pointer-events:none;}
 .game-toast{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);background:rgba(25,40,28,.93);color:#fff;border:3px solid var(--gold);border-radius:12px;padding:18px 24px;text-align:center;font-weight:900;font-size:1.05rem;z-index:20;display:none;box-shadow:0 0 24px rgba(224,169,44,.35);}
-.game-toast.show{display:block;animation:eappear .4s;}
+.game-toast.show{display:block;animation:toastPop .4s;}
+@keyframes toastPop{0%{transform:translate(-50%,-50%) scale(0);}70%{transform:translate(-50%,-50%) scale(1.15);}100%{transform:translate(-50%,-50%) scale(1);}}
 
 /* 작전 브리핑 */
 .briefing-overlay{position:absolute;inset:0;z-index:30;background:rgba(20,30,22,.82);display:none;justify-content:center;align-items:center;padding:20px;}
