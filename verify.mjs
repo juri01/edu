@@ -272,13 +272,15 @@ for (const g of GAMES) {
     window: {}, console: { log(){}, warn(){}, error(){} },
     setTimeout: () => 0, clearTimeout: () => {}, setInterval: () => 0,
     localStorage: { getItem: () => null, setItem(){}, removeItem(){} },
-    __ERR__: null, __BAD__: [],
+    __ERR__: null, __BAD__: [], __LEAK__: [],
     // 'steps 마지막=정답'은 계산 스캐폴드(math/english) 규칙. 국어 문장조립/사회는 분할 메커니즘이 달라 제외.
     __ENFORCE_STEPS__: g.key === 'math' || g.key === 'english',
   };
   const harness = `
     ;(function(){
       function bad(m){ if(__BAD__.length<8) __BAD__.push(m); }
+      function leak(m){ if(__LEAK__.length<6 && __LEAK__.indexOf(m)<0) __LEAK__.push(m); }
+      function noTag(s){ return String(s).replace(/<[^>]+>/g,''); }
       if (typeof genQuestion === 'function') {
         for (var n=0;n<2000;n++){
           var tier=1+(n%5), roll=n%37, q;
@@ -289,6 +291,7 @@ for (const g of GAMES) {
             if (q.choices.length<2) bad('MC 보기<2: '+JSON.stringify(q.choices));
             var seen={}; for (var k=0;k<q.choices.length;k++){ var v=String(q.choices[k]); if(seen[v]) bad('MC 보기중복: '+v); seen[v]=1; }
             if (q.answer!=null && q.choices.map(String).indexOf(String(q.answer))<0) bad('MC 정답 보기에 없음: ans='+q.answer+' choices='+JSON.stringify(q.choices));
+            // (정답 노출 검사는 social 전용 — math/eng/kor엔 '문장/단어에서 찾기'·파닉스 등 답이 문제에 있는 게 정상인 유형이 많아 오탐)
           } else if (q.answer!=null && q.type!=='write'){
             if (/[\\s,]/.test(String(q.answer))) bad('입력형 정답에 공백/쉼표: "'+q.answer+'"');
           }
@@ -311,6 +314,7 @@ for (const g of GAMES) {
           if (!q.expl) bad(a+': expl(해설) 없음');
           if (!q.cat) bad(a+': cat 없음');
           else if (typeof PRINCIPLES!=='undefined' && !PRINCIPLES[q.cat]) bad(a+': cat '+q.cat+' 원리카드 매핑 없음');
+          if (q.q && q.choices && noTag(q.q).indexOf(String(q.choices[0]))>=0) leak(a+' 정답 노출: "'+q.choices[0]+'" ∈ 문제 "'+noTag(q.q).slice(0,28)+'"');
         }
       } else { __ERR__ = 'genQuestion/drawQuestion 없음'; return; }
     })();
@@ -319,8 +323,11 @@ for (const g of GAMES) {
     const ctx = vm.createContext(sandbox);
     new vm.Script(slice + harness, { filename: g.file + '#content' }).runInContext(ctx, { timeout: 5000 });
     if (sandbox.__ERR__) add('SKIP', 'smoke', `${g.key}: ${sandbox.__ERR__}`);
-    else if (sandbox.__BAD__.length) for (const b of sandbox.__BAD__) add('FAIL', 'smoke', `${g.key}: ${b}`);
-    else add('OK', 'smoke', `${g.key}: 출제 생성기 2000회 무결 ✅`);
+    else {
+      if (sandbox.__BAD__.length) for (const b of sandbox.__BAD__) add('FAIL', 'smoke', `${g.key}: ${b}`);
+      else add('OK', 'smoke', `${g.key}: 출제 생성기 2000회 무결 ✅`);
+      for (const l of (sandbox.__LEAK__ || [])) add('WARN', 'smoke', `${g.key}: ${l} (정답이 문제에 노출 — 검토)`);
+    }
   } catch (e) {
     add('SKIP', 'smoke', `${g.key}: 콘텐츠 eval 불가 — ${e.message.split('\n')[0]}`);
   }
