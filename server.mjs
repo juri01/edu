@@ -19,7 +19,9 @@ import { dirname, join, normalize, extname } from 'node:path';
 
 const ROOT = dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT) || 4733; // 흔치 않은 포트 (충돌 시 자동 +1 재시도)
-const HOST = '127.0.0.1';
+// 기본은 localhost만(외부 노출 없음). 아이가 다른 기기에서 맥미니 LAN IP로 접속하면
+// HOST=0.0.0.0 node server.mjs 로 LAN 노출(주의: 같은 네트워크의 다른 기기가 /grade·키 사용 가능).
+const HOST = process.env.HOST || '127.0.0.1';
 
 // 서술형 AI 채점 설정 — 키는 이 PC에만(env). 의존성 0 유지를 위해 SDK 대신 내장 fetch 사용.
 const API_KEY = process.env.ANTHROPIC_API_KEY;            // 없으면 /grade 는 폴백 응답 → 게임이 객관조건 채점
