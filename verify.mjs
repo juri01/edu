@@ -253,9 +253,10 @@ function pokemonSets(g) {
 // ═══════════════════════════════════════════════════════════
 for (const g of GAMES) {
   if (!g.script) { add('SKIP', 'smoke', `${g.key}: 스크립트 없음`); continue; }
-  const cut = g.script.search(/게임 상태/);
+  // social은 공유 엔진 인라인이라 헤더 주석의 '게임 상태'가 먼저 걸림 → game 선언 직전을 경계로.
+  const cut = g.script.search(g.key === 'social' ? /(?:const|let|var)\s+game\s*=/ : /게임 상태/);
   const slice = cut > 0 ? g.script.slice(0, cut) : null;
-  if (!slice) { add('SKIP', 'smoke', `${g.key}: '게임 상태' 경계 마커 못 찾음`); continue; }
+  if (!slice) { add('SKIP', 'smoke', `${g.key}: 콘텐츠 경계 마커 못 찾음`); continue; }
   // DOM/타이머 셸 (콘텐츠 로드 중 우발적 DOM 접근 방어)
   const elShim = new Proxy({}, { get: () => () => elShim, set: () => true });
   const sandbox = {
@@ -270,26 +271,41 @@ for (const g of GAMES) {
   };
   const harness = `
     ;(function(){
-      if (typeof genQuestion !== 'function') { __ERR__ = 'genQuestion 없음'; return; }
       function bad(m){ if(__BAD__.length<8) __BAD__.push(m); }
-      for (var n=0;n<2000;n++){
-        var tier=1+(n%5), roll=n%37, q;
-        try { q = genQuestion(tier, roll); } catch(e){ bad('genQuestion(t'+tier+',r'+roll+') throw: '+e.message); continue; }
-        if (!q || typeof q!=='object'){ bad('t'+tier+' r'+roll+': 반환 없음'); continue; }
-        if (!q.text || typeof q.text!=='string'){ bad('t'+tier+' r'+roll+': text 없음'); }
-        if (Array.isArray(q.choices)){
-          if (q.choices.length<2) bad('MC 보기<2: '+JSON.stringify(q.choices));
-          var seen={}; for (var k=0;k<q.choices.length;k++){ var v=String(q.choices[k]); if(seen[v]) bad('MC 보기중복: '+v); seen[v]=1; }
-          if (q.answer!=null && q.choices.map(String).indexOf(String(q.answer))<0) bad('MC 정답 보기에 없음: ans='+q.answer+' choices='+JSON.stringify(q.choices));
-        } else if (q.answer!=null && q.type!=='write'){
-          if (/[\\s,]/.test(String(q.answer))) bad('입력형 정답에 공백/쉼표: "'+q.answer+'"');
+      if (typeof genQuestion === 'function') {
+        for (var n=0;n<2000;n++){
+          var tier=1+(n%5), roll=n%37, q;
+          try { q = genQuestion(tier, roll); } catch(e){ bad('genQuestion(t'+tier+',r'+roll+') throw: '+e.message); continue; }
+          if (!q || typeof q!=='object'){ bad('t'+tier+' r'+roll+': 반환 없음'); continue; }
+          if (!q.text || typeof q.text!=='string'){ bad('t'+tier+' r'+roll+': text 없음'); }
+          if (Array.isArray(q.choices)){
+            if (q.choices.length<2) bad('MC 보기<2: '+JSON.stringify(q.choices));
+            var seen={}; for (var k=0;k<q.choices.length;k++){ var v=String(q.choices[k]); if(seen[v]) bad('MC 보기중복: '+v); seen[v]=1; }
+            if (q.answer!=null && q.choices.map(String).indexOf(String(q.answer))<0) bad('MC 정답 보기에 없음: ans='+q.answer+' choices='+JSON.stringify(q.choices));
+          } else if (q.answer!=null && q.type!=='write'){
+            if (/[\\s,]/.test(String(q.answer))) bad('입력형 정답에 공백/쉼표: "'+q.answer+'"');
+          }
+          if (__ENFORCE_STEPS__ && Array.isArray(q.steps) && q.steps.length){
+            var last=q.steps[q.steps.length-1];
+            if (last && last.answer!=null && q.answer!=null && String(last.answer)!==String(q.answer))
+              bad('분할 마지막단계 answer('+last.answer+')≠문제 answer('+q.answer+')');
+          }
         }
-        if (__ENFORCE_STEPS__ && Array.isArray(q.steps) && q.steps.length){
-          var last=q.steps[q.steps.length-1];
-          if (last && last.answer!=null && q.answer!=null && String(last.answer)!==String(q.answer))
-            bad('분할 마지막단계 answer('+last.answer+')≠문제 answer('+q.answer+')');
+      } else if (typeof drawQuestion === 'function') {
+        // social: 개념 5지선다(drawQuestion(area) → {q,choices,expl,cat}). choices[0]=정답(출제 시 셔플).
+        var areas=['map','his','gov','legend'];
+        for (var n=0;n<2000;n++){
+          var a=areas[n%4], q;
+          try { q = drawQuestion(a); } catch(e){ bad('drawQuestion('+a+') throw: '+e.message); continue; }
+          if (!q || typeof q!=='object'){ bad(a+': 반환 없음'); continue; }
+          if (!q.q || typeof q.q!=='string') bad(a+': q(문제) 없음');
+          if (!Array.isArray(q.choices) || q.choices.length<2) bad(a+': 보기<2');
+          else { var seen={}; for (var k=0;k<q.choices.length;k++){ var v=String(q.choices[k]); if(seen[v]) bad(a+' 보기중복: '+v); seen[v]=1; } }
+          if (!q.expl) bad(a+': expl(해설) 없음');
+          if (!q.cat) bad(a+': cat 없음');
+          else if (typeof PRINCIPLES!=='undefined' && !PRINCIPLES[q.cat]) bad(a+': cat '+q.cat+' 원리카드 매핑 없음');
         }
-      }
+      } else { __ERR__ = 'genQuestion/drawQuestion 없음'; return; }
     })();
   `;
   try {
@@ -297,7 +313,7 @@ for (const g of GAMES) {
     new vm.Script(slice + harness, { filename: g.file + '#content' }).runInContext(ctx, { timeout: 5000 });
     if (sandbox.__ERR__) add('SKIP', 'smoke', `${g.key}: ${sandbox.__ERR__}`);
     else if (sandbox.__BAD__.length) for (const b of sandbox.__BAD__) add('FAIL', 'smoke', `${g.key}: ${b}`);
-    else add('OK', 'smoke', `${g.key}: genQuestion 2000회 무결 ✅`);
+    else add('OK', 'smoke', `${g.key}: 출제 생성기 2000회 무결 ✅`);
   } catch (e) {
     add('SKIP', 'smoke', `${g.key}: 콘텐츠 eval 불가 — ${e.message.split('\n')[0]}`);
   }
