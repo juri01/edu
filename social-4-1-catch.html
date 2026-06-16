@@ -49,6 +49,12 @@ body{font-family:'Noto Sans KR',sans-serif;background:#16241a;
 #mapScreen{padding:18px 16px;gap:12px;background:linear-gradient(180deg,#dff0d0,#f0f6e6);}
 .map-header{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;}
 .map-header h1{font-size:1.15rem;font-weight:900;}
+.daily-banner{flex-basis:100%;font-size:0.8rem;font-weight:700;line-height:1.5;background:#fff8e1;border:2px solid #ffd54f;border-radius:8px;padding:6px 10px;color:#6d4c00;}
+.shiny-mark{color:#f9a825;font-weight:900;}
+.enemy-sprite.shiny{filter:drop-shadow(0 0 8px #ffd54f) drop-shadow(0 0 14px #fff176);}
+.dex-evo-btn{margin-top:4px;width:100%;font-family:inherit;font-weight:800;font-size:0.66rem;padding:3px 4px;border:2px solid #8e44ad;background:#f3e5f5;color:#6a1b9a;border-radius:6px;cursor:pointer;}
+.dex-evo-btn.off{border-color:#ccc;background:#f3f3f3;color:#999;cursor:default;}
+.dex-evo-done{margin-top:4px;font-size:0.66rem;font-weight:800;color:#8e44ad;}
 .trainer-info{display:flex;gap:8px;align-items:center;background:#fff;border:3px solid var(--frame);border-radius:10px;padding:4px 12px;font-weight:700;font-size:.85rem;}
 .area-card{display:flex;align-items:center;gap:14px;border:3px solid var(--frame);border-radius:12px;padding:14px 16px;cursor:pointer;box-shadow:0 4px 0 rgba(0,0,0,.2);transition:transform .08s;position:relative;overflow:hidden;}
 .area-card:active{transform:translateY(2px);box-shadow:0 2px 0 rgba(0,0,0,.2);}
@@ -218,6 +224,7 @@ body{font-family:'Noto Sans KR',sans-serif;background:#16241a;
             <div class="map-header">
                 <h1>어느 지역으로?</h1>
                 <div class="trainer-info"><span id="trainerRank">새내기 탐험가</span><span style="color:#888;">|</span><span id="trainerCatches">0마리</span></div>
+                <div id="dailyBanner" class="daily-banner"></div>
             </div>
             <div class="area-card area-map" onclick="enterArea('map')">
                 <div class="area-icon">🧭</div>
@@ -433,11 +440,51 @@ const game={
     stats:JSON.parse(localStorage.getItem('social41-stats')||'{}'),
     teraSet:new Set(JSON.parse(localStorage.getItem('social41-tera')||'[]')),
     vmaxCleared:new Set(JSON.parse(localStorage.getItem('social41-vmax')||'[]')),
+    shinySet:new Set(JSON.parse(localStorage.getItem('social41-shiny')||'[]')),
+    evolvedSet:new Set(JSON.parse(localStorage.getItem('social41-evolved')||'[]')),
+    dust:parseInt(localStorage.getItem('social41-dust')||'0',10),
+    daily:JSON.parse(localStorage.getItem('social41-daily')||'null'),
     area:null,enemy:null,hearts:3,phase:'idle',currentQ:null,pendingArea:null,soundOn:true,
     combo:0,mega:false,teraArea:null,raidSteps:null
 };
 let audioCtx=null;
-function save(){try{localStorage.setItem('social41-dex',JSON.stringify([...game.caught]));localStorage.setItem('social41-briefed',JSON.stringify([...game.briefed]));localStorage.setItem('social41-stats',JSON.stringify(game.stats));localStorage.setItem('social41-tera',JSON.stringify([...game.teraSet]));localStorage.setItem('social41-vmax',JSON.stringify([...game.vmaxCleared]));}catch(e){}}
+
+// ════ 장기 플레이: 출석·일일 미션 · 이로치 · 진화 ════
+const SHINY_SPRITE = SPRITE.replace('/pokemon/', '/pokemon/shiny/');
+const DAILY_TARGET = 12;
+function todayKey(){ const d=new Date(); return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate(); }
+function ymdShift(n){ const d=new Date(); d.setDate(d.getDate()+n); return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate(); }
+function checkDaily(){
+    const t=todayKey();
+    if(!game.daily||game.daily.date!==t){
+        const cont=game.daily&&game.daily.date===ymdShift(-1);
+        const streak=cont?(game.daily.streak+1):1;
+        const best=Math.max(streak,(game.daily&&game.daily.best)||0);
+        game.daily={date:t,streak,best,target:DAILY_TARGET,count:0,done:false};
+        save();
+    }
+}
+function gainProgress(){
+    if(game.daily&&!game.daily.done){
+        game.dust=(game.dust||0)+1; // 진화의 돌는 하루 미션 분량까지만 (몰아치기 방지)
+        game.daily.count++;
+        if(game.daily.count>=game.daily.target){
+            game.daily.done=true; game.dust+=10;
+            toast('🎯 <b>오늘의 미션 완료!</b><br><span style="font-size:0.85rem;">진화의 돌 +10 🔮 · 오늘은 이로치(반짝이) 확률 UP! 내일도 만나자!</span>');
+        }
+    }
+    save();
+}
+const EVOLVE = {152:{to:153,name:'베이리프',cost:15},155:{to:156,name:'마그케인',cost:15},158:{to:159,name:'엘리게이',cost:15},175:{to:176,name:'토게틱',cost:20},27:{to:28,name:'고지',cost:18},246:{to:247,name:'데기라스',cost:25},209:{to:210,name:'그랑블루',cost:20}};
+function evolvable(id){ return !!(EVOLVE[id]&&game.caught.has(id)&&!game.evolvedSet.has(id)); }
+function doEvolve(id){
+    const e=EVOLVE[id];
+    if(!evolvable(id)||game.dust<e.cost) return;
+    game.dust-=e.cost; game.evolvedSet.add(id); playSound('mega'); save();
+    toast(`⭐ <b>진화 성공!</b> → <b>${e.name}</b><br><img class="pixel-sprite" src="${SPRITE}${e.to}.png" style="width:80px;height:80px;">`);
+    renderDex();
+}
+function save(){try{localStorage.setItem('social41-dex',JSON.stringify([...game.caught]));localStorage.setItem('social41-briefed',JSON.stringify([...game.briefed]));localStorage.setItem('social41-stats',JSON.stringify(game.stats));localStorage.setItem('social41-tera',JSON.stringify([...game.teraSet]));localStorage.setItem('social41-vmax',JSON.stringify([...game.vmaxCleared]));localStorage.setItem('social41-shiny',JSON.stringify([...game.shinySet]));localStorage.setItem('social41-evolved',JSON.stringify([...game.evolvedSet]));localStorage.setItem('social41-dust',String(game.dust));localStorage.setItem('social41-daily',JSON.stringify(game.daily));}catch(e){}}
 
 // VMAX 레이드 보스 (단원 종합) — 사회/수학 게임과 겹치지 않는 전설
 const RAIDS={ map:{id:249,name:'루기아'}, his:{id:250,name:'칠색조'}, gov:{id:245,name:'스이쿤'} };
@@ -456,6 +503,10 @@ function trainerRank(){let n=RANKS[0][1];for(const[c,r]of RANKS)if(game.caught.s
 function dexTotal(){return Object.values(AREAS).reduce((n,a)=>n+a.pool.length,0)+Object.keys(RAIDS).length;}
 
 function updateMapUI(){
+    checkDaily();
+    const d=game.daily||{};
+    $('dailyBanner').innerHTML = `🔥 <b>${d.streak||1}일</b> 연속 출석 · 최고 ${d.best||1}일 · 🔮 진화의 돌 <b>${game.dust||0}</b><br>`
+        + (d.done?'🎯 오늘의 미션 완료! 내일도 만나자!':`🎯 오늘의 미션: 정답 <b>${d.count||0}/${d.target||DAILY_TARGET}</b> 맞히기`);
     $('trainerRank').textContent=trainerRank()+(hasMegaStone()?' 💎':'');
     $('trainerCatches').textContent=game.caught.size+'마리';
     for(const[k,a]of Object.entries(AREAS)){
@@ -477,17 +528,20 @@ function startEncounter(k){
     // 12% 테라스탈한 개체 — 결정화된 채 등장, 배틀 내내 다른 단원 문제로 출제
     const isTera=Math.random()<0.12;
     const teraArea=isTera?pick(TERA_OTHER[k]):null;
+    const shinyRate=(game.daily&&game.daily.done)?(1/14):(1/28);
+    const isShiny=!isTera&&Math.random()<shinyRate;
     game.teraArea=teraArea; game.raidSteps=null;
-    game.enemy={id:mon.id,name:mon.name,lv:(2+Math.floor(Math.random()*8))+(isTera?5:0),maxHp:2,hp:2,tera:isTera};
+    game.enemy={id:mon.id,name:mon.name,lv:(2+Math.floor(Math.random()*8))+(isTera?5:0),maxHp:2,hp:2,tera:isTera,shiny:isShiny};
     game.hearts=3; game.phase='question';
     const st=$('battleStage'); st.className='battle-stage '+a.bg;
-    const sp=$('enemySprite'); sp.src=SPRITE+mon.id+'.png'; sp.className='enemy-sprite appear'+(isTera?' tera':'');
-    setTimeout(()=>sp.className='enemy-sprite idle'+(isTera?' tera':''),600);
+    const sp=$('enemySprite'); sp.src=(isShiny?SHINY_SPRITE:SPRITE)+mon.id+'.png'; sp.className='enemy-sprite appear'+(isTera?' tera':'')+(isShiny?' shiny':'');
+    setTimeout(()=>sp.className='enemy-sprite idle'+(isTera?' tera':'')+(isShiny?' shiny':''),600);
     $('teraJewel').style.display=isTera?'block':'none';
-    $('enemyName').textContent=(isTera?'✦ ':'')+mon.name; $('enemyLv').textContent='Lv.'+game.enemy.lv;
+    $('enemyName').textContent=(isShiny?'✨ ':'')+(isTera?'✦ ':'')+mon.name; $('enemyLv').textContent='Lv.'+game.enemy.lv;
     $('thrownBall').className='thrown-ball';
     updateBattleUI(); showScreen('battleScreen');
     if(isTera){ setDialog(`<span class="em">테라스탈한 ${mon.name}</span>${ga(mon.name)} 나타났다! 결정화되어 이번엔 <b>${AREA_SHORT[teraArea]} 단원</b> 문제로 도전해 와!`); playSound('tera'); }
+    else if(isShiny){ setDialog(`✨ 어? 색이 다른 <span class="em">${mon.name}</span>${ga(mon.name)} 나타났다! <b>이로치</b>(색이 다른 포켓몬)야 — 아주 귀해!`); playSound('tera'); }
     else { setDialog(`앗! 야생 <span class="em">${mon.name}</span>${ga(mon.name)} 나타났다!`); playSound('enc'); }
     setTimeout(nextQuestion,isTera?1400:900);
 }
@@ -555,6 +609,7 @@ function resolve(correct){
         const sp=$('enemySprite'); sp.classList.remove('idle'); sp.classList.add('hit');
         setTimeout(()=>{sp.className='enemy-sprite idle'+(game.enemy.tera?' tera':'')+(game.enemy.raid?' vmax':'');},550);
         game.combo++;
+        gainProgress();
         const wasMega=game.mega;
         const dmg=(game.mega&&!game.enemy.raid)?2:1;
         game.enemy.hp=Math.max(0,game.enemy.hp-dmg);
@@ -602,11 +657,13 @@ function catchDone(){
     for(let i=0;i<4;i++){ const s=document.createElement('div'); s.className='catch-star'; s.textContent='✨'; s.style.left=(b.offsetLeft-10+i*18)+'px'; s.style.bottom=(parseInt(getComputedStyle(b).bottom)+20)+'px'; s.style.animationDelay=(i*0.12)+'s'; stg.appendChild(s); setTimeout(()=>s.remove(),1400); }
     const isNew=!game.caught.has(game.enemy.id); game.caught.add(game.enemy.id);
     if(game.enemy.tera)game.teraSet.add(game.enemy.id);
+    if(game.enemy.shiny)game.shinySet.add(game.enemy.id);
     let extra='';
     if(game.enemy.raid){ const first=game.vmaxCleared.size===0; game.vmaxCleared.add(game.area); extra=first?'<br>💎 <b>메가스톤 획득!</b> 이제 3연속 정답이면 메가 진화!':'<br>⚡ VMAX 레이드 클리어!'; }
     if(game.enemy.tera)extra+='<br>✦ 테라스탈 개체! 도감에 빛나는 기록이 남았어!';
+    if(game.enemy.shiny)extra+='<br>✨ <b>이로치 획득!</b> 색이 다른 귀한 개체를 도감에 기록했어!';
     save();
-    setTimeout(()=>{ toast(`${game.enemy.raid?'VMAX ':''}${game.enemy.name}을(를) 잡았다! 🎉<br>${pokeImg(game.enemy.id,84)}<br><span style="font-size:.85rem;font-weight:500;">${isNew?'도감에 등록됐어!':'이미 도감에 있는 친구야!'} (${game.caught.size}/${dexTotal()})</span>${extra}`); setTimeout(goMap,game.enemy.raid?3000:2300); },900);
+    setTimeout(()=>{ toast(`${game.enemy.raid?'VMAX ':''}${game.enemy.name}을(를) 잡았다! 🎉<br><img class="pixel-sprite" src="${(game.enemy.shiny?SHINY_SPRITE:SPRITE)}${game.enemy.id}.png" style="width:84px;height:84px;"><br><span style="font-size:.85rem;font-weight:500;">${isNew?'도감에 등록됐어!':'이미 도감에 있는 친구야!'} (${game.caught.size}/${dexTotal()})</span>${extra}`); setTimeout(goMap,game.enemy.raid?3000:2300); },900);
 }
 function flee(){ if(game.phase==='throwing')return; game.phase='done'; setDialog('무사히 빠져나왔다!'); setTimeout(goMap,700); }
 function toast(h){ const t=$('gameToast'); t.innerHTML=h; t.classList.add('show'); setTimeout(()=>t.classList.remove('show'),2200); }
@@ -614,16 +671,21 @@ function toast(h){ const t=$('gameToast'); t.innerHTML=h; t.classList.add('show'
 function renderDex(){
     const g=$('dexGrid'); g.innerHTML='';
     for(const a of Object.values(AREAS)) for(const p of a.pool){
-        const c=game.caught.has(p.id), tera=game.teraSet.has(p.id); const d=document.createElement('div');
-        d.className='dex-cell '+(c?'caught':'uncaught');
-        d.innerHTML=`<img src="${SPRITE}${p.id}.png"><div class="dn">${c?(tera?'<span class="tera-mark">✦</span> ':'')+p.name:'???'}</div>`; g.appendChild(d);
+        const c=game.caught.has(p.id), tera=game.teraSet.has(p.id), shiny=game.shinySet.has(p.id);
+        const ev=EVOLVE[p.id], evolved=game.evolvedSet.has(p.id);
+        const showId=(evolved&&ev)?ev.to:p.id, showName=(evolved&&ev)?ev.name:p.name;
+        const imgSrc=((c&&shiny)?SHINY_SPRITE:SPRITE)+(c?showId:p.id)+'.png';
+        let badges=''; if(c&&shiny)badges+='<span class="shiny-mark">✨</span> '; if(c&&tera)badges+='<span class="tera-mark">✦</span> ';
+        let evo=''; if(evolvable(p.id)){ const can=game.dust>=ev.cost; evo=`<button class="dex-evo-btn${can?'':' off'}" ${can?`onclick="doEvolve(${p.id})"`:'disabled'}>⭐ 진화 (돌 ${ev.cost}개)</button>`; } else if(evolved&&ev){ evo='<div class="dex-evo-done">⭐ 진화 완료</div>'; }
+        const d=document.createElement('div'); d.className='dex-cell '+(c?'caught':'uncaught');
+        d.innerHTML=`<img src="${imgSrc}"><div class="dn">${c?badges+showName:'???'}</div>${evo}`; g.appendChild(d);
     }
     for(const boss of Object.values(RAIDS)){
         const c=game.caught.has(boss.id); const d=document.createElement('div');
         d.className='dex-cell vmax-cell '+(c?'caught':'uncaught');
         d.innerHTML=`<img src="${SPRITE}${boss.id}.png"><div class="dn">${c?boss.name:'???'}</div><div class="dex-tag">VMAX</div>`; g.appendChild(d);
     }
-    $('dexProgress').textContent=game.caught.size+' / '+dexTotal();
+    $('dexProgress').innerHTML=`${game.caught.size} / ${dexTotal()} · ✨이로치 ${game.shinySet.size} · ⭐진화 ${game.evolvedSet.size}/${Object.keys(EVOLVE).length}`;
 }
 
 function goTrainer(){
