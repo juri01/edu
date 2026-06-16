@@ -361,7 +361,7 @@ function mc5(answer,pool){ const d=[]; const cand=pool.filter(x=>x!==answer); wh
 const GEN={
   map:[
     ()=>{ const x=pick(KOR.mapTerms); return {q:`다음 설명에 알맞은 것은?<br>"${x.d}"`,choices:mc5(x.t,KOR.mapTerms.map(o=>o.t)),expl:`${x.t}: ${x.d}.`}; },
-    ()=>{ const [a,b]=pick(KOR.directions); return {q:`<b>${a}</b>의 반대 방위는 무엇일까요?`,choices:mc5(b,KOR.directions.map(d=>d[0])),expl:`${a}의 반대는 ${b}이에요. (동↔서, 남↔북)`}; },
+    ()=>{ const [a,b]=pick(KOR.directions); return {q:`<b>${a}</b>의 반대 방위는 무엇일까요?`,choices:mc5(b,KOR.directions.map(d=>d[0])),expl:`${a}의 반대는 ${b}이에요. (동↔서, 남↔북, 북동↔남서, 북서↔남동)`}; },
     ()=>{ return {q:'우리나라의 광역자치단체(시·도)는 모두 몇 개일까요?',choices:mc5('17개',['15개','16개','18개','19개','20개']),expl:'특별시 1, 광역시 6, 특별자치시 1, 도 6, 특별자치도 3 → 모두 17개예요.'}; },
     ()=>{ const g=pick(KOR.gwangyeoksi); return {q:'다음 중 <b>광역시</b>는 어느 것일까요?',choices:mc5(g,KOR.notGwangyeoksi),expl:'광역시는 부산·대구·인천·광주·대전·울산 6곳이에요.'}; }
   ],
