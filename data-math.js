@@ -444,20 +444,9 @@ const BRIEFINGS = {
              &#x2462; 나머지 처리 확인 — <b>올림? 버림?</b> 상황을 따져 보기!`
 };
 
-function showBriefing(key) {
-    game.pendingArea = key;
-    $('briefArea').textContent = '─ ' + AREAS[key].name + ' 공략법 ─';
-    $('briefPoints').innerHTML = BRIEFINGS[key];
-    $('briefingOverlay').classList.add('show');
-}
 
-function confirmBriefing() {
-    $('briefingOverlay').classList.remove('show');
-    game.briefed.add(game.pendingArea);
-    save();
-    if (raidAvailable(game.pendingArea)) startRaid(game.pendingArea);
-    else startEncounter(game.pendingArea);
-}
+
+
 
 function openSchool() {
     // 방금 틀린 문제 유형에 맞는 워크시트로 (각도면 2단원, 그 외는 3단원)
@@ -474,38 +463,7 @@ function openSchool() {
 
 
 
-function updateMapUI() {
-    checkDaily();
-    const d = game.daily || {};
-    $('dailyBanner').innerHTML = `🔥 <b>${d.streak || 1}일</b> 연속 출석 · 최고 ${d.best || 1}일 · 🔮 진화의 돌 <b>${game.dust || 0}</b><br>`
-        + (d.done ? '🎯 오늘의 미션 완료! 내일도 만나자!'
-                  : `🎯 오늘의 미션: 정답 <b>${d.count || 0}/${d.target || DAILY_TARGET}</b> 맞히기`);
-    $('trainerRank').textContent = trainerRank() + (hasMegaStone() ? ' 💎' : '');
-    $('trainerCatches').textContent = game.caught.size + '마리';
-    // 지역 미리보기 스프라이트 (잡은 건 컬러, 못 잡은 건 실루엣)
-    for (const [key, area] of Object.entries(AREAS)) {
-        const el = $('preview' + key.charAt(0).toUpperCase() + key.slice(1));
-        if (!el) continue;
-        el.innerHTML = area.pool.slice(0, 3).map(p =>
-            `<img class="pixel-sprite" src="${SPRITE}${p.id}.png" style="${game.caught.has(p.id) ? '' : 'filter:brightness(0) opacity(0.4);'}" alt="">`
-        ).join('');
-        // VMAX 레이드 배지
-        const badge = $('vmaxBadge_' + key);
-        if (badge) {
-            if (raidAvailable(key)) {
-                badge.textContent = '⚡VMAX 레이드!';
-                badge.style.display = 'inline-block';
-            } else if (game.vmaxCleared.has(key)) {
-                badge.textContent = 'VMAX ✓';
-                badge.style.display = 'inline-block';
-                badge.style.animation = 'none';
-            } else {
-                badge.style.display = 'none';
-            }
-        }
-    }
-    $('legendCard').classList.toggle('locked', game.caught.size < LEGEND_UNLOCK);
-}
+
 
 // ════ 배틀 시작 ════
 
@@ -629,17 +587,9 @@ function genRaidScenario() {
     ];
 }
 
-function updateBattleUI() {
-    const e = game.enemy;
-    const pct = (e.hp / e.maxHp) * 100;
-    const bar = $('enemyHpBar');
-    bar.style.width = pct + '%';
-    bar.style.background = pct > 50 ? 'var(--hp-green)' : pct > 25 ? 'var(--hp-yellow)' : 'var(--hp-red)';
-    $('playerHearts').innerHTML = '❤️'.repeat(game.hearts) + '🤍'.repeat(3 - game.hearts);
-    $('playerRankSm').textContent = game.mega ? 'MEGA!' : (game.combo > 0 ? 'COMBO ' + game.combo : 'CATCH!');
-}
 
-function setDialog(html) { $('battleDialog').innerHTML = html; }
+
+
 
 // ════ 문제 출제 ════
 // 테라스탈: 테라스탈한 야생 개체는 결정화된 채 등장하며, 테라 타입 '하나'로 배틀 내내 고정 출제 (원작 고증)
@@ -905,12 +855,7 @@ function answerSplit() {
 
 
 
-function toast(html) {
-    const t = $('gameToast');
-    t.innerHTML = html;
-    t.classList.add('show');
-    setTimeout(() => t.classList.remove('show'), 2200);
-}
+
 
 // ════ 도감 ════
 
@@ -931,40 +876,11 @@ const CATS = [
 
 
 // ════ 사운드 (Web Audio) ════
-function ensureAudio() {
-    if (!audioCtx) {
-        try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {}
-    }
-}
+
 document.addEventListener('click', ensureAudio, { once: true });
 
-function beep(freqs, dur, type) {
-    if (!audioCtx) return;
-    try {
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
-        osc.type = type || 'square';
-        osc.connect(gain); gain.connect(audioCtx.destination);
-        gain.gain.value = 0.07;
-        const step = dur / freqs.length;
-        freqs.forEach((f, i) => osc.frequency.setValueAtTime(f, audioCtx.currentTime + i * step));
-        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
-        osc.start(audioCtx.currentTime);
-        osc.stop(audioCtx.currentTime + dur);
-    } catch (e) {}
-}
-function playSound(kind) {
-    if (kind === 'correct') beep([523, 659, 784], 0.32);
-    else if (kind === 'wrong') beep([220, 180], 0.3);
-    else if (kind === 'hit') beep([140, 100], 0.18, 'sawtooth');
-    else if (kind === 'encounter') beep([392, 523, 659, 784], 0.45);
-    else if (kind === 'throw') beep([600, 900], 0.2);
-    else if (kind === 'shake') beep([300], 0.12);
-    else if (kind === 'catch') beep([523, 659, 784, 1047, 1319], 0.7);
-    else if (kind === 'mega') beep([392, 523, 659, 784, 1047], 0.6);
-    else if (kind === 'tera') beep([880, 1100, 1320, 1100, 880], 0.5, 'triangle');
-    else if (kind === 'boss') beep([90, 70, 90, 60], 0.7, 'sawtooth');
-}
+
+
 
 // ════ 초기화 ════
 updateMapUI();

@@ -11,13 +11,16 @@
 
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 
-// 공유 엔진 함수 = verify.mjs의 ENGINE_FUNCS ∖ KNOWN_DIVERGENT (math/eng/kor byte-동일).
+// 공유 엔진 함수 = math/eng/kor 3게임에서 byte-동일한 함수 선언 전체(40개).
+// (분석: 전체 function 선언 중 세 게임 본문이 정규화 후 일치하는 것. genQuestion·save 등
+//  과목 훅과 genAlphabet·genReading 등 과목 고유는 제외 → 각 data-*.js 잔류.)
 const SHARED = [
-  'showScreen','goTitle','goMap','goDex','goTrainer','enterArea','startEncounter',
-  'weightedQuestion','showHintLine','retryBattle','startSplit','showSplitHint','showPrincipleCard',
-  'readyCatch','throwBall','catchSuccess','flee','hasMegaStone','activateMega','endMega',
-  'raidAvailable','gainProgress','evolvable','doEvolve','checkDaily','renderTrainer','trainerRank',
-  'renderDex','dexTotal','todayKey','ymdShift',
+  'activateMega','beep','catchSuccess','checkDaily','confirmBriefing','dexTotal','doEvolve',
+  'endMega','ensureAudio','enterArea','evolvable','flee','gainProgress','goDex','goMap','goTitle',
+  'goTrainer','hasMegaStone','playSound','raidAvailable','readyCatch','renderDex','renderTrainer',
+  'retryBattle','setDialog','showBriefing','showHintLine','showPrincipleCard','showScreen',
+  'showSplitHint','startEncounter','startSplit','throwBall','toast','todayKey','trainerRank',
+  'updateBattleUI','updateMapUI','weightedQuestion','ymdShift',
 ];
 
 const [, , GAME, KEY] = process.argv;
@@ -60,10 +63,12 @@ for (const name of SHARED){
   if (sp){ spans.push({ name, sp }); got.push(name); }
   else skipped.push(name);
 }
-spans.sort((a, b) => a.sp[0] - b.sp[0]);
+spans.sort((a, b) => a.sp[0] - b.sp[0]); // 위치순 (data 제거용)
 
-// engine.js = 공유 함수 소스 연결 (순수 함수 선언만)
-const engineBody = spans.map(s => code.slice(s.sp[0], s.sp[1])).join('\n\n');
+// engine.js = 공유 함수 소스 연결. 이름순 정규 순서 → 게임 간 재사용 시
+// 같은 함수 집합이면 항상 동일 engine.js 가 나와 비교가 견고(함수는 hoist라 순서 무관).
+const engineBody = [...spans].sort((a, b) => a.name.localeCompare(b.name))
+  .map(s => code.slice(s.sp[0], s.sp[1])).join('\n\n');
 const engineFile =
 `// engine.js — 캐치 게임 공유 엔진 (extract.mjs 생성, 손수정 금지)
 // math/english/korean 4게임이 byte-동일하게 공유하는 함수 ${got.length}개.
