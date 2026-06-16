@@ -731,7 +731,7 @@ const AREAS = {
         name: '초보의 풀숲', bg: 'bg-grass', hits: 1, lv: [3, 7], tier: 1,
         pool: [
             { id: 10,  name: '캐터피' }, { id: 16,  name: '구구' },
-            { id: 19,  name: '꼬렛' },  { id: 25,  name: '피카츄' },
+            { id: 19,  name: '꼬렛' },  { id: 13,  name: '뿔충이' },
             { id: 39,  name: '푸린' },  { id: 133, name: '이브이' }
         ]
     },
@@ -1129,7 +1129,7 @@ function gainProgress() {
     save();
 }
 // 진화: { 베이스id: { to:진화형id, name, cost(진화의 돌) } }
-const EVOLVE = {10:{to:11,name:'단데기',cost:12},16:{to:17,name:'피죤',cost:15},19:{to:20,name:'레트라',cost:15},25:{to:26,name:'라이츄',cost:25},39:{to:40,name:'푸크린',cost:20},1:{to:2,name:'이상해풀',cost:20},4:{to:5,name:'리자드',cost:20},7:{to:8,name:'어니부기',cost:20},133:{to:134,name:'샤미드',cost:30}};
+const EVOLVE = {10:{to:11,name:'단데기',cost:12},16:{to:17,name:'피죤',cost:15},19:{to:20,name:'레트라',cost:15},13:{to:14,name:'딱충이',cost:25},39:{to:40,name:'푸크린',cost:20},1:{to:2,name:'이상해풀',cost:20},4:{to:5,name:'리자드',cost:20},7:{to:8,name:'어니부기',cost:20},133:{to:134,name:'샤미드',cost:30}};
 function evolvable(id) { return !!(EVOLVE[id] && game.caught.has(id) && !game.evolvedSet.has(id)); }
 function doEvolve(id) {
     const e = EVOLVE[id];

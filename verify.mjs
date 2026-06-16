@@ -1,0 +1,315 @@
+#!/usr/bin/env node
+// verify.mjs — 캐치 게임 4종 회귀 안전망 (catch-game-design.md §6 레시피 코드화)
+//
+// 심각도 정책:
+//   FAIL  = 불변 규칙 위반 (커밋 막아야 함): 문법 오류 / 포켓몬 id 4게임 겹침 /
+//           localStorage 프리픽스 충돌 / 4×3 게임 링크 누락 / 스모크 콘텐츠 오류
+//   WARN  = 사람 검토 필요 (의도적일 수 있음): 엔진 함수 본문 드리프트 / 엔진 함수 누락
+//   SKIP  = 자동 검사 불가 (구조가 달라 파싱 못 함) — 실패로 치지 않음
+//
+// 사용: node verify.mjs            (전체)
+//       node verify.mjs --quiet    (요약만)
+// 종료코드: FAIL 있으면 1, 아니면 0.
+
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { dirname, join } from 'node:path';
+import vm from 'node:vm';
+
+const ROOT = dirname(fileURLToPath(import.meta.url));
+const QUIET = process.argv.includes('--quiet');
+
+// ── 게임 정의 ──────────────────────────────────────────────
+// 기준 게임(canonical)은 math — 엔진 드리프트를 이것 대비로 본다.
+const GAMES = [
+  { key: 'math',    file: 'pokemon-math-catch.html', prefix: 'pokemath-',  full: true  },
+  { key: 'english', file: 'english-4-catch.html',    prefix: 'pokeeng-',   full: true  },
+  { key: 'korean',  file: 'korean-4-catch.html',     prefix: 'pokekor-',   full: true  },
+  { key: 'social',  file: 'social-4-1-catch.html',   prefix: 'social41-',  full: false }, // compact 변형
+];
+
+// 과목 콘텐츠 주입 훅 — math와 본문이 다른 게 정상(서술형·독해·파닉스 분기 등).
+// 2026-06-16 기준 의도적 분기로 확인됨. 이 목록 밖의 함수가 갈라지면 진짜 드리프트 신호.
+const KNOWN_DIVERGENT = new Set([
+  'nextQuestion','answerMC','answerInput','resolveAnswer','renderSplitStep','answerSplit','save','startRaid',
+]);
+
+// §1-1 공유 엔진 함수 (math/eng/kor 동일해야 함). social은 일부 별칭(goTrainer 등)이라 정보성.
+const ENGINE_FUNCS = [
+  'showScreen','goTitle','goMap','goDex','goTrainer','enterArea','startEncounter','startRaid',
+  'nextQuestion','weightedQuestion','showHintLine','answerMC','answerInput','resolveAnswer',
+  'retryBattle','startSplit','renderSplitStep','showSplitHint','answerSplit','showPrincipleCard',
+  'readyCatch','throwBall','catchSuccess','flee','hasMegaStone','activateMega','endMega',
+  'raidAvailable','gainProgress','evolvable','doEvolve','checkDaily','renderTrainer','trainerRank',
+  'renderDex','dexTotal','save','todayKey','ymdShift',
+];
+
+// ── 결과 수집 ──────────────────────────────────────────────
+const results = []; // {sev:'FAIL'|'WARN'|'SKIP'|'OK', check, msg}
+const add = (sev, check, msg) => results.push({ sev, check, msg });
+
+// ── 로딩 ──────────────────────────────────────────────────
+for (const g of GAMES) {
+  try { g.html = readFileSync(join(ROOT, g.file), 'utf8'); }
+  catch { add('FAIL', 'load', `${g.file} 읽기 실패`); g.html = ''; }
+  g.script = extractScripts(g.html);
+}
+
+// ── 유틸 ──────────────────────────────────────────────────
+function extractScripts(html) {
+  let out = '', re = /<script\b[^>]*>([\s\S]*?)<\/script>/gi, m;
+  while ((m = re.exec(html))) out += m[1] + '\n';
+  return out;
+}
+
+// 문자열/주석/템플릿을 건너뛰며 중괄호 균형을 맞춰 함수 본문 추출.
+// 템플릿 ${...} 안의 중괄호는 카운트하지 않는다(불투명 처리).
+function extractFunctionBody(code, name) {
+  const sig = new RegExp(`function\\s+${name}\\s*\\(`);
+  const sm = sig.exec(code);
+  if (!sm) return null;
+  let i = code.indexOf('{', sm.index);
+  if (i < 0) return null;
+  const start = i, n = code.length;
+  let depth = 0;
+  while (i < n) {
+    const c = code[i];
+    if (c === '/' && code[i + 1] === '/') { i = code.indexOf('\n', i); if (i < 0) i = n; continue; }
+    if (c === '/' && code[i + 1] === '*') { i = code.indexOf('*/', i + 2); i = i < 0 ? n : i + 2; continue; }
+    if (c === "'" || c === '"') { i = skipString(code, i, c); continue; }
+    if (c === '`') { i = skipTemplate(code, i); continue; }
+    if (c === '{') depth++;
+    else if (c === '}') { depth--; if (depth === 0) return code.slice(start, i + 1); }
+    i++;
+  }
+  return null; // 균형 안 맞음
+}
+function skipString(code, i, q) {
+  i++; while (i < code.length) { const c = code[i]; if (c === '\\') { i += 2; continue; } if (c === q) return i + 1; if (c === '\n') return i; i++; } return i;
+}
+function skipTemplate(code, i) {
+  i++; // opening backtick
+  while (i < code.length) {
+    const c = code[i];
+    if (c === '\\') { i += 2; continue; }
+    if (c === '`') return i + 1;
+    if (c === '$' && code[i + 1] === '{') { i = skipTemplateExpr(code, i + 2); continue; }
+    i++;
+  }
+  return i;
+}
+function skipTemplateExpr(code, i) { // i는 ${ 다음. 균형 } 까지(중첩 템플릿 포함).
+  let depth = 1;
+  while (i < code.length) {
+    const c = code[i];
+    if (c === "'" || c === '"') { i = skipString(code, i, c); continue; }
+    if (c === '`') { i = skipTemplate(code, i); continue; }
+    if (c === '{') depth++;
+    else if (c === '}') { depth--; if (depth === 0) return i + 1; }
+    i++;
+  }
+  return i;
+}
+const norm = s => s.replace(/\s+/g, ' ').trim();
+
+// 객체 리터럴 추출 (const NAME = { ... }) — 포켓몬 EVOLVE 등.
+function extractObjectLiteral(code, name) {
+  const re = new RegExp(`\\b(?:const|let|var)\\s+${name}\\s*=\\s*`);
+  const m = re.exec(code);
+  if (!m) return null;
+  let i = code.indexOf('{', m.index);
+  if (i < 0) return null;
+  const start = i, n = code.length; let depth = 0;
+  while (i < n) {
+    const c = code[i];
+    if (c === '/' && code[i + 1] === '/') { i = code.indexOf('\n', i); if (i < 0) i = n; continue; }
+    if (c === '/' && code[i + 1] === '*') { i = code.indexOf('*/', i + 2); i = i < 0 ? n : i + 2; continue; }
+    if (c === "'" || c === '"') { i = skipString(code, i, c); continue; }
+    if (c === '`') { i = skipTemplate(code, i); continue; }
+    if (c === '{') depth++;
+    else if (c === '}') { depth--; if (depth === 0) return code.slice(start, i + 1); }
+    i++;
+  }
+  return null;
+}
+
+// ═══════════════════════════════════════════════════════════
+// 검사 1: 문법 (FAIL)
+// ═══════════════════════════════════════════════════════════
+for (const g of GAMES) {
+  if (!g.script) { add('SKIP', 'syntax', `${g.key}: 스크립트 없음`); continue; }
+  try { new vm.Script(g.script, { filename: g.file }); add('OK', 'syntax', `${g.key}: 문법 OK`); }
+  catch (e) { add('FAIL', 'syntax', `${g.key}: ${e.message}`); }
+}
+
+// ═══════════════════════════════════════════════════════════
+// 검사 2: 포켓몬 비중복
+//   FAIL = 야생 풀(id:N) 끼리 게임 간 겹침 — 엄밀한 불변 규칙.
+//   WARN = 야생∪진화(EVOLVE.to) 기준 같은 종이 두 게임에서 얻어짐 — 설계 판단.
+// ═══════════════════════════════════════════════════════════
+function pokemonSets(g) {
+  const pool = new Set([...g.script.matchAll(/\bid\s*:\s*(\d+)/g)].map(m => +m[1]));
+  const ev = extractObjectLiteral(g.script, 'EVOLVE');
+  const evo = new Set(ev ? [...ev.matchAll(/\bto\s*:\s*(\d+)/g)].map(m => +m[1]) : []);
+  return { pool, evo, obtain: new Set([...pool, ...evo]) };
+}
+{
+  const sets = GAMES.filter(g => g.script).map(g => ({ key: g.key, ...pokemonSets(g) }));
+  for (const s of sets) {
+    if (s.pool.size === 0) add('SKIP', 'pokemon', `${s.key}: id 추출 0개 (패턴 변경?)`);
+    else if (!QUIET) add('OK', 'pokemon', `${s.key}: 야생 ${s.pool.size}종 (+진화 ${s.evo.size})`);
+  }
+  let hard = false;
+  for (let a = 0; a < sets.length; a++)
+    for (let b = a + 1; b < sets.length; b++) {
+      const wild = [...sets[a].pool].filter(x => sets[b].pool.has(x));
+      if (wild.length) { hard = true; add('FAIL', 'pokemon', `야생 풀 겹침 ${sets[a].key} ∩ ${sets[b].key}: ${wild.sort((x,y)=>x-y).join(', ')}`); }
+      // 야생∪진화 교집합에서, 야생끼리 겹친 건(=FAIL) 빼고 남는 = 진화 경로로만 겹친 소프트 케이스
+      const softOnly = [...sets[a].obtain].filter(x => sets[b].obtain.has(x) && !(sets[a].pool.has(x) && sets[b].pool.has(x)));
+      if (softOnly.length) add('WARN', 'pokemon', `같은 종이 두 게임에서 얻어짐 ${sets[a].key}↔${sets[b].key}: ${softOnly.map(id => `${id}[${sets[a].evo.has(id)?'진화':'야생'}/${sets[b].evo.has(id)?'진화':'야생'}]`).join(' ')}`);
+    }
+  if (!hard && sets.every(s => s.pool.size)) add('OK', 'pokemon', '야생 풀 4게임 비중복 ✅');
+}
+
+// ═══════════════════════════════════════════════════════════
+// 검사 3: localStorage 프리픽스 분리 (FAIL — 충돌 시 데이터 혼선)
+// ═══════════════════════════════════════════════════════════
+{
+  const usage = {};
+  for (const g of GAMES) {
+    if (!g.script) continue;
+    const pfx = new Set();
+    for (const m of g.script.matchAll(/localStorage\.(?:get|set|remove)Item\(\s*['"]([a-zA-Z0-9_-]+?)-/g)) pfx.add(m[1] + '-');
+    g.usedPrefixes = [...pfx];
+    for (const p of pfx) (usage[p] ||= []).push(g.key);
+  }
+  for (const g of GAMES) {
+    if (!g.script) continue;
+    const exp = g.prefix;
+    const others = g.usedPrefixes.filter(p => p !== exp);
+    if (!g.usedPrefixes.includes(exp)) add('WARN', 'storage', `${g.key}: 기대 프리픽스 ${exp} 미사용 (실제: ${g.usedPrefixes.join(',')||'없음'})`);
+    if (others.length) add('WARN', 'storage', `${g.key}: 예상 외 프리픽스 ${others.join(',')}`);
+  }
+  let collision = false;
+  for (const [p, ks] of Object.entries(usage)) if (ks.length > 1) { collision = true; add('FAIL', 'storage', `프리픽스 ${p} 를 ${ks.join(',')} 가 공유 (충돌)`); }
+  if (!collision) add('OK', 'storage', 'localStorage 프리픽스 게임별 분리 ✅');
+}
+
+// ═══════════════════════════════════════════════════════════
+// 검사 4: 엔진 함수 패리티 / 드리프트 (WARN — 검토 필요)
+//   기준 math 대비 english·korean 본문 일치 여부(공백 정규화).
+//   social은 compact 변형이라 누락/별칭은 정보성(OK), 실패 아님.
+// ═══════════════════════════════════════════════════════════
+{
+  const base = GAMES.find(g => g.key === 'math');
+  const bodies = {};
+  for (const g of GAMES) {
+    bodies[g.key] = {};
+    for (const fn of ENGINE_FUNCS) {
+      const b = g.script ? extractFunctionBody(g.script, fn) : null;
+      bodies[g.key][fn] = b ? norm(b) : null;
+    }
+  }
+  let drift = 0, missing = 0, allowed = 0;
+  for (const fn of ENGINE_FUNCS) {
+    const bf = bodies.math[fn];
+    if (!bf) { add('WARN', 'parity', `math: 엔진 함수 ${fn} 없음 (목록/구현 확인)`); missing++; continue; }
+    for (const g of GAMES) {
+      if (g.key === 'math') continue;
+      const cf = bodies[g.key][fn];
+      if (cf === null) {
+        if (g.full) { add('WARN', 'parity', `${g.key}: 엔진 함수 ${fn} 누락 (math엔 있음)`); missing++; }
+        // social 누락은 정보성 — 별칭(goTrainer 등) 가능
+      } else if (cf !== bf && g.full) {
+        if (KNOWN_DIVERGENT.has(fn)) { allowed++; continue; } // 과목 주입 훅 — 정상
+        add('WARN', 'parity', `${g.key}.${fn} 본문이 math와 다름 (의도적 분기인지 확인)`); drift++;
+      }
+    }
+  }
+  const note = allowed ? ` (과목 훅 ${allowed}건 정상분기 제외)` : '';
+  if (!drift && !missing) add('OK', 'parity', `엔진 함수 ${ENGINE_FUNCS.length}개 math/eng/kor 동기화 ✅${note}`);
+}
+
+// ═══════════════════════════════════════════════════════════
+// 검사 5: 게임 간 이동 링크 4×3 (FAIL — 누락 시 네비 깨짐)
+// ═══════════════════════════════════════════════════════════
+{
+  let ok = true;
+  for (const g of GAMES) {
+    if (!g.html) continue;
+    const missing = GAMES.filter(o => o.key !== g.key && !g.html.includes(o.file)).map(o => o.file);
+    if (missing.length) { ok = false; add('FAIL', 'links', `${g.key}: 타 게임 링크 누락 → ${missing.join(', ')}`); }
+  }
+  if (ok) add('OK', 'links', '게임 간 4×3 링크 완비 ✅');
+}
+
+// ═══════════════════════════════════════════════════════════
+// 검사 6: 콘텐츠 스모크 (best-effort) — genQuestion N회 실행 검증
+//   콘텐츠 영역(스크립트 시작 ~ '게임 상태' 마커)만 DOM 셸과 함께 eval.
+//   파싱/실행 불가 → SKIP, 콘텐츠 규칙 위반 → FAIL.
+// ═══════════════════════════════════════════════════════════
+for (const g of GAMES) {
+  if (!g.script) { add('SKIP', 'smoke', `${g.key}: 스크립트 없음`); continue; }
+  const cut = g.script.search(/게임 상태/);
+  const slice = cut > 0 ? g.script.slice(0, cut) : null;
+  if (!slice) { add('SKIP', 'smoke', `${g.key}: '게임 상태' 경계 마커 못 찾음`); continue; }
+  // DOM/타이머 셸 (콘텐츠 로드 중 우발적 DOM 접근 방어)
+  const elShim = new Proxy({}, { get: () => () => elShim, set: () => true });
+  const sandbox = {
+    Math, JSON, Date, parseInt, parseFloat, isNaN, Number, String, Array, Object, RegExp,
+    document: { getElementById: () => elShim, querySelector: () => elShim, querySelectorAll: () => [], createElement: () => elShim, body: elShim },
+    window: {}, console: { log(){}, warn(){}, error(){} },
+    setTimeout: () => 0, clearTimeout: () => {}, setInterval: () => 0,
+    localStorage: { getItem: () => null, setItem(){}, removeItem(){} },
+    __ERR__: null, __BAD__: [],
+    // 'steps 마지막=정답'은 계산 스캐폴드(math/english) 규칙. 국어 문장조립/사회는 분할 메커니즘이 달라 제외.
+    __ENFORCE_STEPS__: g.key === 'math' || g.key === 'english',
+  };
+  const harness = `
+    ;(function(){
+      if (typeof genQuestion !== 'function') { __ERR__ = 'genQuestion 없음'; return; }
+      function bad(m){ if(__BAD__.length<8) __BAD__.push(m); }
+      for (var n=0;n<2000;n++){
+        var tier=1+(n%5), roll=n%37, q;
+        try { q = genQuestion(tier, roll); } catch(e){ bad('genQuestion(t'+tier+',r'+roll+') throw: '+e.message); continue; }
+        if (!q || typeof q!=='object'){ bad('t'+tier+' r'+roll+': 반환 없음'); continue; }
+        if (!q.text || typeof q.text!=='string'){ bad('t'+tier+' r'+roll+': text 없음'); }
+        if (Array.isArray(q.choices)){
+          if (q.choices.length<2) bad('MC 보기<2: '+JSON.stringify(q.choices));
+          var seen={}; for (var k=0;k<q.choices.length;k++){ var v=String(q.choices[k]); if(seen[v]) bad('MC 보기중복: '+v); seen[v]=1; }
+          if (q.answer!=null && q.choices.map(String).indexOf(String(q.answer))<0) bad('MC 정답 보기에 없음: ans='+q.answer+' choices='+JSON.stringify(q.choices));
+        } else if (q.answer!=null && q.type!=='write'){
+          if (/[\\s,]/.test(String(q.answer))) bad('입력형 정답에 공백/쉼표: "'+q.answer+'"');
+        }
+        if (__ENFORCE_STEPS__ && Array.isArray(q.steps) && q.steps.length){
+          var last=q.steps[q.steps.length-1];
+          if (last && last.answer!=null && q.answer!=null && String(last.answer)!==String(q.answer))
+            bad('분할 마지막단계 answer('+last.answer+')≠문제 answer('+q.answer+')');
+        }
+      }
+    })();
+  `;
+  try {
+    const ctx = vm.createContext(sandbox);
+    new vm.Script(slice + harness, { filename: g.file + '#content' }).runInContext(ctx, { timeout: 5000 });
+    if (sandbox.__ERR__) add('SKIP', 'smoke', `${g.key}: ${sandbox.__ERR__}`);
+    else if (sandbox.__BAD__.length) for (const b of sandbox.__BAD__) add('FAIL', 'smoke', `${g.key}: ${b}`);
+    else add('OK', 'smoke', `${g.key}: genQuestion 2000회 무결 ✅`);
+  } catch (e) {
+    add('SKIP', 'smoke', `${g.key}: 콘텐츠 eval 불가 — ${e.message.split('\n')[0]}`);
+  }
+}
+
+// ── 출력 ──────────────────────────────────────────────────
+const order = { FAIL: 0, WARN: 1, SKIP: 2, OK: 3 };
+const icon = { FAIL: '❌', WARN: '⚠️ ', SKIP: '⏭️ ', OK: '✅' };
+const counts = { FAIL: 0, WARN: 0, SKIP: 0, OK: 0 };
+for (const r of results) counts[r.sev]++;
+
+const show = r => !(QUIET && r.sev === 'OK');
+for (const r of [...results].sort((a, b) => order[a.sev] - order[b.sev] || a.check.localeCompare(b.check))) {
+  if (show(r)) console.log(`${icon[r.sev]} [${r.check}] ${r.msg}`);
+}
+console.log('─'.repeat(56));
+console.log(`FAIL ${counts.FAIL}  ·  WARN ${counts.WARN}  ·  SKIP ${counts.SKIP}  ·  OK ${counts.OK}`);
+process.exit(counts.FAIL > 0 ? 1 : 0);
