@@ -181,12 +181,12 @@ function goTrainer() { renderTrainer(); showScreen('trainerScreen'); }
 
 function hasMegaStone() { return game.vmaxCleared.size > 0; }
 
-function ballGrad(name) { // 등급별 몬스터볼 색 (상=등급색, 중=검정 띠, 하=흰색)
-    const c = name === '마스터볼' ? '#7b3fb0' : name === '하이퍼볼' ? '#f0b010' : name === '슈퍼볼' ? '#2f7fd0' : '#ee4040';
-    return `linear-gradient(180deg, ${c} 0%, ${c} 46%, #2f3a2e 46%, #2f3a2e 54%, #f8f8f8 54%, #f8f8f8 100%)`;
+function ballSprite(name) { // 공식 아이템 스프라이트 (PokeAPI, 포켓몬과 같은 소스)
+    const f = name === '마스터볼' ? 'master-ball' : name === '하이퍼볼' ? 'ultra-ball' : name === '슈퍼볼' ? 'great-ball' : 'poke-ball';
+    return SPRITE.replace('/pokemon/', '/items/') + f + '.png';
 }
-function ballIcon(name) { // 버튼용 미니 몬스터볼 (등급색) — 야구공 이모지 대체
-    return `<span style="display:inline-block;width:15px;height:15px;border-radius:50%;border:2px solid #2f3a2e;background:${ballGrad(name)};vertical-align:middle;margin-right:5px;"></span>`;
+function ballIcon(name) { // 버튼용 — 등급별 실제 몬스터볼 스프라이트 (야구공 이모지 대체)
+    return `<img src="${ballSprite(name)}" style="width:20px;height:20px;vertical-align:middle;image-rendering:pixelated;margin-right:4px;">`;
 }
 
 function pickBall() {
@@ -431,7 +431,8 @@ function throwBall() {
 
     const ballEl = $('thrownBall');
     ballEl.className = 'thrown-ball flying';
-    ballEl.style.background = ballGrad(ball.name); // 날아가는 볼도 등급 색으로
+    ballEl.style.background = `url('${ballSprite(ball.name)}') center/contain no-repeat`; // 등급별 실제 볼 그림
+    ballEl.style.border = 'none';
     setTimeout(() => {
         const sprite = $('enemySprite');
         sprite.classList.remove('idle'); sprite.classList.add('captured');
