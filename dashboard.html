@@ -74,6 +74,13 @@ const GAMES = [
     { key:'english', name:'영어',  emoji:'🔤', prefix:'pokeeng-',  color:'#1565c0' },
     { key:'korean',  name:'국어',  emoji:'📖', prefix:'pokekor-',  color:'#8e44ad' },
 ];
+// stats의 내부 키 → 한글 영역 이름 (각 게임의 CATS와 일치시켜 유지. 매핑에 없으면 키 그대로 표시)
+const LABELS = {
+    math:    { multBasic:'곱셈 기초', multAdv:'곱셈 고급', divBasic:'나눗셈 기초', divAdv:'몫과 나머지', inverse:'역산·검산', word:'문장제', angle:'각도' },
+    social:  { map:'지도 읽기', his:'지역의 역사', gov:'공공기관·참여' },
+    english: { alpha:'알파벳', phonics:'파닉스', vocab:'단어', spell:'스펠링', talk:'회화', sent:'문장', listen:'듣기' },
+    korean:  { word:'낱말', spell:'맞춤법', honor:'높임말·문장', sent:'문장 규칙', idiom:'속담·관용어', read:'독해(읽기)' },
+};
 const get = (p, k, def) => { try { return JSON.parse(localStorage.getItem(p + k) || def); } catch (e) { return JSON.parse(def); } };
 const num = (p, k) => parseInt(localStorage.getItem(p + k) || '0', 10) || 0;
 const esc = s => String(s).replace(/[&<>]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;' }[c]));
@@ -102,10 +109,11 @@ function card(g) {
 
     // 단원/영역별 정답률
     let totalC = 0, totalT = 0;
+    const labels = LABELS[g.key] || {};
     const rows = Object.entries(stats).map(([k, s]) => {
         const c = (s && s.c) || 0, t = (s && s.t) || 0; totalC += c; totalT += t;
         const pct = t ? Math.round(c / t * 100) : 0;
-        return { k, c, t, pct };
+        return { k, label: labels[k] || k, c, t, pct };
     }).filter(r => r.t > 0).sort((a, b) => a.pct - b.pct);
     const overall = totalT ? Math.round(totalC / totalT * 100) : 0;
 
@@ -114,7 +122,7 @@ function card(g) {
         : `<div class="mission">🎯 오늘의 미션: 정답 <b>${count}/${target}</b>${isToday ? '' : ' · 오늘은 아직 시작 전'}</div>`;
 
     const accRows = rows.length ? rows.map(r =>
-        `<div class="acc-row"><div class="acc-name" title="${esc(r.k)}">${esc(r.k)}</div>
+        `<div class="acc-row"><div class="acc-name" title="${esc(r.label)}">${esc(r.label)}</div>
             <div class="bar"><i style="width:${r.pct}%;background:${barColor(r.pct)}"></i></div>
             <div class="acc-val">${r.pct}% (${r.c}/${r.t})</div></div>`).join('')
         : `<div class="note">아직 푼 문제가 적어 정답률 통계가 없어요.</div>`;
