@@ -24,7 +24,7 @@
 | **오답 흐름** | `retryBattle` | 하트 소진 후 재시도 — 깎은 HP는 유지 |
 | **분할 공격(B)** | `startSplit` / `renderSplitStep` / `showSplitHint` / `answerSplit` | 한 문제를 단계별 스캐폴딩으로 분해 |
 | **원리 카드(C)** | `showPrincipleCard` | 함정 오답 교정용 개념 카드 |
-| 포획 | `readyCatch` / `throwBall` / `catchSuccess` / `flee` | 몬스터볼 연출, 도감 등록 |
+| 포획 | `readyCatch` / `pickBall` / `throwBall` / `breakOut` / `catchSuccess` / `flee` | 볼 등급별 확률 포획, 빗나감 재투척, 도감 등록 |
 | 메가/테라/VMAX | `hasMegaStone` / `activateMega` / `endMega` / `raidAvailable` | 3콤보 메가 진화, 레이드, 테라스탈 |
 | 진화·보상 | `gainProgress` / `evolvable` / `doEvolve` / `checkDaily` | EXP, 진화, 일일 보상 |
 | **트레이너 카드** | `renderTrainer` / `trainerRank` | 유형별 학습 리포트 (정답/시도 통계) |
@@ -35,6 +35,7 @@
 - 데미지: 평상시 1, 메가 진화 중 2 (레이드는 단계 학습이라 항상 1).
 - 메가 진화: 메가스톤(=VMAX 레이드 1회 클리어) 보유 + 3콤보 시 자동 발동.
 - 오답: 하트 3개 소진 → 휴식(rest) → `retryBattle`로 재도전, 깎은 HP 유지.
+- **몬스터볼 등급(전투 단위, 2026-06-16)**: 0HP 도달 시 **이번 전투 성적**으로 볼 결정(`pickBall`) — 하트3·무실수=하이퍼볼(95%), 하트2=슈퍼볼(80%), 하트1·재시도(`game.struggled`)=몬스터볼(60%), 무실수+콤보≥5=마스터볼(100%). 희귀(이로치·테라·레이드) −20%p(마스터볼 예외). 빗나가면(`breakOut`) 펑→재투척+`game.ballBonus` +8%p(pity)로 결국 포획. `goMap`이 전투 사이 `struggled`/`ballBonus` 리셋(다음 포켓몬은 몬스터볼부터). 데이터 레이어 무수정(엔진이 `game.hearts`/`combo`만 읽음).
 
 ### 1-2. 과목별 데이터 (과목마다 새로 정의 — 게임의 차별점)
 
@@ -84,6 +85,7 @@
 | **장기 플레이(출석·일일미션·이로치·진화의 돌)** | ✅ | ✅ | ✅ | ✅ |
 | **원리 카드(C) — 함정 오답 개념 교정** | ✅ `showPrincipleCard` | ✅ | ✅ | ✅ (showExpl에 principle/solution 통합) |
 | **전설 해금(8마리 → 레전드 영역)** | ✅ | ✅ | ✅ | ✅ (레지기가스) |
+| **몬스터볼 등급별 포획(전투 단위)** | ✅ `pickBall`/`breakOut` | ✅ | ✅ | ✅ |
 | 게임 간 이동 링크(타 3종) | ✅ | ✅ | ✅ | ✅ |
 
 > **과목 고유 콘텐츠(패리티 아님 — 그 과목만):** korean = 독해(`genReading`)·서술형 논술(`genWrite`/`resolveWrite`), english = 알파벳(`genAlphabet`)·파닉스(`genPhonics`). 이들은 해당 과목 교육과정 공백을 메우려 추가한 것으로 4게임 동기화 대상이 아니다. 공통 엔진 기능과 혼동하지 말 것.

@@ -108,5 +108,22 @@ try {
   ok(els.hintLine && /💡/.test(els.hintLine.textContent), 'showHintLine: 힌트 표시 (undefined 아님)');
 } catch(e){ fail++; console.log('  ❌ 원리카드 throw:', e.message); }
 
+// ── 6) 몬스터볼 등급 (전투 단위 A안) ──
+try {
+  G().struggled=false; G().ballBonus=0; G().combo=0;
+  G().enemy={id:1,name:'테스트',tera:false,shiny:false,raid:false};
+  G().hearts=3; ok(ctx.pickBall().name==='하이퍼볼','하트3·콤보<5 → 하이퍼볼');
+  G().combo=6; ok(ctx.pickBall().name==='마스터볼','하트3·콤보≥5 → 마스터볼');
+  G().combo=0; G().hearts=2; ok(ctx.pickBall().name==='슈퍼볼','하트2 → 슈퍼볼');
+  G().hearts=1; ok(ctx.pickBall().name==='몬스터볼','하트1 → 몬스터볼');
+  G().hearts=3; G().struggled=true; ok(ctx.pickBall().name==='몬스터볼','재시도(struggled) → 몬스터볼');
+  G().struggled=false; G().enemy.shiny=true; ok(ctx.pickBall().rate<=0.75+1e-9,'이로치는 포획률 −20%p');
+  // 빗나감 → 재투척 가능 + pity 증가
+  G().enemy={id:1,name:'테스트',tera:false,shiny:false,raid:false}; G().ballBonus=0; G().hearts=3; G().phase='throwing';
+  ctx.breakOut(2);
+  ok(G().phase==='catchReady','빗나감 후 다시 던질 수 있음(catchReady)');
+  ok(G().ballBonus>=0.08-1e-9,'빗나감마다 pity +8%p');
+} catch(e){ fail++; console.log('  ❌ 볼 등급 throw:', e.message); }
+
 console.log(`\n${fail?'❌':'✅'} headless-social: PASS ${pass} · FAIL ${fail}`);
 process.exit(fail?1:0);

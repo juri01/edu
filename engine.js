@@ -1,5 +1,5 @@
 // engine.js — 캐치 게임 공유 엔진 (extract.mjs 생성, 손수정 금지)
-// math/english/korean 4게임이 byte-동일하게 공유하는 함수 40개.
+// math/english/korean 4게임이 byte-동일하게 공유하는 함수 42개.
 // 데이터/생성기/과목 훅/상태는 각 data-<과목>.js 에 있다. 로드 순서: engine.js → data-*.js.
 
 function activateMega() {
@@ -23,6 +23,25 @@ function beep(freqs, dur, type) {
         osc.start(audioCtx.currentTime);
         osc.stop(audioCtx.currentTime + dur);
     } catch (e) {}
+}
+
+function breakOut(shakes) {
+    game.phase = 'catchReady';
+    playSound('wrong');
+    $('thrownBall').className = 'thrown-ball';
+    const sprite = $('enemySprite');
+    sprite.classList.remove('captured'); sprite.classList.add('appear');
+    setTimeout(() => sprite.className = 'enemy-sprite idle' + (game.enemy.tera ? ' tera' : '') + (game.enemy.raid ? ' vmax' : ''), 500);
+    if (game.enemy.tera) $('teraJewel').style.display = 'block';
+    game.ballBonus = (game.ballBonus || 0) + 0.08; // 다음 시도는 살짝 더 잘 잡힘
+    const near = shakes >= 2 ? `흔들흔들 ${shakes}번! 거의 잡을 뻔했는데` : '아쉽다';
+    setDialog(`앗! ${near}… <span class="em">${game.enemy.name}</span>${ga(game.enemy.name)} 빠져나왔다!`);
+    const ball = pickBall(); game.ball = ball;
+    setTimeout(() => {
+        $('battleActions').innerHTML = `
+            <button class="pixel-btn red" onclick="throwBall()" style="font-size:1.05rem;">&#x26BE; ${ball.name} 다시 던지기!</button>
+            <button class="pixel-btn" onclick="flee()">도망가기</button>`;
+    }, 700);
 }
 
 function catchSuccess() {
@@ -150,6 +169,7 @@ function goDex() {
 }
 
 function goMap() {
+    game.struggled = false; game.ballBonus = 0; // 전투 사이 볼 등급 리셋 (다음 포켓몬은 몬스터볼부터)
     endMega(); // 메가 진화는 배틀이 끝나면 해제 (콤보는 유지)
     updateMapUI();
     showScreen('mapScreen');
@@ -160,6 +180,18 @@ function goTitle() { showScreen('titleScreen'); }
 function goTrainer() { renderTrainer(); showScreen('trainerScreen'); }
 
 function hasMegaStone() { return game.vmaxCleared.size > 0; }
+
+function pickBall() {
+    const h = game.hearts, bonus = game.ballBonus || 0;
+    let ball;
+    if (game.struggled || h <= 1) ball = { name: '몬스터볼', rate: 0.60 };
+    else if (h === 2)             ball = { name: '슈퍼볼', rate: 0.80 };
+    else                          ball = (game.combo >= 5) ? { name: '마스터볼', rate: 1.00 } : { name: '하이퍼볼', rate: 0.95 };
+    if (ball.name !== '마스터볼' && game.enemy && (game.enemy.shiny || game.enemy.tera || game.enemy.raid))
+        ball.rate = Math.max(0.4, ball.rate - 0.2); // 희귀 개체는 더 어렵게 — 좋은 볼이 빛남
+    ball.rate = Math.min(1, ball.rate + bonus);     // 빗나갈수록 살짝↑ (좌절 방지 pity)
+    return ball;
+}
 
 function playSound(kind) {
     if (kind === 'correct') beep([523, 659, 784], 0.32);
@@ -180,10 +212,12 @@ function raidAvailable(key) {
 
 function readyCatch() {
     game.phase = 'catchReady';
+    const ball = pickBall(); game.ball = ball;
     $('questionArea').innerHTML = '';
     $('hintLine').className = 'hint-line';
+    setDialog(`잘 싸웠어! <span class="em">${game.enemy.name}</span>${ga(game.enemy.name)} 지쳤다 — <b>${ball.name}</b>(으)로 잡아 보자!`);
     $('battleActions').innerHTML = `
-        <button class="pixel-btn red" onclick="throwBall()" style="font-size:1.05rem;">&#x26BE; 몬스터볼 던지기!</button>`;
+        <button class="pixel-btn red" onclick="throwBall()" style="font-size:1.05rem;">&#x26BE; ${ball.name} 던지기!</button>`;
 }
 
 function renderDex() {
@@ -266,6 +300,7 @@ function retryBattle() {
     if (game.phase !== 'rest') return;
     game.hearts = 3;
     game.missStreak = 0;
+    game.struggled = true; // 재도전 = 이번 포켓몬은 몬스터볼
     game.phase = 'resolving';
     updateBattleUI();
     playSound('encounter');
@@ -379,35 +414,33 @@ function startSplit() {
 function throwBall() {
     if (game.phase !== 'catchReady') return;
     game.phase = 'throwing';
+    const ball = game.ball || { name: '몬스터볼', rate: 0.6 };
     $('battleActions').innerHTML = '';
-    setDialog('몬스터볼을 던졌다!');
+    setDialog(`${ball.name}을(를) 던졌다!`);
     playSound('throw');
+    const caught = Math.random() < ball.rate;
+    const shakeTarget = caught ? 3 : 1 + Math.floor(Math.random() * 2); // 잡으면 3번, 빗나가면 1~2번
 
-    const ball = $('thrownBall');
-    ball.className = 'thrown-ball flying';
-
-    // 볼 도착 → 포켓몬 흡수
+    const ballEl = $('thrownBall');
+    ballEl.className = 'thrown-ball flying';
     setTimeout(() => {
         const sprite = $('enemySprite');
-        sprite.classList.remove('idle');
-        sprite.classList.add('captured');
+        sprite.classList.remove('idle'); sprite.classList.add('captured');
         $('teraJewel').style.display = 'none';
-        ball.className = 'thrown-ball landed';
+        ballEl.className = 'thrown-ball landed';
     }, 680);
 
-    // 흔들기 3번
     let shakes = 0;
     const shakeInterval = setInterval(() => {
         shakes++;
-        const ballEl = $('thrownBall');
-        ballEl.classList.remove('shaking');
-        void ballEl.offsetWidth; // 애니메이션 재시작
-        ballEl.classList.add('shaking');
+        const el = $('thrownBall');
+        el.classList.remove('shaking'); void el.offsetWidth; el.classList.add('shaking');
         playSound('shake');
         setDialog('흔들흔들' + '...'.repeat(shakes));
-        if (shakes >= 3) {
+        if (shakes >= shakeTarget) {
             clearInterval(shakeInterval);
-            setTimeout(catchSuccess, 800);
+            if (caught) setTimeout(catchSuccess, 800);
+            else setTimeout(() => breakOut(shakes), 600);
         }
     }, 900);
 }

@@ -21,6 +21,7 @@ const SHARED = [
   'retryBattle','setDialog','showBriefing','showHintLine','showPrincipleCard','showScreen',
   'showSplitHint','startEncounter','startSplit','throwBall','toast','todayKey','trainerRank',
   'updateBattleUI','updateMapUI','weightedQuestion','ymdShift',
+  'pickBall','breakOut', // 2026-06-16 몬스터볼 등급별 포획(전투 단위)
 ];
 
 const [, , GAME, KEY] = process.argv;
