@@ -5,8 +5,9 @@
 //   1) 정적 서빙 — 폴더의 *.html / *.js / *.css / 이미지를 http://localhost 로 제공
 //      → 멀티파일(engine.js + data-*.js) 게임이 깔끔히 로드되고, 동일 origin이라
 //        dashboard 가 4게임 localStorage 를 직접 읽을 수 있다.
-//   2) POST /grade — 서술형(논술) 실시간 AI 채점 (키를 서버가 쥠). 지금은 스텁(501)
-//      → 게임은 서버 없거나 /grade 미구현이면 객관조건 폴백으로 무중단.
+//   2) POST /grade — 서술형(논술) 실시간 AI 채점 (키를 서버가 쥠, env ANTHROPIC_API_KEY).
+//      Messages API([4국03]+모범답안)로 {pass,feedback} 반환. 키 없거나 오류면 {fallback:true}
+//      → 게임은 서버 없거나 폴백 신호면 객관조건(글자수·핵심어·종결·목적어)으로 무중단.
 //
 // 보안: 127.0.0.1 만 바인드(외부 노출 없음), 경로 탈출 차단, 키·아이 글은 이 PC에 머묾.
 // 실행: node server.mjs   (포트: env PORT 또는 8787)
@@ -19,6 +20,11 @@ import { dirname, join, normalize, extname } from 'node:path';
 const ROOT = dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT) || 4733; // 흔치 않은 포트 (충돌 시 자동 +1 재시도)
 const HOST = '127.0.0.1';
+
+// 서술형 AI 채점 설정 — 키는 이 PC에만(env). 의존성 0 유지를 위해 SDK 대신 내장 fetch 사용.
+const API_KEY = process.env.ANTHROPIC_API_KEY;            // 없으면 /grade 는 폴백 응답 → 게임이 객관조건 채점
+const GRADE_MODEL = process.env.GRADE_MODEL || 'claude-haiku-4-5'; // 초4 짧은 문장·실시간이라 Haiku 4.5. 더 풍부한 피드백 원하면 GRADE_MODEL=claude-opus-4-8
+const GRADE_TIMEOUT_MS = 9000;
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -49,8 +55,8 @@ function indexPage() {
 <style>body{font:16px/1.6 system-ui;max-width:560px;margin:48px auto;padding:0 16px}
 h1{font-size:20px}a{color:#2563eb}li{margin:.3em 0}small{color:#777}</style>
 <h1>🎮 캐치 게임 — 로컬 서버</h1><ul>${links}</ul>
-<p><small>로컬 우선 아키텍처. 서술형 AI 채점은 <code>POST /grade</code>(준비 중).
-대시보드는 곧 <code>/dashboard.html</code>.</small></p>`;
+<p><small>로컬 우선 아키텍처. 서술형 AI 채점: <code>POST /grade</code> (${API_KEY ? '활성 · ' + GRADE_MODEL : '키 없음 → 객관조건 폴백'}).
+부모 대시보드: <a href="/dashboard.html">/dashboard.html</a>.</small></p>`;
 }
 
 async function readGradeBody(req) {
@@ -60,19 +66,98 @@ async function readGradeBody(req) {
   catch { return null; }
 }
 
+// 서술형(국어 쓰기 [4국03]) AI 채점 — Messages API 직접 호출(raw fetch, 의존성 0).
+// 입력: { answer, question:{ text, model(모범답안), points, must:[], needObject, needEnding, minLen, cat } }
+// 반환: { pass:boolean, feedback:string } (구조화 출력으로 보장). 실패 시 throw → 호출부가 폴백.
+const stripTags = s => String(s || '').replace(/<[^>]+>/g, '').replace(/&[a-z#0-9]+;/gi, ' ').trim();
+
+async function gradeWrite(body) {
+  const answer = String(body && body.answer || '').trim();
+  if (!answer) throw new Error('empty-answer');
+  const q = (body && body.question) || {};
+  const cond = [
+    q.must && q.must.length ? `핵심 낱말: ${q.must.join(', ')}` : null,
+    q.needEnding ? '문장을 ~다/~요로 끝맺기' : null,
+    q.needObject ? '목적어(을/를) 넣기' : null,
+    q.minLen ? `최소 ${q.minLen}자` : null,
+  ].filter(Boolean).join(' · ') || '(특별한 형식 조건 없음)';
+
+  const system =
+    '너는 초등학교 4학년 국어 "쓰기" 담당 선생님이다. 2022 개정 성취기준 [4국03](자신의 생각을 문장으로 표현하기)에 따라 ' +
+    '아이가 쓴 한두 문장 답을 채점한다. 정확히 모범답안과 같을 필요는 없고, 같은 취지로 조건을 갖추고 의미가 통하면 통과(pass=true)다. ' +
+    '형식 조건(핵심 낱말·끝맺기·목적어·글자수)뿐 아니라 의미가 자연스러운지도 본다. ' +
+    '태도: 초4 눈높이로 따뜻하고 구체적으로, 절대 기죽이지 않는다. 통과면 무엇을 잘했는지, 미흡하면 한 가지만 더하면 좋은지 부드럽게 짚는다. ' +
+    'feedback은 한국어 1~2문장으로 아이에게 직접 말하듯 쓴다.';
+  const user =
+    `[문제] ${stripTags(q.text)}\n` +
+    `[조건] ${cond}\n` +
+    (q.model ? `[모범답안 예시] ${stripTags(q.model)}\n` : '') +
+    (q.points ? `[채점 포인트] ${stripTags(q.points)}\n` : '') +
+    `\n[아이가 쓴 답]\n${answer}`;
+
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), GRADE_TIMEOUT_MS);
+  try {
+    const r = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        'x-api-key': API_KEY,
+        'anthropic-version': '2023-06-01',
+      },
+      body: JSON.stringify({
+        model: GRADE_MODEL,
+        max_tokens: 400,
+        system,
+        messages: [{ role: 'user', content: user }],
+        // 구조화 출력 — 응답을 {pass, feedback} JSON으로 강제
+        output_config: {
+          format: {
+            type: 'json_schema',
+            schema: {
+              type: 'object',
+              properties: {
+                pass: { type: 'boolean' },
+                feedback: { type: 'string' },
+              },
+              required: ['pass', 'feedback'],
+              additionalProperties: false,
+            },
+          },
+        },
+      }),
+      signal: ctrl.signal,
+    });
+    if (!r.ok) throw new Error('api-' + r.status);
+    const data = await r.json();
+    if (data.stop_reason === 'refusal') throw new Error('refusal');
+    const text = (data.content || []).find(b => b.type === 'text');
+    if (!text || !text.text) throw new Error('no-text');
+    const parsed = JSON.parse(text.text); // 구조화 출력이라 유효 JSON 보장
+    return { pass: !!parsed.pass, feedback: String(parsed.feedback || '') };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 const server = createServer(async (req, res) => {
   try {
     const url = new URL(req.url, 'http://localhost'); // pathname 만 사용
 
-    // ── 서술형 채점 엔드포인트 (스텁) ──
+    // ── 서술형 채점 엔드포인트 ([4국03] AI 채점, 키는 서버 보관) ──
     if (url.pathname === '/grade') {
       if (req.method !== 'POST') return send(res, 405, 'POST only');
       const body = await readGradeBody(req);
       if (!body) return send(res, 400, 'invalid JSON');
-      // TODO: Claude API(claude-sonnet-4-6/haiku-4-5)로 [4국03] 성취기준+모범답안 기반 채점.
-      //       키는 env ANTHROPIC_API_KEY. 지금은 미구현 → 게임이 객관조건 폴백 사용.
-      return send(res, 501, JSON.stringify({ error: 'grade-not-implemented', fallback: true }),
-        MIME['.json']);
+      // 키 없으면 폴백 신호 → 게임이 객관조건(글자수·핵심어·종결·목적어)으로 무중단 채점
+      if (!API_KEY) return send(res, 200, JSON.stringify({ fallback: true, reason: 'no-key' }), MIME['.json']);
+      try {
+        const result = await gradeWrite(body);
+        return send(res, 200, JSON.stringify({ ...result, by: 'ai', model: GRADE_MODEL }), MIME['.json']);
+      } catch (e) {
+        // 타임아웃·API 오류·거부 등 → 폴백(게임 무중단). 아이 글·키는 외부로 안 나감(이 호출 외).
+        return send(res, 200, JSON.stringify({ fallback: true, reason: String(e && e.message || e) }), MIME['.json']);
+      }
     }
 
     if (req.method !== 'GET' && req.method !== 'HEAD') return send(res, 405, 'GET only');

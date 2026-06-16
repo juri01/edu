@@ -1817,27 +1817,67 @@ function answerInput() {
 }
 
 // ════ 서술형(논술) 처리 — 조건 자동 확인 + 자기확인 폴백, 하트 차감 없음 ════
-function resolveWrite(forced) {
+// 서술형 AI 채점 — 동일 origin 로컬 /grade 호출. 서버 없거나 폴백 신호면 null → 객관조건 폴백.
+async function gradeWriteAI(q, val) {
+    try {
+        const r = await fetch('/grade', {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ answer: val, question: {
+                text: q.text, model: q.model, points: q.points,
+                must: q.must || [], needObject: !!q.needObject, needEnding: !!q.needEnding,
+                minLen: q.minLen || 0, cat: q.cat } }),
+        });
+        if (!r.ok) return null;
+        const data = await r.json();
+        if (!data || data.fallback || typeof data.pass !== 'boolean') return null;
+        return { pass: data.pass, feedback: String(data.feedback || '') };
+    } catch (e) { return null; } // 오프라인·서버 없음 → 폴백
+}
+
+async function resolveWrite(forced) {
     if (game.phase !== 'question') return;
     const q = game.currentQ;
     const ta = $('qWrite');
     const val = (ta && ta.value || '').trim();
     if (!val) { setDialog('생각을 한 문장 써 보자! ✍️'); return; }
     game.lastAnswer = val;
+    // 객관 조건 (폴백 채점 + 자기확인 제출 안내용)
     const miss = [];
     const charLen = val.replace(/\s/g, '').length;
     if (q.minLen && charLen < q.minLen) miss.push(`조금 더 길게 (${q.minLen}자쯤)`);
     if (q.must) for (const k of q.must) if (!val.includes(k)) miss.push(`‘${k}’ 넣기`);
     if (q.needObject && !/[을를]/.test(val)) miss.push('‘무엇을’(을/를) 넣기');
     if (q.needEnding && !/([다요죠까네군자라][.!?]?|[!?])\s*$/.test(val)) miss.push('문장을 ‘~다/~요’로 끝맺기');
-    if (!forced && miss.length) {
-        setDialog(`거의 다 됐어! 이런 점을 더해 볼까? — <b>${miss.join(', ')}</b>`);
-        $('battleActions').innerHTML = `
-            <button class="pixel-btn red" onclick="resolveWrite(false)">&#x270D;&#xFE0F; 다시 제출</button>
-            <button class="pixel-btn gold" onclick="resolveWrite(true)">이만하면 됐어! (제출)</button>
-            <button class="pixel-btn" onclick="flee()">도망가기</button>`;
-        if (ta) ta.focus();
-        return;
+    let aiFeedback = '';
+    if (!forced) {
+        // 1) 로컬 서버 AI 채점 시도 → 2) 실패하면 객관조건 폴백 (기존 동작)
+        game.phase = 'grading';
+        setDialog('토게피가 글을 꼼꼼히 읽고 있어... ✍️');
+        $('battleActions').innerHTML = '';
+        const ai = await gradeWriteAI(q, val);
+        if (game.phase !== 'grading') return; // 그 사이 화면이 바뀌었으면 중단
+        game.phase = 'question';
+        if (ai) {
+            aiFeedback = ai.feedback;
+            if (!ai.pass) { // 미흡 — AI 피드백 + 다시 제출/자기확인 제출
+                setDialog(`✍️ ${ai.feedback}`);
+                $('battleActions').innerHTML = `
+                    <button class="pixel-btn red" onclick="resolveWrite(false)">&#x270D;&#xFE0F; 다시 제출</button>
+                    <button class="pixel-btn gold" onclick="resolveWrite(true)">이만하면 됐어! (제출)</button>
+                    <button class="pixel-btn" onclick="flee()">도망가기</button>`;
+                if (ta) ta.focus();
+                return;
+            }
+        } else if (miss.length) { // 폴백: 객관조건 미달
+            setDialog(`거의 다 됐어! 이런 점을 더해 볼까? — <b>${miss.join(', ')}</b>`);
+            $('battleActions').innerHTML = `
+                <button class="pixel-btn red" onclick="resolveWrite(false)">&#x270D;&#xFE0F; 다시 제출</button>
+                <button class="pixel-btn gold" onclick="resolveWrite(true)">이만하면 됐어! (제출)</button>
+                <button class="pixel-btn" onclick="flee()">도망가기</button>`;
+            if (ta) ta.focus();
+            return;
+        }
     }
     game.phase = 'resolving';
     playSound('correct');
@@ -1851,7 +1891,7 @@ function resolveWrite(forced) {
     game.enemy.hp = Math.max(0, game.enemy.hp - dmg);
     if (!game.mega && game.combo >= 3 && hasMegaStone() && game.enemy.hp > 0) activateMega();
     updateBattleUI();
-    const lead = (forced && miss.length) ? '스스로 점검하고 제출했어, 멋져! ' : '조건을 잘 갖춰 썼어! ';
+    const lead = aiFeedback ? `${aiFeedback}<br>` : ((forced && miss.length) ? '스스로 점검하고 제출했어, 멋져! ' : '조건을 잘 갖춰 썼어! ');
     const body = `${lead}<br><b>✍️ 내가 쓴 글</b><br><span style="color:#1565c0;">${val}</span>`
         + `<br><br><b>📝 모범 답안</b><br>${q.model}`
         + (q.points ? `<br><span style="font-size:0.85rem; color:#666;">평가 포인트: ${q.points}</span>` : '');

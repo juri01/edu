@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>학습 대시보드 — 부모용</title>
+<!--
+  dashboard.html — 부모용 학습현황 (로컬 우선, 의존성 0)
+  4개 캐치 게임과 동일 origin(집 PC 로컬 서버)에서 열면 각 게임의 localStorage를 직접 읽는다.
+  (localStorage는 origin 공유 → 같은 주소로 게임을 열어 둔 기록이 그대로 보인다.)
+  아이 글·키는 집 PC에 머문다. 게임을 연 적 없는 과목은 "아직 기록 없음".
+-->
+<style>
+:root{ --accent:#2e8b57; --bg:#f4f6f1; --card:#fff; --line:#d8ddd2; --ink:#22301f; }
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:'Noto Sans KR',system-ui,sans-serif;background:var(--bg);color:var(--ink);
+    padding:20px 14px 40px;line-height:1.5;}
+.wrap{max-width:760px;margin:0 auto;}
+header{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:6px;}
+h1{font-size:1.4rem;font-weight:900;}
+.today{font-size:.85rem;color:#667;}
+.intro{font-size:.82rem;color:#778;margin-bottom:16px;}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(330px,1fr));gap:14px;}
+.card{background:var(--card);border:2px solid var(--line);border-radius:14px;padding:14px 16px;
+    box-shadow:0 3px 0 rgba(0,0,0,.05);}
+.card h2{font-size:1.1rem;font-weight:900;display:flex;align-items:center;gap:8px;}
+.card .chip{font-size:.7rem;font-weight:700;color:#fff;border-radius:10px;padding:2px 9px;}
+.kpis{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0;}
+.kpi{flex:1;min-width:78px;background:#f6f8f3;border:1.5px solid var(--line);border-radius:10px;
+    padding:7px 8px;text-align:center;}
+.kpi .n{font-size:1.25rem;font-weight:900;}
+.kpi .l{font-size:.68rem;color:#778;}
+.mission{font-size:.85rem;font-weight:700;background:#fff8e1;border:1.5px solid #ffd54f;border-radius:8px;
+    padding:6px 10px;color:#6d4c00;margin-bottom:10px;}
+.mission.done{background:#e8f5e9;border-color:#81c784;color:#2e7d32;}
+.acc-title{font-size:.8rem;font-weight:900;color:#556;margin:6px 0 4px;}
+.acc-row{display:flex;align-items:center;gap:8px;margin:4px 0;font-size:.8rem;}
+.acc-name{width:130px;flex-shrink:0;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.bar{flex:1;height:11px;background:#e8e8e0;border-radius:6px;border:1px solid var(--line);overflow:hidden;}
+.bar > i{display:block;height:100%;border-radius:5px;}
+.acc-val{width:64px;text-align:right;flex-shrink:0;color:#667;font-weight:700;}
+.empty{font-size:.85rem;color:#99a;padding:14px 0;text-align:center;}
+.note{font-size:.78rem;color:#889;margin-top:8px;}
+footer{margin-top:22px;font-size:.78rem;color:#99a;text-align:center;}
+footer a{color:var(--accent);}
+.refresh{font-size:.8rem;border:1.5px solid var(--line);background:#fff;border-radius:8px;padding:5px 12px;
+    cursor:pointer;font-weight:700;color:var(--ink);}
+</style>
+</head>
+<body>
+<div class="wrap">
+    <header>
+        <h1>📊 우리 아이 학습 현황</h1>
+        <div style="display:flex;align-items:center;gap:10px;">
+            <span class="today" id="today"></span>
+            <button class="refresh" onclick="render()">새로고침</button>
+        </div>
+    </header>
+    <div class="intro">집 PC의 로컬 게임 기록을 그대로 보여줍니다. 출석·오늘의 미션·도감 수집·단원별 이해도(정답률)를 한눈에. 아이 기록과 글은 이 PC에만 있습니다.</div>
+    <div class="grid" id="grid"></div>
+    <footer>
+        게임으로 가기 ·
+        <a href="pokemon-math-catch.html">수학</a> ·
+        <a href="social-4-1-catch.html">사회</a> ·
+        <a href="english-4-catch.html">영어</a> ·
+        <a href="korean-4-catch.html">국어</a>
+    </footer>
+</div>
+
+<script>
+const GAMES = [
+    { key:'math',    name:'수학',  emoji:'➗', prefix:'pokemath-', color:'#ee1515' },
+    { key:'social',  name:'사회',  emoji:'🗺️', prefix:'social41-', color:'#2e8b57' },
+    { key:'english', name:'영어',  emoji:'🔤', prefix:'pokeeng-',  color:'#1565c0' },
+    { key:'korean',  name:'국어',  emoji:'📖', prefix:'pokekor-',  color:'#8e44ad' },
+];
+const get = (p, k, def) => { try { return JSON.parse(localStorage.getItem(p + k) || def); } catch (e) { return JSON.parse(def); } };
+const num = (p, k) => parseInt(localStorage.getItem(p + k) || '0', 10) || 0;
+const esc = s => String(s).replace(/[&<>]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;' }[c]));
+const barColor = pct => pct >= 80 ? '#30d860' : pct >= 50 ? '#f8d030' : '#f05038';
+
+function todayKey() { const d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
+
+function card(g) {
+    const dex = get(g.prefix, 'dex', '[]');
+    const played = localStorage.getItem(g.prefix + 'dex') !== null || localStorage.getItem(g.prefix + 'daily') !== null;
+    if (!played) {
+        return `<div class="card"><h2>${g.emoji} ${g.name} <span class="chip" style="background:${g.color}">${g.name}</span></h2>
+            <div class="empty">아직 이 과목 기록이 없어요.<br><a href="${gameFile(g.key)}" style="color:${g.color};font-weight:700;">${g.name} 게임 시작하기 →</a></div></div>`;
+    }
+    const daily = get(g.prefix, 'daily', 'null') || {};
+    const stats = get(g.prefix, 'stats', '{}');
+    const shiny = get(g.prefix, 'shiny', '[]').length;
+    const evolved = get(g.prefix, 'evolved', '[]').length;
+    const dust = num(g.prefix, 'dust');
+    const streak = (daily.date && daily.streak) ? daily.streak : 0;
+    const best = daily.best || streak;
+    const isToday = daily.date === todayKey();
+    const count = isToday ? (daily.count || 0) : 0;
+    const target = daily.target || 12;
+    const done = isToday && daily.done;
+
+    // 단원/영역별 정답률
+    let totalC = 0, totalT = 0;
+    const rows = Object.entries(stats).map(([k, s]) => {
+        const c = (s && s.c) || 0, t = (s && s.t) || 0; totalC += c; totalT += t;
+        const pct = t ? Math.round(c / t * 100) : 0;
+        return { k, c, t, pct };
+    }).filter(r => r.t > 0).sort((a, b) => a.pct - b.pct);
+    const overall = totalT ? Math.round(totalC / totalT * 100) : 0;
+
+    const mission = done
+        ? `<div class="mission done">🎯 오늘의 미션 완료! (정답 ${count}/${target})</div>`
+        : `<div class="mission">🎯 오늘의 미션: 정답 <b>${count}/${target}</b>${isToday ? '' : ' · 오늘은 아직 시작 전'}</div>`;
+
+    const accRows = rows.length ? rows.map(r =>
+        `<div class="acc-row"><div class="acc-name" title="${esc(r.k)}">${esc(r.k)}</div>
+            <div class="bar"><i style="width:${r.pct}%;background:${barColor(r.pct)}"></i></div>
+            <div class="acc-val">${r.pct}% (${r.c}/${r.t})</div></div>`).join('')
+        : `<div class="note">아직 푼 문제가 적어 정답률 통계가 없어요.</div>`;
+
+    return `<div class="card">
+        <h2>${g.emoji} ${g.name} <span class="chip" style="background:${g.color}">전체 정답률 ${overall}%</span></h2>
+        ${mission}
+        <div class="kpis">
+            <div class="kpi"><div class="n">🔥 ${streak}</div><div class="l">연속 출석(최고 ${best})</div></div>
+            <div class="kpi"><div class="n">${dex.length}</div><div class="l">도감 수집</div></div>
+            <div class="kpi"><div class="n">⭐ ${evolved}</div><div class="l">진화</div></div>
+            <div class="kpi"><div class="n">✨ ${shiny}</div><div class="l">이로치</div></div>
+            <div class="kpi"><div class="n">🔮 ${dust}</div><div class="l">진화의 돌</div></div>
+        </div>
+        <div class="acc-title">단원·영역별 이해도 (정답률, 낮은 순)</div>
+        ${accRows}
+    </div>`;
+}
+function gameFile(key){ return { math:'pokemon-math-catch.html', social:'social-4-1-catch.html', english:'english-4-catch.html', korean:'korean-4-catch.html' }[key]; }
+
+function render() {
+    document.getElementById('today').textContent = todayKey() + ' 기준';
+    document.getElementById('grid').innerHTML = GAMES.map(card).join('');
+}
+render();
+</script>
+</body>
+</html>
