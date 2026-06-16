@@ -300,6 +300,8 @@ body {
     padding: 9px 12px; min-height: 48px;
 }
 .q-input:focus { outline: none; border-color: #6390f0; box-shadow: 0 0 0 3px rgba(99,144,240,0.3); }
+.q-textarea { width: 100%; box-sizing: border-box; border: 3px solid var(--frame); border-radius: 8px; font-family: 'Noto Sans KR', sans-serif; font-size: 1.05rem; font-weight: 500; line-height: 1.5; padding: 10px 12px; min-height: 56px; resize: vertical; }
+.q-textarea:focus { outline: none; border-color: #6390f0; box-shadow: 0 0 0 3px rgba(99,144,240,0.3); }
 .battle-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 .battle-actions .pixel-btn { flex: 1; font-size: 0.92rem; padding: 10px 8px; }
 .hint-line {
@@ -1180,13 +1182,13 @@ const READING = [
       detail:{ q:'책을 읽으면 풍부해진다고 한 것은?', a:'상상력', d:['키','시력'] } },
     { p:['꾸준한 운동은 건강에 좋습니다.','운동을 하면 몸이 튼튼해집니다.','기분도 한결 좋아집니다.'], c:0,
       detail:{ q:'운동을 하면 좋아진다고 글에 나온 것은?', a:'기분', d:['성적','시력'] } },
-    { p:['강낭콩은 따뜻한 곳에서 잘 자랍니다.','물을 주면 며칠 뒤에 싹이 틉니다.','줄기가 점점 길어지고 잎이 넓어집니다.'], c:0,
+    { p:['강낭콩은 알맞은 조건이 갖춰지면 잘 자랍니다.','따뜻한 곳에 두고 물을 주면 며칠 뒤에 싹이 틉니다.','시간이 지나면 줄기가 길어지고 잎도 넓어집니다.'], c:0,
       detail:{ q:'강낭콩에 물을 주면 며칠 뒤에 트는 것은?', a:'싹', d:['꽃','열매'] } },
     { p:['친구와 사이좋게 지내려면 노력이 필요합니다.','고운 말을 쓰고 서로 양보해야 합니다.','약속을 잘 지키는 것도 중요합니다.'], c:0,
       detail:{ q:'친구와 사이좋게 지내는 방법으로 글에 나온 것은?', a:'고운 말 쓰기', d:['큰 소리로 다투기','약속 어기기'] } },
-    { p:['물은 소중한 자원입니다.','양치할 때는 컵을 사용합시다.','쓰지 않는 수도는 꼭 잠급시다.'], c:0,
+    { p:['물은 소중한 자원이라 아껴 써야 합니다.','양치할 때는 컵을 사용합시다.','쓰지 않는 수도는 꼭 잠급시다.'], c:0,
       detail:{ q:'물을 아끼는 방법으로 알맞은 것은?', a:'양치할 때 컵 사용하기', d:['수도를 계속 틀어 놓기','물을 함부로 쓰기'] } },
-    { p:['가을이 되면 단풍이 곱게 물듭니다.','나뭇잎은 빨강과 노랑으로 변합니다.','아침저녁으로 날씨가 쌀쌀해집니다.'], c:0,
+    { p:['가을이 되면 단풍이 곱게 물듭니다.','나뭇잎은 빨강과 노랑으로 변합니다.','산과 들이 알록달록 가을 옷으로 갈아입습니다.'], c:0,
       detail:{ q:'가을에 나뭇잎이 변하는 색으로 글에 나온 것은?', a:'빨강과 노랑', d:['파랑과 보라','검정과 하양'] } },
     { p:['손을 깨끗이 씻으면 병을 예방할 수 있습니다.','밖에서 돌아오면 손을 씻어야 합니다.','비누로 꼼꼼히 씻는 것이 좋습니다.'], c:0,
       detail:{ q:'병을 예방하려면 어떻게 해야 한다고 했나요?', a:'손을 깨끗이 씻는다', d:['손을 씻지 않는다','물로만 살짝 헹군다'] } }
@@ -1194,7 +1196,7 @@ const READING = [
 const FACTOP = [
     { s:'물은 100도에서 끓는다.', t:'사실' }, { s:'일주일은 7일이다.', t:'사실' },
     { s:'해는 동쪽에서 뜬다.', t:'사실' }, { s:'개미는 다리가 여섯 개다.', t:'사실' },
-    { s:'한글은 세종대왕이 만들었다.', t:'사실' }, { s:'무지개는 일곱 빛깔이다.', t:'사실' },
+    { s:'한글은 세종대왕이 만들었다.', t:'사실' }, { s:'한 손에는 손가락이 다섯 개 있다.', t:'사실' },
     { s:'봄이 가장 아름다운 계절이다.', t:'의견' }, { s:'강아지는 정말 귀엽다.', t:'의견' },
     { s:'책 읽기는 즐거운 일이다.', t:'의견' }, { s:'겨울보다 여름이 더 좋다.', t:'의견' },
     { s:'우리 반 친구들은 모두 착하다.', t:'의견' }, { s:'줄넘기는 가장 재미있는 운동이다.', t:'의견' }
@@ -1233,13 +1235,94 @@ function genReading() {
     }
 }
 
+// ══════════ 서술형(논술식) 공격 — 쓰기 [4국03] (가끔 등장) ══════════
+// 객관 조건(글자 수·핵심어·문장 종결·목적어) 자동 확인 + 자기확인 폴백, 하트 차감 없음, 항상 모범 답안 제시
+const MIM_WRITE = [
+    { word:'깡충깡충', model:'토끼가 깡충깡충 뛰어간다.' }, { word:'반짝반짝', model:'밤하늘에 별이 반짝반짝 빛난다.' },
+    { word:'졸졸', model:'시냇물이 졸졸 흐른다.' }, { word:'살금살금', model:'고양이가 살금살금 다가온다.' },
+    { word:'데굴데굴', model:'공이 데굴데굴 굴러간다.' }
+];
+const PROV_WRITE = [
+    { p:'티끌 모아 태산', model:'나는 매일 백 원씩 저금했다. 티끌 모아 태산이라더니 어느새 큰돈이 되었다.' },
+    { p:'천 리 길도 한 걸음부터', model:'줄넘기를 잘하고 싶어 오늘부터 연습했다. 천 리 길도 한 걸음부터다.' },
+    { p:'백지장도 맞들면 낫다', model:'친구와 함께 교실을 청소했다. 백지장도 맞들면 낫다고 금세 끝났다.' }
+];
+function genWrite(tier) {
+    if (tier === 3) {
+        if (Math.random() < 0.5) {
+            return { type:'write', cat:'write', placeholder:'높임말 문장으로 바꿔 써 보자',
+                text:`✍️ <b>서술형!</b> ‘<b>할머니가 밥을 먹는다.</b>’를 <b>높임말 문장</b>으로 바꿔 써 보자.`,
+                must:['께서','진지'], needEnding:true, minLen:9,
+                model:'할머니께서 진지를 드신다.', points:'‘께서’ + ‘진지’ + ‘드신다(드세요)’를 모두!',
+                hint:`밥→진지, ~가→~께서, 먹는다→드신다!`,
+                principle:`높임은 조사(께서)·낱말(진지)·서술어(드시다)를 모두 갖춰야 완성돼!` };
+        }
+        return { type:'write', cat:'write', placeholder:'‘그래서 ~’로 이어 써 보자',
+            text:`✍️ <b>서술형!</b> ‘<b>비가 내렸다.</b>’ 뒤에 <b>‘그래서’</b>로 자연스럽게 이어지는 문장을 써 보자.`,
+            must:['그래서'], needEnding:true, minLen:10,
+            model:'비가 내렸다. 그래서 나는 우산을 썼다.', points:'‘그래서’ + 앞 일의 결과가 되는 문장',
+            hint:`비가 와서 생긴 ‘결과’를 ‘그래서’로 이어 봐!`,
+            principle:`‘그래서’는 앞 일이 <b>원인</b>, 뒤 일이 <b>결과</b>일 때 쓰는 이어 주는 말이야.` };
+    }
+    if (tier === 4) {
+        if (Math.random() < 0.55) {
+            const m = pick(MIM_WRITE);
+            return { type:'write', cat:'write', placeholder:'문장을 만들어 보자',
+                text:`✍️ <b>서술형!</b> 흉내 내는 말 ‘<b>${m.word}</b>’를 넣어 재미있는 문장을 만들어 보자.`,
+                must:[m.word], needEnding:true, minLen:7,
+                model:m.model, points:`‘${m.word}’ 넣기 + 문장 끝맺기`,
+                hint:`무엇이 ‘${m.word}’ 하는지 떠올려 봐!`,
+                principle:`흉내 내는 말을 넣으면 문장이 생생해져! 소리·모양을 실감 나게 표현해 보자.` };
+        }
+        return { type:'write', cat:'write', placeholder:'주어+목적어+서술어 문장',
+            text:`✍️ <b>서술형!</b> <b>주어·목적어·서술어</b>를 모두 갖춘 문장을 써 보자. (누가 + 무엇을 + 어찌하다)`,
+            must:[], needObject:true, needEnding:true, minLen:7,
+            model:'동생이 우유를 마신다.', points:'주어(누가) + 목적어(무엇을, 을/를) + 서술어(어찌하다)',
+            hint:`‘무엇을’에 ‘을/를’을 꼭 넣어 봐! 예: 책을, 공을`,
+            principle:`완전한 문장은 <b>주어(누가)+목적어(무엇을)+서술어(어찌하다)</b>로 이루어져.` };
+    }
+    const r = Math.random();
+    if (r < 0.3) {
+        return { type:'write', cat:'write', placeholder:'왜냐하면 ~ 때문이다.',
+            text:`✍️ <b>서술형!</b> ‘나는 책 읽기를 좋아한다.’ 그 <b>까닭</b>을 ‘<b>왜냐하면 ~ 때문이다.</b>’ 모양으로 써 보자.`,
+            must:['왜냐하면','때문'], needEnding:true, minLen:13,
+            model:'왜냐하면 재미있는 이야기를 많이 알 수 있기 때문이다.', points:'‘왜냐하면’ + ‘때문이다’로 까닭 밝히기',
+            hint:`좋아하는 ‘까닭’을 ‘왜냐하면 ~ 때문이다’ 사이에 채워 봐!`,
+            principle:`까닭을 쓸 때는 <b>왜냐하면 ~ 때문이다</b> 짜임을 쓰면 생각이 또렷해져.` };
+    }
+    if (r < 0.6) {
+        const w = pick(PROV_WRITE);
+        return { type:'write', cat:'write', placeholder:'속담을 넣어 한두 문장',
+            text:`✍️ <b>서술형!</b> 속담 ‘<b>${w.p}</b>’를 넣어 짧은 글(한두 문장)을 써 보자.`,
+            must:[w.p], needEnding:true, minLen:16,
+            model:w.model, points:`속담 ‘${w.p}’ 넣기 + 어울리는 상황 쓰기`,
+            hint:`‘${w.p}’가 어울리는 내 경험이나 상황을 떠올려 봐!`,
+            principle:`속담은 알맞은 <b>상황</b>에 넣어 써야 진짜 내 것이 돼!` };
+    }
+    if (r < 0.8) {
+        return { type:'write', cat:'write', placeholder:'한 문장으로 써 보자',
+            text:`✍️ <b>서술형!</b> 여름방학에 <b>가장 하고 싶은 일</b>을 한 문장으로 써 보자.`,
+            must:[], needEnding:true, minLen:11,
+            model:'나는 여름방학에 가족과 함께 바다에 가서 수영을 하고 싶다.', points:'무엇을 하고 싶은지 + 문장 끝맺기',
+            hint:`‘나는 여름방학에 ~을(를) 하고 싶다.’로 써 보면 쉬워!`,
+            principle:`내 생각을 한 문장으로 또렷하게 쓰는 연습! 끝맺음(~다/~요)을 잊지 말자.` };
+    }
+    return { type:'write', cat:'write', placeholder:'내 생각을 한 문장으로',
+        text:`✍️ <b>서술형!</b> 친구와 사이좋게 지내려면 어떻게 해야 할까? <b>내 생각</b>을 한 문장으로 써 보자.`,
+        must:[], needEnding:true, minLen:13,
+        model:'친구와 사이좋게 지내려면 고운 말을 쓰고 서로 양보해야 한다.', points:'어떻게 해야 하는지 + 문장 끝맺기',
+        hint:`고운 말, 양보, 도와주기처럼 ‘어떻게’를 떠올려 봐!`,
+        principle:`내 생각을 까닭과 함께 한 문장으로 정리하면 좋은 글이 돼!` };
+}
+
 // ════ 문제 생성기 ════
 function genQuestion(tier, roll) {
     if (tier === 1) return tier1();
     if (tier === 2) return tier2();
-    if (tier === 3) return tier3();
-    // 4~5단계엔 가끔 독해(읽기) 문항이 등장
+    // 3~5단계: 가끔 서술형(논술, 쓰기) / 4~5단계: 가끔 독해(읽기)
+    if (tier >= 3 && Math.random() < 0.15) return genWrite(tier);
     if ((tier === 4 || tier === 5) && Math.random() < 0.18) return genReading();
+    if (tier === 3) return tier3();
     if (tier === 4) return tier4();
     return tier5();
 }
@@ -1676,6 +1759,9 @@ function nextQuestion() {
         qa.innerHTML = qCard + ttsPart + svgPart + '<div class="q-options">' +
             q.choices.map((c, i) => `<div class="q-option" data-i="${i}" onclick="answerMC(this,${i})">${c}</div>`).join('') +
             '</div>';
+    } else if (q.type === 'write') {
+        qa.innerHTML = qCard + `<textarea class="q-textarea" id="qWrite" rows="2" placeholder="${q.placeholder || '여기에 문장을 써 보자'}"></textarea>`;
+        setTimeout(() => { const i = $('qWrite'); if (i) i.focus(); }, 100);
     } else {
         qa.innerHTML = qCard + ttsPart + svgPart + `<div class="q-input-row">
             <input type="text" class="q-input" id="qInput" placeholder="${q.placeholder || '답을 쓰세요'}" onkeydown="if(event.key==='Enter')answerInput()">
@@ -1683,9 +1769,12 @@ function nextQuestion() {
         </div>`;
         setTimeout(() => { const i = $('qInput'); if (i) i.focus(); }, 100);
     }
-    $('battleActions').innerHTML = `
-        <button class="pixel-btn gold" onclick="showHintLine()">힌트</button>
-        <button class="pixel-btn" onclick="flee()">도망가기</button>`;
+    $('battleActions').innerHTML = q.type === 'write'
+        ? `<button class="pixel-btn red" onclick="resolveWrite(false)">&#x270D;&#xFE0F; 제출!</button>
+           <button class="pixel-btn gold" onclick="showHintLine()">힌트</button>
+           <button class="pixel-btn" onclick="flee()">도망가기</button>`
+        : `<button class="pixel-btn gold" onclick="showHintLine()">힌트</button>
+           <button class="pixel-btn" onclick="flee()">도망가기</button>`;
 
     if (q.tts) setTimeout(() => speak(q.tts), 450); // 듣기 문제는 자동으로 한 번 읽어 주기
 
@@ -1725,6 +1814,61 @@ function answerInput() {
     if (!val) { setDialog('답을 입력해 줘!'); return; }
     game.lastAnswer = val;
     resolveAnswer(val.toLowerCase() === String(game.currentQ.answer).toLowerCase());
+}
+
+// ════ 서술형(논술) 처리 — 조건 자동 확인 + 자기확인 폴백, 하트 차감 없음 ════
+function resolveWrite(forced) {
+    if (game.phase !== 'question') return;
+    const q = game.currentQ;
+    const ta = $('qWrite');
+    const val = (ta && ta.value || '').trim();
+    if (!val) { setDialog('생각을 한 문장 써 보자! ✍️'); return; }
+    game.lastAnswer = val;
+    const miss = [];
+    const charLen = val.replace(/\s/g, '').length;
+    if (q.minLen && charLen < q.minLen) miss.push(`조금 더 길게 (${q.minLen}자쯤)`);
+    if (q.must) for (const k of q.must) if (!val.includes(k)) miss.push(`‘${k}’ 넣기`);
+    if (q.needObject && !/[을를]/.test(val)) miss.push('‘무엇을’(을/를) 넣기');
+    if (q.needEnding && !/([다요죠까네군자라][.!?]?|[!?])\s*$/.test(val)) miss.push('문장을 ‘~다/~요’로 끝맺기');
+    if (!forced && miss.length) {
+        setDialog(`거의 다 됐어! 이런 점을 더해 볼까? — <b>${miss.join(', ')}</b>`);
+        $('battleActions').innerHTML = `
+            <button class="pixel-btn red" onclick="resolveWrite(false)">&#x270D;&#xFE0F; 다시 제출</button>
+            <button class="pixel-btn gold" onclick="resolveWrite(true)">이만하면 됐어! (제출)</button>
+            <button class="pixel-btn" onclick="flee()">도망가기</button>`;
+        if (ta) ta.focus();
+        return;
+    }
+    game.phase = 'resolving';
+    playSound('correct');
+    const sprite = $('enemySprite');
+    sprite.classList.remove('idle'); sprite.classList.add('hit');
+    setTimeout(() => { sprite.classList.remove('hit'); sprite.classList.add('idle'); }, 550);
+    game.combo++;
+    game.missStreak = 0;
+    gainProgress(); // 일일 미션·진화의 돌 진행
+    const dmg = (game.mega && !game.enemy.raid) ? 2 : 1;
+    game.enemy.hp = Math.max(0, game.enemy.hp - dmg);
+    if (!game.mega && game.combo >= 3 && hasMegaStone() && game.enemy.hp > 0) activateMega();
+    updateBattleUI();
+    const lead = (forced && miss.length) ? '스스로 점검하고 제출했어, 멋져! ' : '조건을 잘 갖춰 썼어! ';
+    const body = `${lead}<br><b>✍️ 내가 쓴 글</b><br><span style="color:#1565c0;">${val}</span>`
+        + `<br><br><b>📝 모범 답안</b><br>${q.model}`
+        + (q.points ? `<br><span style="font-size:0.85rem; color:#666;">평가 포인트: ${q.points}</span>` : '');
+    setDialog('멋진 글로 공격 성공! ✨');
+    setTimeout(() => {
+        showPrincipleCard(`<button class="pixel-btn blue" onclick="writeContinue()">좋았어, 계속!</button>`, body, '서술형 공격 성공!');
+    }, 900);
+}
+function writeContinue() {
+    if (game.phase !== 'resolving') return;
+    if (game.enemy.hp <= 0) {
+        setDialog(`효과는 굉장했다! <span class="em">${game.enemy.name}</span>${ga(game.enemy.name)} 비틀거린다... 지금이 기회야!`);
+        readyCatch();
+    } else {
+        setDialog(`명중! ${game.enemy.name}의 HP가 줄었다! (남은 HP ${game.enemy.hp})`);
+        setTimeout(nextQuestion, 1100);
+    }
 }
 
 // ════ 정답 처리 ════
