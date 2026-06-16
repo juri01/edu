@@ -1,0 +1,381 @@
+// engine.js — 캐치 게임 공유 엔진 (extract.mjs 생성, 손수정 금지)
+// math/english/korean 4게임이 byte-동일하게 공유하는 함수 31개.
+// 데이터/생성기/과목 훅/상태는 각 data-<과목>.js 에 있다. 로드 순서: engine.js → data-*.js.
+
+function todayKey() { const d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
+
+function ymdShift(n) { const d = new Date(); d.setDate(d.getDate() + n); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
+
+function checkDaily() {
+    const t = todayKey();
+    if (!game.daily || game.daily.date !== t) {
+        const cont = game.daily && game.daily.date === ymdShift(-1);
+        const streak = cont ? (game.daily.streak + 1) : 1;
+        const best = Math.max(streak, (game.daily && game.daily.best) || 0);
+        game.daily = { date: t, streak, best, target: DAILY_TARGET, count: 0, done: false };
+        save();
+    }
+}
+
+function gainProgress() {
+    if (game.daily && !game.daily.done) {
+        game.dust = (game.dust || 0) + 1; // 진화의 돌는 하루 미션 분량까지만 (몰아치기 방지 → 진화는 여러 날에 걸쳐)
+        game.daily.count++;
+        if (game.daily.count >= game.daily.target) {
+            game.daily.done = true;
+            game.dust += 10;
+            toast('🎯 <b>오늘의 미션 완료!</b><br><span style="font-size:0.85rem;">진화의 돌 +10 🔮 · 오늘은 이로치(반짝이) 확률 UP! 내일도 만나자!</span>');
+        }
+    }
+    save();
+}
+
+function evolvable(id) { return !!(EVOLVE[id] && game.caught.has(id) && !game.evolvedSet.has(id)); }
+
+function doEvolve(id) {
+    const e = EVOLVE[id];
+    if (!evolvable(id) || game.dust < e.cost) return;
+    game.dust -= e.cost;
+    game.evolvedSet.add(id);
+    playSound('mega');
+    save();
+    toast(`⭐ <b>진화 성공!</b> → <b>${e.name}</b><br><img class="pixel-sprite" src="${SPRITE}${e.to}.png" style="width:80px;height:80px;">`);
+    renderDex();
+}
+
+function raidAvailable(key) {
+    return AREAS[key].pool.every(p => game.caught.has(p.id)) && !game.vmaxCleared.has(key);
+}
+
+function hasMegaStone() { return game.vmaxCleared.size > 0; }
+
+function activateMega() {
+    game.mega = true;
+    $('playerSprite').classList.add('mega');
+    playSound('mega');
+    toast('&#x2728; 피카츄가 <b>메가 진화</b>했다! &#x2728;<br><span style="font-size:0.85rem; font-weight:500;">다음 공격부터 데미지 2!</span>');
+}
+
+function endMega() {
+    game.mega = false;
+    $('playerSprite').classList.remove('mega');
+}
+
+function showScreen(id) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    $(id).classList.add('active');
+}
+
+function goTitle() { showScreen('titleScreen'); }
+
+function goMap() {
+    endMega(); // 메가 진화는 배틀이 끝나면 해제 (콤보는 유지)
+    updateMapUI();
+    showScreen('mapScreen');
+}
+
+function goDex() {
+    renderDex();
+    showScreen('dexScreen');
+}
+
+function trainerRank() {
+    let name = RANKS[0][1];
+    for (const [n, r] of RANKS) if (game.caught.size >= n) name = r;
+    return name;
+}
+
+function enterArea(key) {
+    if (key === 'legend' && game.caught.size < LEGEND_UNLOCK) { playSound('wrong'); return; }
+    if (!game.briefed.has(key)) { showBriefing(key); return; }
+    if (raidAvailable(key)) { startRaid(key); return; }
+    startEncounter(key);
+}
+
+function startEncounter(key) {
+    game.area = key;
+    const area = AREAS[key];
+
+    // 안 잡은 포켓몬 우선 등장 (80%)
+    const uncaught = area.pool.filter(p => !game.caught.has(p.id));
+    const mon = (uncaught.length && Math.random() < 0.8) ? pick(uncaught) : pick(area.pool);
+
+    // 12% 확률로 테라스탈한 개체 등장 — 결정화된 채로 등장하며, 테라 타입(다른 유형) 하나로 고정 출제
+    const isTera = Math.random() < 0.12;
+    const teraTier = isTera ? pick(TERA_CANDIDATES[key]) : null;
+    const shinyRate = (game.daily && game.daily.done) ? (1 / 14) : (1 / 28);
+    const isShiny = !isTera && Math.random() < shinyRate; // 테라/이로치는 동시 출현 안 함
+    game.enemy = {
+        id: mon.id, name: mon.name,
+        lv: ri(area.lv[0], area.lv[1]) + (isTera ? 5 : 0),
+        maxHp: area.hits, hp: area.hits,
+        tera: isTera, teraTier, shiny: isShiny
+    };
+    game.hearts = 3;
+    game.missStreak = 0;
+    game.phase = 'question';
+
+    const stage = $('battleStage');
+    stage.className = 'battle-stage ' + area.bg;
+    const sprite = $('enemySprite');
+    sprite.src = (isShiny ? SHINY_SPRITE : SPRITE) + mon.id + '.png';
+    const teraCls = (isTera ? ' tera' : '') + (isShiny ? ' shiny' : '');
+    sprite.className = 'enemy-sprite appear' + teraCls;
+    setTimeout(() => sprite.className = 'enemy-sprite idle' + teraCls, 600);
+
+    $('enemyName').textContent = (isShiny ? '✨ ' : '') + (isTera ? '✦ ' : '') + mon.name;
+    $('enemyLv').textContent = 'Lv.' + game.enemy.lv;
+    $('thrownBall').className = 'thrown-ball';
+    updateBattleUI();
+    showScreen('battleScreen');
+
+    $('teraJewel').style.display = isTera ? 'block' : 'none';
+    if (isTera) {
+        setDialog(`<span class="em">테라스탈한 ${mon.name}</span>${ga(mon.name)} 나타났다! 몸이 결정화되어 <b>${TERA_TYPES[teraTier]} 타입</b>이 됐어! 이번 배틀의 문제는 모두 이 유형이야!`);
+        playSound('tera');
+    } else if (isShiny) {
+        setDialog(`✨ 어? 색이 다른 <span class="em">${mon.name}</span>(Lv.${game.enemy.lv})${ga(mon.name)} 나타났다! <b>이로치</b>(색이 다른 포켓몬)야 — 아주 귀해!`);
+        playSound('tera');
+    } else {
+        setDialog(`앗! 야생 <span class="em">${mon.name}</span>(Lv.${game.enemy.lv})${ga(mon.name)} 나타났다!`);
+        playSound('encounter');
+    }
+    setTimeout(nextQuestion, isTera ? 1400 : 900);
+}
+
+function weightedQuestion(tier) {
+    const q1 = genQuestion(tier);
+    if (Math.random() < 0.6) {
+        const q2 = genQuestion(tier);
+        const acc = c => { const s = game.stats[c]; return (s && s.t >= 3) ? s.c / s.t : 1; };
+        if (acc(q2.cat) < acc(q1.cat)) return q2;
+    }
+    return q1;
+}
+
+function showHintLine() {
+    const h = $('hintLine');
+    h.textContent = '💡 ' + game.currentQ.hint;
+    h.classList.add('show');
+}
+
+function showPrincipleCard(actionsHtml, bodyHtml, titleOverride) {
+    $('hintLine').className = 'hint-line';
+    const body = bodyHtml || (game.currentQ && game.currentQ.principle) || '';
+    const title = titleOverride || '피카츄의 원리 노트';
+    const sol = (game.currentQ && game.currentQ.solution)
+        ? `<div class="p-solution">&#x1F4DD; <b>풀이</b><br>${game.currentQ.solution}</div>` : '';
+    $('questionArea').innerHTML = `
+        <div class="principle-card">
+            <img src="${SPRITE}25.png" alt="피카츄">
+            <div>
+                <div class="p-title">&#x1F4A1; ${title}</div>
+                <div class="p-body">${body}</div>
+                ${sol}
+            </div>
+        </div>`;
+    $('battleActions').innerHTML = actionsHtml;
+}
+
+function retryBattle() {
+    if (game.phase !== 'rest') return;
+    game.hearts = 3;
+    game.missStreak = 0;
+    game.phase = 'resolving';
+    updateBattleUI();
+    playSound('encounter');
+    const dmg = game.enemy.maxHp - game.enemy.hp;
+    setDialog(dmg > 0
+        ? `좋아, 다시 가보자! 지금까지 깎은 HP ${dmg}은 <b>그대로</b>야. 조금만 더!`
+        : `좋아, 하트가 가득 찼다! 다시 가보자!`);
+    setTimeout(nextQuestion, 1100);
+}
+
+function startSplit() {
+    game.phase = 'split';
+    game.splitSteps = game.currentQ.steps;
+    game.splitIdx = 0;
+    renderSplitStep();
+}
+
+function showSplitHint() {
+    const h = $('hintLine'); h.textContent = '💡 ' + (game.splitSteps[game.splitIdx].hint || ''); h.classList.add('show');
+}
+
+function readyCatch() {
+    game.phase = 'catchReady';
+    $('questionArea').innerHTML = '';
+    $('hintLine').className = 'hint-line';
+    $('battleActions').innerHTML = `
+        <button class="pixel-btn red" onclick="throwBall()" style="font-size:1.05rem;">&#x26BE; 몬스터볼 던지기!</button>`;
+}
+
+function throwBall() {
+    if (game.phase !== 'catchReady') return;
+    game.phase = 'throwing';
+    $('battleActions').innerHTML = '';
+    setDialog('몬스터볼을 던졌다!');
+    playSound('throw');
+
+    const ball = $('thrownBall');
+    ball.className = 'thrown-ball flying';
+
+    // 볼 도착 → 포켓몬 흡수
+    setTimeout(() => {
+        const sprite = $('enemySprite');
+        sprite.classList.remove('idle');
+        sprite.classList.add('captured');
+        $('teraJewel').style.display = 'none';
+        ball.className = 'thrown-ball landed';
+    }, 680);
+
+    // 흔들기 3번
+    let shakes = 0;
+    const shakeInterval = setInterval(() => {
+        shakes++;
+        const ballEl = $('thrownBall');
+        ballEl.classList.remove('shaking');
+        void ballEl.offsetWidth; // 애니메이션 재시작
+        ballEl.classList.add('shaking');
+        playSound('shake');
+        setDialog('흔들흔들' + '...'.repeat(shakes));
+        if (shakes >= 3) {
+            clearInterval(shakeInterval);
+            setTimeout(catchSuccess, 800);
+        }
+    }, 900);
+}
+
+function catchSuccess() {
+    game.phase = 'done';
+    playSound('catch');
+    setDialog(`찰칵! <span class="em">${game.enemy.name}</span>을(를) 잡았다!`);
+
+    // 별 이펙트
+    const stage = $('battleStage');
+    const ball = $('thrownBall');
+    for (let i = 0; i < 4; i++) {
+        const star = document.createElement('div');
+        star.className = 'catch-star';
+        star.textContent = '✨';
+        star.style.left = (ball.offsetLeft - 10 + i * 18) + 'px';
+        star.style.bottom = (parseInt(getComputedStyle(ball).bottom) + 20) + 'px';
+        star.style.animationDelay = (i * 0.12) + 's';
+        stage.appendChild(star);
+        setTimeout(() => star.remove(), 1400);
+    }
+
+    const isNew = !game.caught.has(game.enemy.id);
+    game.caught.add(game.enemy.id);
+    if (game.enemy.tera) game.teraSet.add(game.enemy.id);
+    if (game.enemy.shiny) game.shinySet.add(game.enemy.id);
+
+    let extra = '';
+    if (game.enemy.raid) {
+        const firstStone = game.vmaxCleared.size === 0;
+        game.vmaxCleared.add(game.area);
+        extra = firstStone
+            ? '<br>&#x1F48E; <b>메가스톤 획득!</b> 이제 3연속 정답이면 메가 진화!'
+            : '<br>&#x26A1; VMAX 레이드 클리어!';
+    }
+    if (game.enemy.tera) extra += '<br>&#x2726; 테라스탈 개체! 도감에 빛나는 기록이 남았어!';
+    if (game.enemy.shiny) extra += '<br>&#x2728; <b>이로치 획득!</b> 색이 다른 귀한 개체를 도감에 기록했어!';
+    save();
+
+    setTimeout(() => {
+        toast(`${game.enemy.raid ? 'VMAX ' : ''}${game.enemy.name}을(를) 잡았다! &#x1F389;<br>
+            <img class="pixel-sprite" src="${(game.enemy.shiny ? SHINY_SPRITE : SPRITE)}${game.enemy.id}.png" style="width:90px;height:90px;">
+            <br><span style="font-size:0.85rem; font-weight:500;">${isNew ? '도감에 등록됐어!' : '이미 도감에 있는 친구야!'}
+            (도감 ${game.caught.size}/${dexTotal()})</span>${extra}`);
+        setTimeout(goMap, game.enemy.raid ? 3000 : 2300);
+    }, 900);
+}
+
+function flee() {
+    if (game.phase === 'throwing') return;
+    game.phase = 'done';
+    setDialog('무사히 도망쳤다!');
+    setTimeout(goMap, 700);
+}
+
+function dexTotal() {
+    return Object.values(AREAS).reduce((n, a) => n + a.pool.length, 0) + Object.keys(RAIDS).length;
+}
+
+function renderDex() {
+    const grid = $('dexGrid');
+    grid.innerHTML = '';
+    for (const area of Object.values(AREAS)) {
+        for (const p of area.pool) {
+            const caught = game.caught.has(p.id);
+            const tera = game.teraSet.has(p.id);
+            const shiny = game.shinySet.has(p.id);
+            const ev = EVOLVE[p.id];
+            const evolved = game.evolvedSet.has(p.id);
+            const showId = (evolved && ev) ? ev.to : p.id;
+            const showName = (evolved && ev) ? ev.name : p.name;
+            const imgSrc = ((caught && shiny) ? SHINY_SPRITE : SPRITE) + (caught ? showId : p.id) + '.png';
+            let badges = '';
+            if (caught && shiny) badges += '<span class="shiny-mark">✨</span> ';
+            if (caught && tera) badges += '<span class="tera-mark">✦</span> ';
+            let evoHtml = '';
+            if (evolvable(p.id)) {
+                const can = game.dust >= ev.cost;
+                evoHtml = `<button class="dex-evo-btn${can ? '' : ' off'}" ${can ? `onclick="doEvolve(${p.id})"` : 'disabled'}>⭐ 진화 (돌 ${ev.cost}개)</button>`;
+            } else if (evolved && ev) {
+                evoHtml = '<div class="dex-evo-done">⭐ 진화 완료</div>';
+            }
+            const cell = document.createElement('div');
+            cell.className = 'dex-cell ' + (caught ? 'caught' : 'uncaught');
+            cell.innerHTML = `<img src="${imgSrc}" alt="">
+                <div class="dex-name">${caught ? badges + showName : '???'}</div>${evoHtml}`;
+            grid.appendChild(cell);
+        }
+    }
+    // VMAX 레이드 보스
+    for (const [key, boss] of Object.entries(RAIDS)) {
+        const caught = game.caught.has(boss.id);
+        const cell = document.createElement('div');
+        cell.className = 'dex-cell vmax-cell ' + (caught ? 'caught' : 'uncaught');
+        cell.innerHTML = `<img src="${SPRITE}${boss.id}.png" alt="">
+            <div class="dex-name">${caught ? boss.name : '???'}</div>
+            <div class="dex-tag">VMAX</div>`;
+        grid.appendChild(cell);
+    }
+    $('dexProgress').innerHTML = `${game.caught.size} / ${dexTotal()} · ✨이로치 ${game.shinySet.size} · ⭐진화 ${game.evolvedSet.size}/${Object.keys(EVOLVE).length}`;
+}
+
+function renderTrainer() {
+    $('trainerCardRank').textContent = game.caught.size + ' / ' + dexTotal();
+    $('trainerCardTitle').textContent = trainerRank() + (hasMegaStone() ? ' 💎' : '');
+    $('trainerCardSub').textContent =
+        `도감 ${game.caught.size}마리 · 테라 ✦ ${game.teraSet.size} · VMAX ⚡ ${game.vmaxCleared.size}`;
+
+    const list = $('statList');
+    list.innerHTML = '';
+    let weakest = null;
+    for (const [key, label, where] of CATS) {
+        const st = game.stats[key];
+        const row = document.createElement('div');
+        row.className = 'stat-row';
+        if (!st || st.t === 0) {
+            row.innerHTML = `<div class="stat-name">${label}</div>
+                <div class="stat-bar-outer"><div class="stat-bar-inner" style="width:0%"></div></div>
+                <div class="stat-val">기록 없음</div>`;
+        } else {
+            const pct = Math.round(st.c / st.t * 100);
+            const color = pct >= 80 ? 'var(--hp-green)' : pct >= 50 ? 'var(--hp-yellow)' : 'var(--hp-red)';
+            row.innerHTML = `<div class="stat-name">${label}</div>
+                <div class="stat-bar-outer"><div class="stat-bar-inner" style="width:${pct}%; background:${color};"></div></div>
+                <div class="stat-val">${pct}% (${st.c}/${st.t})</div>`;
+            // 3회 이상 시도한 유형 중 정답률이 가장 낮은 곳 추천
+            if (st.t >= 3 && (!weakest || pct < weakest.pct)) weakest = { label, where, pct };
+        }
+        list.appendChild(row);
+    }
+    $('trainerAdvice').innerHTML = weakest && weakest.pct < 80
+        ? `&#x1F4A1; <b>${weakest.label}</b> 능력치가 ${weakest.pct}%야. <b>${weakest.where}</b>에서 연습하면 강해질 거야!`
+        : `&#x1F31F; 모든 능력치가 튼튼해! 새로운 사냥터와 VMAX 레이드에 도전해 보자!`;
+}
+
+function goTrainer() { renderTrainer(); showScreen('trainerScreen'); }
