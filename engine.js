@@ -1,6 +1,6 @@
-// engine.js — 캐치 게임 공유 엔진 (extract.mjs 생성, 손수정 금지)
-// math/english/korean 4게임이 byte-동일하게 공유하는 함수 42개.
-// 데이터/생성기/과목 훅/상태는 각 data-<과목>.js 에 있다. 로드 순서: engine.js → data-*.js.
+// engine.js — 캐치 게임 공유 엔진 (4게임 공통, 단일 소스). 2026-06-16 멀티파일 전환 완료.
+// 4게임(*-catch.html)이 <script src="engine.js">로 이 한 벌을 함께 로드한다 — 엔진 수정은 여기 한 곳만.
+// 데이터/생성기/과목 훅/상태는 각 data-<과목>.js. 로드 순서: engine.js → data-*.js (함수 42개).
 
 function activateMega() {
     game.mega = true;

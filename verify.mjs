@@ -59,9 +59,15 @@ for (const g of GAMES) {
 }
 
 // ── 유틸 ──────────────────────────────────────────────────
+// 멀티파일 대응: <script src="…">는 그 파일을 읽어 붙이고, 인라인 <script>는 본문을 쓴다.
+// 전환 후 4게임은 engine.js + data-<과목>.js 를 src로 로드 → g.script = 엔진+데이터 합본.
 function extractScripts(html) {
-  let out = '', re = /<script\b[^>]*>([\s\S]*?)<\/script>/gi, m;
-  while ((m = re.exec(html))) out += m[1] + '\n';
+  let out = '', re = /<script\b([^>]*)>([\s\S]*?)<\/script>/gi, m;
+  while ((m = re.exec(html))) {
+    const src = /\bsrc\s*=\s*["']([^"']+)["']/.exec(m[1]);
+    if (src) { try { out += readFileSync(join(ROOT, src[1]), 'utf8') + '\n'; } catch { add('FAIL', 'load', `외부 스크립트 ${src[1]} 읽기 실패`); } }
+    else out += m[2] + '\n';
+  }
   return out;
 }
 
@@ -255,7 +261,7 @@ function pokemonSets(g) {
 for (const g of GAMES) {
   if (!g.script) { add('SKIP', 'smoke', `${g.key}: 스크립트 없음`); continue; }
   // social은 공유 엔진 인라인이라 헤더 주석의 '게임 상태'가 먼저 걸림 → game 선언 직전을 경계로.
-  const cut = g.script.search(g.key === 'social' ? /(?:const|let|var)\s+game\s*=/ : /게임 상태/);
+  const cut = g.script.search(g.key === 'social' ? /(?:const|let|var)\s+game\s*=/ : /════ 게임 상태/);
   const slice = cut > 0 ? g.script.slice(0, cut) : null;
   if (!slice) { add('SKIP', 'smoke', `${g.key}: 콘텐츠 경계 마커 못 찾음`); continue; }
   // DOM/타이머 셸 (콘텐츠 로드 중 우발적 DOM 접근 방어)
