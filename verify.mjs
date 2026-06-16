@@ -25,13 +25,15 @@ const GAMES = [
   { key: 'math',    file: 'pokemon-math-catch.html', prefix: 'pokemath-',  full: true  },
   { key: 'english', file: 'english-4-catch.html',    prefix: 'pokeeng-',   full: true  },
   { key: 'korean',  file: 'korean-4-catch.html',     prefix: 'pokekor-',   full: true  },
-  { key: 'social',  file: 'social-4-1-catch.html',   prefix: 'social41-',  full: false }, // compact 변형
+  { key: 'social',  file: 'social-4-1-catch.html',   prefix: 'social41-',  full: true  }, // 2026-06-16 공유 engine 인라인(파리티 편입). startSplit만 의도적 오버라이드(보기좁히기).
 ];
 
 // 과목 콘텐츠 주입 훅 — math와 본문이 다른 게 정상(서술형·독해·파닉스 분기 등).
 // 2026-06-16 기준 의도적 분기로 확인됨. 이 목록 밖의 함수가 갈라지면 진짜 드리프트 신호.
 const KNOWN_DIVERGENT = new Set([
   'nextQuestion','answerMC','answerInput','resolveAnswer','renderSplitStep','answerSplit','save','startRaid',
+  // startSplit: math/eng/kor은 steps 기반(동일). social은 개념 5지선다라 '보기 좁히기'로 의도적 번안 오버라이드.
+  'startSplit',
 ]);
 
 // §1-1 공유 엔진 함수 (math/eng/kor 동일해야 함). social은 일부 별칭(goTrainer 등)이라 정보성.
@@ -218,8 +220,9 @@ function pokemonSets(g) {
       if (g.key === 'math') continue;
       const cf = bodies[g.key][fn];
       if (cf === null) {
-        if (g.full) { add('WARN', 'parity', `${g.key}: 엔진 함수 ${fn} 누락 (math엔 있음)`); missing++; }
-        // social 누락은 정보성 — 별칭(goTrainer 등) 가능
+        // 과목 주입 훅(KNOWN_DIVERGENT)은 별칭(answer/resolve)·생략(입력형 없는 과목) 가능 → 누락 정보성
+        if (g.full && KNOWN_DIVERGENT.has(fn)) { allowed++; }
+        else if (g.full) { add('WARN', 'parity', `${g.key}: 엔진 함수 ${fn} 누락 (math엔 있음)`); missing++; }
       } else if (cf !== bf && g.full) {
         if (KNOWN_DIVERGENT.has(fn)) { allowed++; continue; } // 과목 주입 훅 — 정상
         add('WARN', 'parity', `${g.key}.${fn} 본문이 math와 다름 (의도적 분기인지 확인)`); drift++;
@@ -227,7 +230,7 @@ function pokemonSets(g) {
     }
   }
   const note = allowed ? ` (과목 훅 ${allowed}건 정상분기 제외)` : '';
-  if (!drift && !missing) add('OK', 'parity', `엔진 함수 ${ENGINE_FUNCS.length}개 math/eng/kor 동기화 ✅${note}`);
+  if (!drift && !missing) add('OK', 'parity', `엔진 함수 ${ENGINE_FUNCS.length}개 4게임 동기화 ✅${note}`);
 }
 
 // ═══════════════════════════════════════════════════════════

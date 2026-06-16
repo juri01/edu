@@ -82,6 +82,8 @@
 | **연속 2회 오답 자동 힌트** | ✅ | ✅ | ✅ | ✅ |
 | **약한 유형 가중 출제** | ✅ `weightedQuestion` | ✅ | ✅ | ✅ |
 | **장기 플레이(출석·일일미션·이로치·진화의 돌)** | ✅ | ✅ | ✅ | ✅ |
+| **원리 카드(C) — 함정 오답 개념 교정** | ✅ `showPrincipleCard` | ✅ | ✅ | ✅ (showExpl에 principle/solution 통합) |
+| **전설 해금(8마리 → 레전드 영역)** | ✅ | ✅ | ✅ | ✅ (레지기가스) |
 | 게임 간 이동 링크(타 3종) | ✅ | ✅ | ✅ | ✅ |
 
 > **과목 고유 콘텐츠(패리티 아님 — 그 과목만):** korean = 독해(`genReading`)·서술형 논술(`genWrite`/`resolveWrite`), english = 알파벳(`genAlphabet`)·파닉스(`genPhonics`). 이들은 해당 과목 교육과정 공백을 메우려 추가한 것으로 4게임 동기화 대상이 아니다. 공통 엔진 기능과 혼동하지 말 것.
@@ -89,6 +91,8 @@
 > **과목별 분할 공격 형태 차이:** math/english/korean은 문제에 `steps` 데이터를 두고 *계산·풀이 단계*를 차례로 푼다. social은 개념 5지선다라 단계 데이터가 없어, 같은 스캐폴딩 취지를 **보기 좁히기(5→3지선다, `startSplit`/`answerSplit`)**로 번안했다. 새 과목을 만들 때 문제 유형이 단계 분해가 안 되면 이 보기-좁히기 방식을 따른다.
 >
 > **이력:** `social-4-1-catch.html`(716줄)은 구버전 템플릿에서 갈라져 커밋 `8ae497a`의 오답 학습 흐름·분할 공격이 빠져 있었으나, 이후 `retryBattle`(재시도, 깎은 HP 유지)과 보기-좁히기 분할 공격을 백포트해 패리티를 맞췄다. 트레이너 카드는 처음부터 `goTrainer`로 구현돼 있었다(함수명만 다름).
+>
+> **2026-06-16 social 엔진 정합(C3):** social은 그동안 공유 엔진과 byte-다른 compact 변형(엔진 함수 23개 로직 분기·6개 결여, `LEGEND_UNLOCK`·원리카드·트레이너 DOM 부재)이라 추출 부적합이었다. 측정 끝에 **공유 `engine.js`(40함수)를 그대로 인라인 재사용**하도록 정합했다: ① data 레이어(질문 스키마 `{q,choices,expl}`·`answer`/`resolve`/`drawQuestion`·보기-좁히기)는 social 고유로 유지(다른 3게임도 answerMC/nextQuestion 등 자기 data 보유와 동일), ② 엔진 계약 충족을 위해 AREAS에 `hits/lv`·`legend` 영역, `TERA_TYPES/TERA_CANDIDATES`(=enemy.teraTier 모델), `CATS`, `BRIEFINGS`, `ri`, 트레이너 DOM(`trainerCardTitle/Sub`·`trainerAdvice`·`playerRankSm`)·`legendCard` 추가, ③ **콘텐츠 증가**로 원리카드(질문별 `principle/solution/hint`, 교사 검수 통과·사실오류 0)·전설 해금(`LEGEND_UNLOCK=8` → 레지기가스 486)을 추가. 엔진의 `startSplit`만 개념 5지선다용 보기-좁히기로 의도적 오버라이드(verify `KNOWN_DIVERGENT` 등록). engine.js는 무변경 → math/eng/kor 무손상. 라이브는 단일파일 인라인 교체(파일명·`social41-` origin 유지 → 아이 진행 보존). verify.mjs는 social을 파리티(`full:true`)에 편입해 인라인 엔진 드리프트를 감시하고, social 전투 회귀는 `headless-social.mjs`(인카운터→포획·보기좁히기·레이드·전설·원리카드 14검사)가 커버한다. social smoke는 `drawQuestion` 기반이라 verify의 genQuestion 스모크에선 SKIP(정상).
 
 ---
 
