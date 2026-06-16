@@ -39,7 +39,7 @@ function breakOut(shakes) {
     const ball = pickBall(); game.ball = ball;
     setTimeout(() => {
         $('battleActions').innerHTML = `
-            <button class="pixel-btn red" onclick="throwBall()" style="font-size:1.05rem;">&#x26BE; ${ball.name} 다시 던지기!</button>
+            <button class="pixel-btn red" onclick="throwBall()" style="font-size:1.05rem;">${ballIcon(ball.name)}${ball.name} 다시 던지기!</button>
             <button class="pixel-btn" onclick="flee()">도망가기</button>`;
     }, 700);
 }
@@ -181,6 +181,14 @@ function goTrainer() { renderTrainer(); showScreen('trainerScreen'); }
 
 function hasMegaStone() { return game.vmaxCleared.size > 0; }
 
+function ballGrad(name) { // 등급별 몬스터볼 색 (상=등급색, 중=검정 띠, 하=흰색)
+    const c = name === '마스터볼' ? '#7b3fb0' : name === '하이퍼볼' ? '#f0b010' : name === '슈퍼볼' ? '#2f7fd0' : '#ee4040';
+    return `linear-gradient(180deg, ${c} 0%, ${c} 46%, #2f3a2e 46%, #2f3a2e 54%, #f8f8f8 54%, #f8f8f8 100%)`;
+}
+function ballIcon(name) { // 버튼용 미니 몬스터볼 (등급색) — 야구공 이모지 대체
+    return `<span style="display:inline-block;width:15px;height:15px;border-radius:50%;border:2px solid #2f3a2e;background:${ballGrad(name)};vertical-align:middle;margin-right:5px;"></span>`;
+}
+
 function pickBall() {
     const h = game.hearts, bonus = game.ballBonus || 0;
     let ball;
@@ -217,7 +225,7 @@ function readyCatch() {
     $('hintLine').className = 'hint-line';
     setDialog(`잘 싸웠어! <span class="em">${game.enemy.name}</span>${ga(game.enemy.name)} 지쳤다 — <b>${ball.name}</b>(으)로 잡아 보자!`);
     $('battleActions').innerHTML = `
-        <button class="pixel-btn red" onclick="throwBall()" style="font-size:1.05rem;">&#x26BE; ${ball.name} 던지기!</button>`;
+        <button class="pixel-btn red" onclick="throwBall()" style="font-size:1.05rem;">${ballIcon(ball.name)}${ball.name} 던지기!</button>`;
 }
 
 function renderDex() {
@@ -423,6 +431,7 @@ function throwBall() {
 
     const ballEl = $('thrownBall');
     ballEl.className = 'thrown-ball flying';
+    ballEl.style.background = ballGrad(ball.name); // 날아가는 볼도 등급 색으로
     setTimeout(() => {
         const sprite = $('enemySprite');
         sprite.classList.remove('idle'); sprite.classList.add('captured');
