@@ -48,9 +48,9 @@ const answerWrong   = () => { const q=G().currentQ; const i=q.opts.findIndex(o=>
 
 // ── 1) 일반 인카운터: 정답 연타 → 포획 ──
 try {
-  G().briefed.add('map');
+  G().briefed.add('grass');
   const before = G().caught.size;
-  ctx.enterArea('map'); // → startEncounter → nextQuestion (즉시타이머)
+  ctx.enterArea('grass'); // → startEncounter → nextQuestion (즉시타이머)
   ok(G().phase==='question' && G().currentQ, '인카운터 시작·문제 출제 (phase=question)');
   let guard=0;
   while(G().phase==='question' && guard++<30) answerCorrect(); // hp 깎이며 readyCatch까지
@@ -65,8 +65,8 @@ try {
 
 // ── 2) 오답 → 보기 좁히기(분할) → 분할 정답 ──
 try {
-  G().briefed.add('his'); G().retryUsed=false;
-  ctx.enterArea('his');
+  G().briefed.add('cave'); G().retryUsed=false;
+  ctx.enterArea('cave');
   answerWrong(); // → resolve → (hearts>0, retry 미사용) startSplit
   ok(G().phase==='split' && Array.isArray(G().splitOpts) && G().splitOpts.length===3, '오답 → 보기 좁히기 3지선다 (phase=split)');
   const si=G().splitOpts.indexOf(G().currentQ.answer);
@@ -77,10 +77,10 @@ try {
 // ── 3) VMAX 레이드 ──
 try {
   // gov 풀 전부 잡았다고 가정 → raidAvailable
-  for(const p of ctx.AREAS.gov.pool) G().caught.add(p.id);
-  G().vmaxCleared.delete('gov'); G().briefed.add('gov');
-  ok(ctx.raidAvailable('gov'), 'gov 레이드 가용 (풀 컴플리트)');
-  ctx.startRaid('gov');
+  for(const p of ctx.AREAS.dragon.pool) G().caught.add(p.id);
+  G().vmaxCleared.delete('dragon'); G().briefed.add('dragon');
+  ok(ctx.raidAvailable('dragon'), 'gov 레이드 가용 (풀 컴플리트)');
+  ctx.startRaid('dragon');
   ok(G().enemy.raid===true && G().phase==='question', '레이드 시작 (4문제)');
   let guard=0;
   while(G().phase==='question' && guard++<20) answerCorrect();
@@ -101,7 +101,7 @@ try {
 
 // ── 5) 원리카드 필드(힌트/원리/풀이) 충전 ──
 try {
-  G().briefed.add('map'); G().caught=new Set(); ctx.enterArea('map');
+  G().briefed.add('grass'); G().caught=new Set(); ctx.enterArea('grass');
   const q=G().currentQ;
   ok(q.hint && q.principle && q.solution, 'currentQ에 hint·principle·solution 충전 (원리카드)');
   ctx.showHintLine(); // engine: currentQ.hint 읽음

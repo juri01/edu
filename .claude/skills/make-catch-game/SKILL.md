@@ -16,7 +16,7 @@ description: 포켓몬 캐치 게임(탐험형 RPG, *-catch.html)을 새 과목�
 `catch-game-design.md` §1(2계층 아키텍처)·§5(생애주기)·§7(콘텐츠 원칙)을 읽는다. **공유 엔진은 그대로, 과목별 데이터만 교체**가 원칙.
 
 ### 2. 기준 템플릿 복제
-`pokemon-math-catch.html`을 복제해 `<과목영문>-…-catch.html`로. 제목·헤더·콘솔 문구·저장 키 프리픽스(예 `pokesci-`)를 과목에 맞게 바꾼다. (트리오 math/english/korean은 엔진이 바이트 동일, 프리픽스만 다름. social은 compact 변형이라 구조가 다름 — 새 과목은 트리오 기준으로.)
+`pokemon-math-catch.html`을 복제해 `<과목영문>-…-catch.html`로. 제목·헤더·콘솔 문구·저장 키 프리픽스(예 `pokesci-`)를 과목에 맞게 바꾼다. (트리오 math/english/korean은 엔진이 바이트 동일, 프리픽스만 다름. social도 2026-06-17 트리오 구조로 재구축됨(엔진·CSS·5영역 통일). 새 과목은 트리오 기준으로.)
 
 ### 3. 과목별 데이터 교체 (§1-2)
 엔진 함수는 건드리지 않고 다음만 새로 정의: `AREAS`(5사냥터, tier 1→5), **`genQuestion(tier, roll)`**(핵심 — MC는 인덱스 방식, `cat`/`steps`/해설 포함), `EVOLVE`/`RAIDS`/`TERA_TYPES`(=과목 학습 영역)/`TERA_CANDIDATES`/`genRaidScenario`. 포켓몬은 **4게임과 비중복**으로 스왑(진화형 id도 자기 풀과 비중복). 콘텐츠 작성은 §7 원칙을 따른다.
@@ -40,7 +40,7 @@ description: 포켓몬 캐치 게임(탐험형 RPG, *-catch.html)을 새 과목�
 기준 템플릿(`pokemon-math-catch.html`)에 먼저 구현.
 
 ### 2. 4개 동기화
-나머지에 동일 반영. 트리오는 동일 앵커로 일괄 치환 가능(프리픽스만 파라미터화), social은 compact 구조라 앵커가 다르니 별도 적용. 누락 여부는 기억이 아니라 확인:
+나머지에 동일 반영. 4게임 모두 트리오 구조라 동일 앵커로 치환 가능(프리픽스만 파라미터화). social은 문항이 개념 5지선다라 genQuestion 내부·보기좁히기(startSplit)만 고유. 누락 여부는 기억이 아니라 확인:
 ```
 for f in pokemon-math-catch social-4-1-catch english-4-catch korean-4-catch; do
   echo -n "$f: "; grep -c "<함수명/키워드>" $f.html; done
