@@ -153,6 +153,8 @@ python3 -m venv /tmp/pdfvenv && /tmp/pdfvenv/bin/pip install -q pypdf
 
 또한 **`node headless.mjs`** 로 4과목 **전투 플레이 회귀**를 돌린다(인자 없으면 4과목 전부, `node headless.mjs social`로 한 과목). 최소 DOM 셸 + 즉시 타이머로 인카운터→정답연타→포획, 오답 게이팅(trio=재시도/social=보기좁히기), 레이드, 전설 해금, 볼 등급, **save 라운드트립(STORE 프리픽스)** 을 구동해 throw·미정의 참조·저장 회귀를 잡는다. 엔진 공통 흐름은 일반화하고 답안 입력 방식(math=값/eng·kor·social=인덱스)만 과목 어댑터로 분리했다 — verify가 구조, headless가 동작을 본다.
 
+**자동 게이트(2026-06-17):** 셋을 한 번에 도는 `npm run check`(= verify + smoke×4 + headless)와 **pre-commit 훅**(`hooks/pre-commit`, `core.hooksPath=hooks`)이 있다. 게임 코드(engine/data/*.mjs/*-catch.html/dex.html)가 스테이지되면 커밋 전 자동 실행돼 FAIL이면 차단한다(의존성 0 — npm/node만). 새 클론에선 `npm run prepare`(또는 `git config core.hooksPath hooks`)로 훅을 활성화. 우회는 `git commit --no-verify`.
+
 ```bash
 # (1) 문법: <script> 추출 → node --check
 python3 -c "import re;open('/tmp/c.js','w').write('\n'.join(re.findall(r'<script[^>]*>(.*?)</script>',open('FILE.html').read(),re.S)))" && node --check /tmp/c.js

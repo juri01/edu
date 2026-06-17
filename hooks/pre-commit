@@ -1,0 +1,13 @@
+#!/bin/sh
+# pre-commit — 캐치 게임 검증 게이트 (catch-game-design.md §6).
+# 게임 코드(engine/data/*.mjs/*-catch.html/dex.html)가 스테이지될 때만 verify+smoke+headless 실행.
+# FAIL이면 커밋 차단. 우회가 필요하면: git commit --no-verify
+staged=$(git diff --cached --name-only --diff-filter=ACM)
+echo "$staged" | grep -qE '(^engine\.(js|css)$|^data-.*\.js$|\.mjs$|-catch\.html$|^dex\.html$)' || exit 0
+
+echo "▶ 캐치 게임 검증 게이트 (verify · smoke · headless)…"
+if ! npm run --silent check; then
+  echo "✗ 검증 실패 — 커밋 중단. (의도적 우회: git commit --no-verify)"
+  exit 1
+fi
+echo "✓ 검증 통과"
