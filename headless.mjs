@@ -216,6 +216,19 @@ function runSubject(key) {
     ok(G().daily.reviewDone === 2 && G().daily.reviewMissionDone === true, '복습미션: 모든 due 복습 → 완료 플래그');
   } catch (e) { fail++; console.log('  ❌ 복습 미션 throw:', e.message); }
 
+  // ── 9) 적응 난이도: 최근 성적으로 명목 티어 ±1 (area 범위 클램프) ──
+  try {
+    G().recent = [];
+    ok(ctx.effectiveTier(3) === 3, '적응난이도: 표본 부족이면 명목 티어');
+    G().recent = [1, 1, 1, 1, 1, 1]; ok(ctx.effectiveTier(3) === 4, '적응난이도: 잘하면 +1');
+    G().recent = [1, 1, 1, 1, 1, 1]; ok(ctx.effectiveTier(5) === 5, '적응난이도: 최대 티어에서 +1 클램프');
+    G().recent = [0, 0, 0, 0, 0, 0]; ok(ctx.effectiveTier(3) === 2, '적응난이도: 어려워하면 -1');
+    G().recent = [0, 0, 0, 0, 0, 0]; ok(ctx.effectiveTier(1) === 1, '적응난이도: 최소 티어에서 -1 클램프');
+    G().recent = [1, 1, 1, 0, 0, 0]; ok(ctx.effectiveTier(3) === 3, '적응난이도: 중간 성적이면 명목 유지');
+    G().recent = undefined; ctx.updateReview('adaptCat', true);
+    ok(Array.isArray(G().recent) && G().recent[G().recent.length - 1] === 1, '적응난이도: 답안이 최근 성적 윈도에 기록');
+  } catch (e) { fail++; console.log('  ❌ 적응 난이도 throw:', e.message); }
+
   return { pass, fail };
 }
 

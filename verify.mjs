@@ -50,6 +50,8 @@ const ENGINE_FUNCS = [
   'renderDex','dexTotal','save','todayKey','ymdShift',
   // 간격 반복(Leitner, 2026-06-17) — engine.js 단일 소스.
   'dayNum','todayNum','reviewState','updateReview','reviewPriority','reviewDueCount','markReviewProgress',
+  // 적응 난이도(2026-06-18) — engine.js 단일 소스.
+  'pushRecent','effectiveTier',
 ];
 
 // ── 결과 수집 ──────────────────────────────────────────────

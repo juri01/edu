@@ -19,7 +19,7 @@
 |------|-----------|------|
 | 화면 | `showScreen` / `goTitle` / `goMap` / `goDex` | title·map·battle·dex·trainer 5개 스크린 전환 |
 | 인카운터 | `enterArea` / `startEncounter` / `startRaid` | 사냥터 진입, 야생/레이드 전투 시작 |
-| 출제 | `nextQuestion` / `weightedQuestion` / `showHintLine` | 티어 가중 출제(후보 3개 중 **복습 due > 약한 유형** 우선), 힌트 표시 |
+| 출제 | `nextQuestion` / `weightedQuestion` / `showHintLine` (+`effectiveTier`/`pushRecent`) | 후보 3개 중 **복습 due > 약한 유형** 우선 + **최근 성적으로 명목 티어 ±1**(`effectiveTier`, 일반 야생만), 힌트 표시 |
 | 채점 | `answerMC` / `answerInput` / `resolveAnswer` | 객관식·주관식 채점, 콤보·통계 누적, 데미지 |
 | **오답 흐름** | `retryBattle` | 하트 소진 후 재시도 — 깎은 HP는 유지 |
 | **분할 공격(B)** | `startSplit` / `renderSplitStep` / `showSplitHint` / `answerSplit` | 한 문제를 단계별 스캐폴딩으로 분해 |
@@ -196,4 +196,5 @@ python3 -c "import re;open('/tmp/c.js','w').write('\n'.join(re.findall(r'<script
 - **본편식 도망(`FLEE_ON_MISS`/`wildFled`)**: 전투를 이겨도 **포획은 보장 아님** — 볼이 빗나가면 일반 야생은 볼 등급별 확률로 도망(못 잡고 다시 만나야 함). 한 전투=한 마리 보장을 깨 **수집(=콘텐츠 소모) 속도를 늦춘다.** 단 **학습은 무관**(문제 풀이 좌절 방지 그대로), **귀한 개체는 안 도망**(좌절 방지). 잘 싸워 좋은 볼을 얻을수록 덜 도망 → 실력 보상.
 - **간격 반복(Leitner, 2026-06-17)**: 위 장치들이 *수집*을 여러 날로 분산했다면, 이건 *학습(복습)*을 분산한다. 유형(`cat`)별 복습 박스(`game.review[cat]={box,due,seen}`)를 두고 — 첫 시도 정답이면 박스↑(다음 복습 간격 `[1,2,4,8,16]`일로 연장), 틀리거나 힌트·재시도를 쓰면 박스0(다음 날 복습). `weightedQuestion`이 후보 3개 중 **복습 due 유형을 우선**(그 위에 약한 유형 가산) 출제하므로, 틀린 개념이 며칠 뒤 새 변형으로 다시 등장한다. 맵 배너에 `🔁 복습할 유형 N개` 표시. **engine.js 단일 소스**(trio=`resolveAnswer`, social=`answer()`에서 `updateReview` 1줄씩 훅 — social도 `weightedQuestion`을 쓰므로 출제 편향은 자동). 저장 키 `STORE+'review'` 추가(과목당 11키). `game.stats`(정답률)는 안 닳지만 `game.review`가 망각 곡선을 추적해 보완한다.
 - **복습 미션(2026-06-17, 제안2 = 진단→처방 연결)**: 간격 반복이 *무엇을* 복습할지 정한다면, 이건 그걸 **하루 목표+보상**으로 만들어 자기주도 없이 약점을 다시 풀게 한다. `checkDaily`가 새 날에 '오늘 복습 예정(due)' 유형 수를 `game.daily.reviewGoal`로 스냅샷(당일엔 풀수록 줄기만 함). `updateReview`에서 due였던 유형을 풀면 `markReviewProgress`가 `reviewDone++`, 다 채우면 1회 보상(돌 +5). 맵 배너 `🔁 오늘의 복습 N/M`, 트레이너 카드 조언에도 due 안내. **신규 유형(첫 등장)은 복습 아님**(`wasDue`는 기존 엔트리에만). 12개 정답(볼륨·출석)과 복습 미션(약점·숙달)은 **상호보완 2개 목표**. 전부 engine.js(social도 `weightedQuestion`·`updateReview`·`checkDaily` 공통 경로라 자동).
+- **적응 난이도(2026-06-18, 제안3 = 학습자 기준 난이도)**: 난이도가 *지역(지형)*에 고정이라 잘하는 아이는 지루하고 버거운 아이는 두들겨 맞던 문제를 보완. 최근 `RECENT_WINDOW`(6)문제의 첫 시도 정답률로 **명목 티어를 ±1 미세 조정**(`effectiveTier`): 정답률 ≥0.85→+1(도전), ≤0.4→−1(완화), 그 사이는 유지. **area 티어 범위 `[1, maxTier]`로 클램프**하므로 genQuestion에 **새 티어 값이 안 생긴다**(verify 스모크가 tier 1–5 전부 검증 — 안전). `weightedQuestion`(유일 출제 choke point)에서 적용 → 4게임 자동. 단 **테라(유형 고정)·레이드(단계 학습)는 명목 유지**. `game.recent`는 **세션 한정**(영속 안 함 → 새 세션은 명목에서 시작해 6문제 안에 재적응). **무음 조정**(아이에게 "더 어려워졌다" 불안을 주지 않음). 첫 시도 성적은 `updateReview`(공통 choke point)에서 `pushRecent`로 기록 — trio·social 모두 자동.
 - 원작 고증 선호: 게임 요소는 가급적 원작/본편에 맞춘다(이로치=원작 OK, 진화 화폐=본편 ‘진화의 돌’로 정정한 이력).

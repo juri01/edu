@@ -12,6 +12,8 @@ const FLEE_ON_MISS = { '몬스터볼': 0.55, '슈퍼볼': 0.45, '하이퍼볼': 
 // 간격 반복(Leitner) — 유형(cat)별 복습 박스. 값=박스별 '다음 복습까지 일수'. 틀리거나 약한 유형이
 // 여러 날에 걸쳐 다시 출제되도록 스케줄(여러 날 분산 학습). 첫 시도 정답이면 박스↑(간격↑), 아니면 박스0.
 const REVIEW_INTERVALS = [1, 2, 4, 8, 16];
+// 적응 난이도 — 최근 N문제(첫 시도 정답률)로 명목 티어를 ±1 미세 조정(ZPD). 일반 야생만, 테라/레이드는 명목 유지.
+const RECENT_WINDOW = 6;
 
 // 공식 메가/원시 폼 (PokeAPI). 베이스 전국번호 → [{s:스프라이트id, n:한글명}].
 // 메가는 '상태 변신'이라 도감 칸(전국번호)을 안 늘리고, 베이스 종을 잡으면 확대 보기에서 변신 폼으로만 본다.
@@ -665,7 +667,9 @@ function updateMapUI() {
 // 후보 3개를 뽑아 복습 우선순위(reviewPriority: 복습 due 지배 + 약한 유형 가산)가 가장 높은 문제를 낸다.
 // 가끔(20%)은 순수 랜덤으로 다양성을 남긴다. 4게임 공통(social도 이 함수를 호출).
 function weightedQuestion(tier) {
-    const cand = [genQuestion(tier), genQuestion(tier), genQuestion(tier)];
+    // 적응 난이도: 일반 야생만 최근 성적으로 ±1 조정. 테라(유형 고정)·레이드(단계 학습)는 명목 티어 유지.
+    const t = (game.enemy && (game.enemy.tera || game.enemy.raid)) ? tier : effectiveTier(tier);
+    const cand = [genQuestion(t), genQuestion(t), genQuestion(t)];
     if (Math.random() < 0.2) return cand[0];
     let best = cand[0], bs = reviewPriority(best.cat);
     for (let i = 1; i < cand.length; i++) {
@@ -879,6 +883,7 @@ function reviewState() {
 // 스케줄 갱신 — clean(첫 시도 정답)이면 박스 승급(간격↑), 아니면 박스0(곧 다시 복습). cat 없으면(레이드 단계 등) 무시.
 function updateReview(cat, clean) {
     if (!cat) return;
+    pushRecent(clean); // 적응 난이도용 최근 성적 윈도(레이드 단계는 cat 없어 제외)
     const R = reviewState();
     const existing = R[cat];
     const wasDue = !!(existing && existing.due <= todayNum()); // 오늘 복습 예정이던 유형인가 (신규 첫 등장은 복습 아님)
@@ -917,4 +922,22 @@ function reviewPriority(cat) {
 function reviewDueCount() {
     const t = todayNum();
     return Object.values(reviewState()).filter(r => r && r.due <= t).length;
+}
+
+// ── 적응 난이도 — 최근 성적(첫 시도 정답)으로 명목 티어를 ±1 (4게임 공통, 2026-06-18) ──
+// 세션 한정 윈도(game.recent, 영속 안 함). 표본이 차면 잘함→+1·어려워함→-1, area 티어 범위로 클램프.
+function pushRecent(clean) {
+    if (!game.recent) game.recent = [];
+    game.recent.push(clean ? 1 : 0);
+    if (game.recent.length > RECENT_WINDOW) game.recent.shift();
+}
+
+function effectiveTier(tier) {
+    const r = game.recent || [];
+    if (r.length < RECENT_WINDOW) return tier; // 표본 부족 → 명목 티어
+    const acc = r.reduce((a, b) => a + b, 0) / r.length;
+    const maxT = Math.max(...Object.values(AREAS).map(a => a.tier));
+    if (acc >= 0.85) return Math.min(tier + 1, maxT); // 잘함 → 한 단계 도전
+    if (acc <= 0.4) return Math.max(tier - 1, 1);      // 어려워함 → 한 단계 완화
+    return tier;
 }
