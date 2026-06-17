@@ -170,7 +170,7 @@ function runSubject(key) {
     G().caught.add(25); G().dust = 5; G().daily = { date: 'x', streak: 1, best: 1, target: 12, count: 3, done: false };
     ctx.save();
     const keys = Object.keys(sb.localStorage._m);
-    ok(keys.length === 9 && keys.every(k => k.startsWith(cfg.prefix)), `save: 9키 전부 ${cfg.prefix} 프리픽스`);
+    ok(keys.length === 10 && keys.every(k => k.startsWith(cfg.prefix)), `save: 10키 전부 ${cfg.prefix} 프리픽스`);
     ok(JSON.parse(sb.localStorage._m[cfg.prefix + 'dex']).includes(25), 'save: 잡은 도감 id 기록·재로드 가능');
   } catch (e) { fail++; console.log('  ❌ save 라운드트립 throw:', e.message); }
 

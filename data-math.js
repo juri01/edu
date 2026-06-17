@@ -439,6 +439,7 @@ const game = {
     stats: JSON.parse(localStorage.getItem(STORE + 'stats') || '{}'),  // 유형별 {c:정답, t:시도}
     vmaxCleared: new Set(JSON.parse(localStorage.getItem(STORE + 'vmax') || '[]')),
     shinySet: new Set(JSON.parse(localStorage.getItem(STORE + 'shiny') || '[]')),
+    normalSet: new Set(JSON.parse(localStorage.getItem(STORE + 'normal') || '[]')),  // 일반 색 보유(둘 다 판별)
     evolvedSet: new Set(JSON.parse(localStorage.getItem(STORE + 'evolved') || '[]')),
     dust: parseInt(localStorage.getItem(STORE + 'dust') || '0', 10),
     daily: JSON.parse(localStorage.getItem(STORE + 'daily') || 'null'),

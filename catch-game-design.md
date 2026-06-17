@@ -28,7 +28,7 @@
 | 메가/테라/VMAX | `hasMegaStone` / `activateMega` / `endMega` / `raidAvailable` | 3콤보 메가 진화, 레이드, 테라스탈 |
 | 진화·보상 | `gainProgress` / `evolvable` / `doEvolve` / `checkDaily` | EXP, 진화, 일일 보상 |
 | **트레이너 카드** | `renderTrainer` / `trainerRank` | 유형별 학습 리포트 (정답/시도 통계) |
-| 도감 | `renderDex` / `dexTotal` / `showDexZoom` | 포획 도감, 셀 스프라이트 탭→큰 이미지 모달(오버레이는 body에 lazy 주입) |
+| 도감 | `renderDex` / `dexTotal` / `showDexZoom` / `migrateDex` | 포획 도감. 셀 스프라이트 탭→큰 이미지 모달(body lazy 주입). 일반·이로치 둘 다 보유 시 나란히, 이로치는 반짝임 연출(`normalSet`/`shinySet`) |
 | 저장 | `save` / `todayKey` / `ymdShift` | localStorage 진행 저장. 키 프리픽스만 data의 `STORE`에서 받음(`STORE + 'dex'` 등) |
 
 엔진계층 상수(과목 무관 — engine.js 단일 소스, 2026-06-17 추출 완료): `SPRITE` / `SHINY_SPRITE` / `DAILY_TARGET`(12) / `LEGEND_UNLOCK`(8) 와 `save()`. 이전엔 4개 `data-*.js`에 동일 복제돼 "엔진 한 곳 수정" 원칙을 부분 위반했으나, engine.js로 끌어올려 data는 저장 키 프리픽스 `const STORE`(예 `'pokemath-'`)만 정의한다. 값 변경은 이제 engine.js 한 곳. (`RANKS`·`CATS`는 과목 테마라 data 유지.)
@@ -188,6 +188,6 @@ python3 -c "import re;open('/tmp/c.js','w').write('\n'.join(re.findall(r'<script
 
 문제는 무한 생성되지만 **모을 거리(도감)가 유한**해 하루 컴플리트가 문제였다. 해결책(4게임 공통):
 - **출석 스트릭 + 일일 미션**(정답 12개): `checkDaily`/`gainProgress`. 어제 했으면 +1, 건너뛰면 1로 리셋(최고 기록 보존).
-- **이로치(shiny)**: 원작(2세대~) 기반. 단 확률은 후하게(1/28, 미션 완료한 날 1/14). `shiny/<id>.png` 스프라이트.
+- **이로치(shiny)**: 원작(2세대~) 기반. 단 확률은 후하게(1/28, 미션 완료한 날 1/14). `shiny/<id>.png` 스프라이트. 이로치는 `shinySet`, 일반 색은 `normalSet`로 따로 추적 → **도감 확대 보기에서 둘 다 모으면 일반·이로치 나란히** 표시(컬렉션 보너스). **이로치만 잡아도 도감 등록·완성은 충족**(둘 중 하나면 그 칸 완료). 기존 저장본은 `migrateDex`가 1회 백필.
 - **진화의 돌(🔮)**: **본편 스타일**(포켓몬 GO식 ‘별가루’ 아님). 정답마다 적립하되 **하루 미션 분량(최대 22)까지만** → 진화가 자연스럽게 여러 날에 분산(몰아치기 방지). 내부 변수명은 `dust`.
 - 원작 고증 선호: 게임 요소는 가급적 원작/본편에 맞춘다(이로치=원작 OK, 진화 화폐=본편 ‘진화의 돌’로 정정한 이력).

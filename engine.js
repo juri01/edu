@@ -18,6 +18,7 @@ function save() {
         localStorage.setItem(STORE + 'vmax', JSON.stringify([...game.vmaxCleared]));
         localStorage.setItem(STORE + 'stats', JSON.stringify(game.stats));
         localStorage.setItem(STORE + 'shiny', JSON.stringify([...game.shinySet]));
+        localStorage.setItem(STORE + 'normal', JSON.stringify([...game.normalSet]));
         localStorage.setItem(STORE + 'evolved', JSON.stringify([...game.evolvedSet]));
         localStorage.setItem(STORE + 'dust', String(game.dust));
         localStorage.setItem(STORE + 'daily', JSON.stringify(game.daily));
@@ -68,6 +69,7 @@ function breakOut(shakes) {
 
 function catchSuccess() {
     game.phase = 'done';
+    migrateDex();
     playSound('catch');
     setDialog(`찰칵! <span class="em">${game.enemy.name}</span>을(를) 잡았다!`);
 
@@ -89,6 +91,7 @@ function catchSuccess() {
     game.caught.add(game.enemy.id);
     if (game.enemy.tera) game.teraSet.add(game.enemy.id);
     if (game.enemy.shiny) game.shinySet.add(game.enemy.id);
+    else game.normalSet.add(game.enemy.id); // 일반 색 개체도 따로 추적(둘 다 보유 판별용)
 
     let extra = '';
     if (game.enemy.raid) {
@@ -250,7 +253,15 @@ function readyCatch() {
         <button class="pixel-btn red" onclick="throwBall()" style="font-size:1.05rem;">${ballIcon(ball.name)}${ball.name} 던지기!</button>`;
 }
 
+// 기존 저장본엔 normal 키가 없다 → 이로치 아닌 잡은 종을 '일반 보유'로 1회 백필.
+function migrateDex() {
+    if (localStorage.getItem(STORE + 'normal') !== null) return;
+    for (const id of game.caught) if (!game.shinySet.has(id)) game.normalSet.add(id);
+    save();
+}
+
 function renderDex() {
+    migrateDex();
     const grid = $('dexGrid');
     grid.innerHTML = '';
     for (const area of Object.values(AREAS)) {
@@ -263,8 +274,10 @@ function renderDex() {
             const showId = (evolved && ev) ? ev.to : p.id;
             const showName = (evolved && ev) ? ev.name : p.name;
             const imgSrc = ((caught && shiny) ? SHINY_SPRITE : SPRITE) + (caught ? showId : p.id) + '.png';
+            const dual = caught && shiny && game.normalSet.has(p.id); // 일반·이로치 둘 다 보유
             let badges = '';
             if (caught && shiny) badges += '<span class="shiny-mark">✨</span> ';
+            if (dual) badges += '<span class="dual-mark">2색</span> ';
             if (caught && tera) badges += '<span class="tera-mark">✦</span> ';
             let evoHtml = '';
             if (evolvable(p.id)) {
@@ -277,7 +290,7 @@ function renderDex() {
             cell.className = 'dex-cell ' + (caught ? 'caught' : 'uncaught');
             cell.innerHTML = `<img src="${imgSrc}" alt="">
                 <div class="dex-name">${caught ? badges + showName : '???'}</div>${evoHtml}`;
-            if (caught) { const im = cell.querySelector('img'); im.style.cursor = 'zoom-in'; im.onclick = () => showDexZoom(imgSrc, showName, shiny, tera); }
+            if (caught) { const im = cell.querySelector('img'); im.style.cursor = 'zoom-in'; im.onclick = () => showDexZoom(showId, showName, { normal: game.normalSet.has(p.id), shiny, tera }); }
             grid.appendChild(cell);
         }
     }
@@ -289,14 +302,16 @@ function renderDex() {
         cell.innerHTML = `<img src="${SPRITE}${boss.id}.png" alt="">
             <div class="dex-name">${caught ? boss.name : '???'}</div>
             <div class="dex-tag">VMAX</div>`;
-        if (caught) { const im = cell.querySelector('img'); im.style.cursor = 'zoom-in'; im.onclick = () => showDexZoom(`${SPRITE}${boss.id}.png`, boss.name, false, false); }
+        if (caught) { const im = cell.querySelector('img'); im.style.cursor = 'zoom-in'; im.onclick = () => showDexZoom(boss.id, boss.name, { normal: true }); }
         grid.appendChild(cell);
     }
     $('dexProgress').innerHTML = `${game.caught.size} / ${dexTotal()} · ✨이로치 ${game.shinySet.size} · ⭐진화 ${game.evolvedSet.size}/${Object.keys(EVOLVE).length}`;
 }
 
 // 도감 셀의 스프라이트를 탭하면 큰 이미지로 — 오버레이는 최초 1회 body에 주입(셸 무수정).
-function showDexZoom(src, name, shiny, tera) {
+// opts: {normal, shiny, tera} 보유 상태. 둘 다면 일반·이로치 나란히, 이로치는 반짝임 연출.
+function showDexZoom(showId, name, opts) {
+    opts = opts || {};
     let ov = document.getElementById('dexZoom');
     if (!ov) {
         ov = document.createElement('div');
@@ -304,13 +319,22 @@ function showDexZoom(src, name, shiny, tera) {
         ov.onclick = () => ov.classList.remove('show');
         document.body.appendChild(ov);
     }
-    const badge = (shiny ? '<span class="shiny-mark">✨</span> ' : '') + (tera ? '<span class="tera-mark">✦</span> ' : '');
-    ov.innerHTML = `<div class="dex-zoom-card">
-        <img src="${src}" alt="">
-        <div class="dex-zoom-name">${badge}${name}</div>
+    const spark = '<span class="dex-spark s1">✨</span><span class="dex-spark s2">✨</span><span class="dex-spark s3">✨</span>';
+    const block = (src, lab, sparkle) =>
+        `<div class="dex-zoom-one"><div class="dex-zoom-imgwrap">${sparkle ? spark : ''}<img src="${src}" alt=""></div>${lab ? `<div class="dex-zoom-lab">${lab}</div>` : ''}</div>`;
+    const normalSrc = SPRITE + showId + '.png', shinySrc = SHINY_SPRITE + showId + '.png';
+    let body;
+    if (opts.normal && opts.shiny) body = `<div class="dex-zoom-pair">${block(normalSrc, '일반', false)}${block(shinySrc, '✨ 이로치', true)}</div>`;
+    else if (opts.shiny)           body = block(shinySrc, '', true);
+    else                           body = block(normalSrc, '', false);
+    const nameBadge = (opts.shiny ? '<span class="shiny-mark">✨</span> ' : '') + (opts.tera ? '<span class="tera-mark">✦</span> ' : '');
+    ov.innerHTML = `<div class="dex-zoom-card${opts.shiny ? ' has-shiny' : ''}">
+        ${body}
+        <div class="dex-zoom-name">${nameBadge}${name}</div>
         <div class="dex-zoom-hint">아무 곳이나 누르면 닫혀요</div>
     </div>`;
     ov.classList.add('show');
+    if (opts.shiny) playSound('tera'); // 이로치 등장음 재사용(반짝 효과음)
 }
 
 function renderTrainer() {
