@@ -9,6 +9,21 @@ const SHINY_SPRITE = SPRITE.replace('/pokemon/', '/pokemon/shiny/');
 const DAILY_TARGET = 12;    // 하루 미션 정답 목표
 const LEGEND_UNLOCK = 8;    // 누적 포획 N마리 → 전설 영역 해금 (4게임 공통값)
 
+// 공식 메가/원시 폼 (PokeAPI). 베이스 전국번호 → [{s:스프라이트id, n:한글명}].
+// 메가는 '상태 변신'이라 도감 칸(전국번호)을 안 늘리고, 베이스 종을 잡으면 확대 보기에서 변신 폼으로만 본다.
+// 게임 풀에 실제 등장하는 베이스 종만 수록(4게임 교차 확인).
+const MEGA = {
+    3:[{s:10033,n:'메가 이상해꽃'}], 6:[{s:10034,n:'메가 리자몽 X'},{s:10035,n:'메가 리자몽 Y'}],
+    9:[{s:10036,n:'메가 거북왕'}], 65:[{s:10037,n:'메가 후딘'}], 115:[{s:10039,n:'메가 캥카'}],
+    130:[{s:10041,n:'메가 갸라도스'}], 142:[{s:10042,n:'메가 프테라'}],
+    150:[{s:10043,n:'메가 뮤츠 X'},{s:10044,n:'메가 뮤츠 Y'}],
+    208:[{s:10072,n:'메가 강철톤'}], 248:[{s:10049,n:'메가 마기라스'}],
+    282:[{s:10051,n:'메가 가디안'}], 303:[{s:10052,n:'메가 입치트'}], 306:[{s:10053,n:'메가 보스로라'}],
+    308:[{s:10054,n:'메가 요가램'}], 310:[{s:10055,n:'메가 썬더볼트'}], 323:[{s:10087,n:'메가 폭타'}],
+    359:[{s:10057,n:'메가 앱솔'}], 380:[{s:10062,n:'메가 라티아스'}], 381:[{s:10063,n:'메가 라티오스'}],
+    384:[{s:10079,n:'메가 레쿠쟈'}], 445:[{s:10058,n:'메가 한카리아스'}], 448:[{s:10059,n:'메가 루카리오'}],
+};
+
 // 진행 저장 — 키 프리픽스(STORE)만 과목별 data가 정의한다(예: 'pokemath-').
 function save() {
     try {
@@ -309,9 +324,10 @@ function renderDex() {
 }
 
 // 도감 셀의 스프라이트를 탭하면 큰 이미지로 — 오버레이는 최초 1회 body에 주입(셸 무수정).
-// opts: {normal, shiny, tera} 보유 상태. 둘 다면 일반·이로치 나란히, 이로치는 반짝임 연출.
+// 이로치(소유한 변종)는 나란히, 메가(상태 변신)는 변신 토글 — 폼 성격이 달라 표현도 다르다.
+let _zoomCtx = null;
 function showDexZoom(showId, name, opts) {
-    opts = opts || {};
+    _zoomCtx = { showId, name, opts: opts || {} };
     let ov = document.getElementById('dexZoom');
     if (!ov) {
         ov = document.createElement('div');
@@ -319,22 +335,46 @@ function showDexZoom(showId, name, opts) {
         ov.onclick = () => ov.classList.remove('show');
         document.body.appendChild(ov);
     }
+    renderZoom(-1);
+    ov.classList.add('show');
+    if (_zoomCtx.opts.shiny) playSound('tera'); // 이로치 등장음 재사용(반짝 효과음)
+}
+
+// megaIdx>=0이면 메가 변신 뷰, -1이면 기본(변종 나란히) 뷰. 인라인 버튼이 megaIdx로 재호출.
+function renderZoom(megaIdx) {
+    const ov = document.getElementById('dexZoom'); if (!ov || !_zoomCtx) return;
+    const { showId, name, opts } = _zoomCtx;
+    const megas = MEGA[showId];
     const spark = '<span class="dex-spark s1">✨</span><span class="dex-spark s2">✨</span><span class="dex-spark s3">✨</span>';
     const block = (src, lab, sparkle) =>
         `<div class="dex-zoom-one"><div class="dex-zoom-imgwrap">${sparkle ? spark : ''}<img src="${src}" alt=""></div>${lab ? `<div class="dex-zoom-lab">${lab}</div>` : ''}</div>`;
-    const normalSrc = SPRITE + showId + '.png', shinySrc = SHINY_SPRITE + showId + '.png';
-    let body;
-    if (opts.normal && opts.shiny) body = `<div class="dex-zoom-pair">${block(normalSrc, '일반', false)}${block(shinySrc, '✨ 이로치', true)}</div>`;
-    else if (opts.shiny)           body = block(shinySrc, '', true);
-    else                           body = block(normalSrc, '', false);
+
+    if (megas && megaIdx >= 0 && megas[megaIdx]) { // 메가 변신 뷰 (하나가 변신 — 나란히 아님)
+        const m = megas[megaIdx];
+        const others = megas.map((g, i) => i === megaIdx ? ''
+            : `<button class="dex-zoom-btn mega" onclick="event.stopPropagation();playSound('mega');renderZoom(${i})">⚡ ${g.n}</button>`).join('');
+        ov.innerHTML = `<div class="dex-zoom-card has-mega">
+            <div class="dex-zoom-one"><div class="dex-zoom-imgwrap mega-aura"><img src="${SPRITE}${m.s}.png" alt=""></div></div>
+            <div class="dex-zoom-name">⚡ ${m.n}</div>
+            <div class="dex-zoom-acts">${others}<button class="dex-zoom-btn" onclick="event.stopPropagation();renderZoom(-1)">↩ 원래대로</button></div>
+        </div>`;
+        return;
+    }
+
+    let body; // 기본 뷰: 소유한 변종(일반·이로치) 나란히
+    if (opts.normal && opts.shiny) body = `<div class="dex-zoom-pair">${block(SPRITE + showId + '.png', '일반', false)}${block(SHINY_SPRITE + showId + '.png', '✨ 이로치', true)}</div>`;
+    else if (opts.shiny)           body = block(SHINY_SPRITE + showId + '.png', '', true);
+    else                           body = block(SPRITE + showId + '.png', '', false);
     const nameBadge = (opts.shiny ? '<span class="shiny-mark">✨</span> ' : '') + (opts.tera ? '<span class="tera-mark">✦</span> ' : '');
+    const megaBtns = megas
+        ? `<div class="dex-zoom-acts">${megas.map((g, i) => `<button class="dex-zoom-btn mega" onclick="event.stopPropagation();playSound('mega');renderZoom(${i})">⚡ ${megas.length > 1 ? g.n : '메가진화'}</button>`).join('')}</div>`
+        : '';
     ov.innerHTML = `<div class="dex-zoom-card${opts.shiny ? ' has-shiny' : ''}">
         ${body}
         <div class="dex-zoom-name">${nameBadge}${name}</div>
-        <div class="dex-zoom-hint">아무 곳이나 누르면 닫혀요</div>
+        ${megaBtns}
+        <div class="dex-zoom-hint">${megas ? '⚡ 메가진화 버튼 · 바깥을 누르면 닫혀요' : '아무 곳이나 누르면 닫혀요'}</div>
     </div>`;
-    ov.classList.add('show');
-    if (opts.shiny) playSound('tera'); // 이로치 등장음 재사용(반짝 효과음)
 }
 
 function renderTrainer() {
