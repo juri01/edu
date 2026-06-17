@@ -176,7 +176,9 @@ const server = createServer(async (req, res) => {
 
     const type = MIME[extname(path).toLowerCase()] || 'application/octet-stream';
     const data = await readFile(path);
-    res.writeHead(200, { 'Content-Type': type });
+    // no-store: 로컬 서버라 캐시 이득이 없고, engine.js↔data-*.js 버전 불일치(부분 새로고침 시
+    // 새 engine + 옛 data) 가 save()·동작을 깨뜨리는 걸 막는다. 항상 현재 파일을 함께 로드.
+    res.writeHead(200, { 'Content-Type': type, 'Cache-Control': 'no-store' });
     res.end(req.method === 'HEAD' ? undefined : data);
   } catch (e) {
     send(res, 500, 'server error: ' + e.message);

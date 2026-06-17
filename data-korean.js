@@ -933,6 +933,8 @@ function answerInput() {
 // ════ 서술형(논술) 처리 — 조건 자동 확인 + 자기확인 폴백, 하트 차감 없음 ════
 // 서술형 AI 채점 — 동일 origin 로컬 /grade 호출. 서버 없거나 폴백 신호면 null → 객관조건 폴백.
 async function gradeWriteAI(q, val) {
+    const ctrl = new AbortController();
+    const t = setTimeout(() => ctrl.abort(), 11000); // 서버 무응답 시 폴백 (서버 자체 타임아웃 9s보다 약간 김)
     try {
         const r = await fetch('/grade', {
             method: 'POST',
@@ -941,12 +943,14 @@ async function gradeWriteAI(q, val) {
                 text: q.text, model: q.model, points: q.points,
                 must: q.must || [], needObject: !!q.needObject, needEnding: !!q.needEnding,
                 minLen: q.minLen || 0, cat: q.cat } }),
+            signal: ctrl.signal,
         });
         if (!r.ok) return null;
         const data = await r.json();
         if (!data || data.fallback || typeof data.pass !== 'boolean') return null;
         return { pass: data.pass, feedback: String(data.feedback || '') };
-    } catch (e) { return null; } // 오프라인·서버 없음 → 폴백
+    } catch (e) { return null; } // 오프라인·서버 없음·타임아웃 → 폴백
+    finally { clearTimeout(t); }
 }
 
 async function resolveWrite(forced) {
