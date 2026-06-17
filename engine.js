@@ -9,6 +9,9 @@ const SHINY_SPRITE = SPRITE.replace('/pokemon/', '/pokemon/shiny/');
 const DAILY_TARGET = 12;    // 하루 미션 정답 목표
 // 본편식 도망 — 볼 등급별 '빗나갈 때 도망갈' 확률(일반 야생만 적용). 좋은 볼=잘 싸움 → 덜 도망.
 const FLEE_ON_MISS = { '몬스터볼': 0.55, '슈퍼볼': 0.45, '하이퍼볼': 0.30, '마스터볼': 0 };
+// 간격 반복(Leitner) — 유형(cat)별 복습 박스. 값=박스별 '다음 복습까지 일수'. 틀리거나 약한 유형이
+// 여러 날에 걸쳐 다시 출제되도록 스케줄(여러 날 분산 학습). 첫 시도 정답이면 박스↑(간격↑), 아니면 박스0.
+const REVIEW_INTERVALS = [1, 2, 4, 8, 16];
 
 // 공식 메가/원시 폼 (PokeAPI). 베이스 전국번호 → [{s:스프라이트id, n:한글명}].
 // 메가는 '상태 변신'이라 도감 칸(전국번호)을 안 늘리고, 베이스 종을 잡으면 확대 보기에서 변신 폼으로만 본다.
@@ -38,6 +41,7 @@ function save() {
         localStorage.setItem(STORE + 'evolved', JSON.stringify([...game.evolvedSet]));
         localStorage.setItem(STORE + 'dust', String(game.dust));
         localStorage.setItem(STORE + 'daily', JSON.stringify(game.daily));
+        localStorage.setItem(STORE + 'review', JSON.stringify(reviewState())); // 간격 반복 스케줄(reviewState가 지연 로드 → 클로버 방지)
     } catch (e) {}
 }
 
@@ -616,9 +620,11 @@ function updateBattleUI() {
 function updateMapUI() {
     checkDaily();
     const d = game.daily || {};
+    const _due = reviewDueCount();
     $('dailyBanner').innerHTML = `🔥 <b>${d.streak || 1}일</b> 연속 출석 · 최고 ${d.best || 1}일 · 🔮 진화의 돌 <b>${game.dust || 0}</b><br>`
         + (d.done ? '🎯 오늘의 미션 완료! 내일도 만나자!'
-                  : `🎯 오늘의 미션: 정답 <b>${d.count || 0}/${d.target || DAILY_TARGET}</b> 맞히기`);
+                  : `🎯 오늘의 미션: 정답 <b>${d.count || 0}/${d.target || DAILY_TARGET}</b> 맞히기`)
+        + (_due ? `<br>🔁 복습할 유형 <b>${_due}</b>개 — 아무 사냥터나 가면 약점부터 다시 나와!` : '');
     $('trainerRank').textContent = trainerRank() + (hasMegaStone() ? ' 💎' : '');
     $('trainerCatches').textContent = game.caught.size + '마리';
     // 지역 미리보기 스프라이트 (잡은 건 컬러, 못 잡은 건 실루엣)
@@ -650,14 +656,17 @@ function updateMapUI() {
     _lc.setAttribute('data-lockmsg', `${_needAreas.length}개 지역 VMAX 레이드를 모두 깨면 열려요! (${_clearedN}/${_needAreas.length})`);
 }
 
+// 후보 3개를 뽑아 복습 우선순위(reviewPriority: 복습 due 지배 + 약한 유형 가산)가 가장 높은 문제를 낸다.
+// 가끔(20%)은 순수 랜덤으로 다양성을 남긴다. 4게임 공통(social도 이 함수를 호출).
 function weightedQuestion(tier) {
-    const q1 = genQuestion(tier);
-    if (Math.random() < 0.6) {
-        const q2 = genQuestion(tier);
-        const acc = c => { const s = game.stats[c]; return (s && s.t >= 3) ? s.c / s.t : 1; };
-        if (acc(q2.cat) < acc(q1.cat)) return q2;
+    const cand = [genQuestion(tier), genQuestion(tier), genQuestion(tier)];
+    if (Math.random() < 0.2) return cand[0];
+    let best = cand[0], bs = reviewPriority(best.cat);
+    for (let i = 1; i < cand.length; i++) {
+        const s = reviewPriority(cand[i].cat);
+        if (s > bs) { best = cand[i]; bs = s; }
     }
-    return q1;
+    return best;
 }
 
 // ── 학습 루프 (math·english·korean 공통 — 2026-06-17 엔진 통합) ──
@@ -694,6 +703,7 @@ function resolveAnswer(correct) {
     const statCat = (game.currentQ && game.currentQ.cat) || 'etc';
     const st = game.stats[statCat] || (game.stats[statCat] = { c: 0, t: 0 });
     st.t++; if (correct) st.c++;
+    updateReview(game.currentQ && game.currentQ.cat, correct && !game.retryUsed); // 간격 반복: 첫 시도 정답=승급, 그 외=박스0
     if (correct) {
         playSound('correct');
         const sprite = $('enemySprite');
@@ -848,3 +858,41 @@ function answerSplit() {
 }
 
 function ymdShift(n) { const d = new Date(); d.setDate(d.getDate() + n); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
+
+// ── 간격 반복(Leitner) — 유형별 복습 스케줄 (4게임 공통, 2026-06-17) ──
+// 정렬·비교가 필요해 날짜를 '일 번호'(epoch day) 정수로 다룬다. todayKey는 비패딩 문자열이라 대소 비교 불가.
+function dayNum(d) { return Math.floor(new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() / 86400000); }
+function todayNum() { return dayNum(new Date()); }
+
+// game.review 최초 접근 시 localStorage에서 지연 복원. save()도 이걸 거쳐 기록 → 로드 전 save가 덮어쓰지 않음.
+function reviewState() {
+    if (!game.review) { try { game.review = JSON.parse(localStorage.getItem(STORE + 'review')) || {}; } catch (e) { game.review = {}; } }
+    return game.review;
+}
+
+// 스케줄 갱신 — clean(첫 시도 정답)이면 박스 승급(간격↑), 아니면 박스0(곧 다시 복습). cat 없으면(레이드 단계 등) 무시.
+function updateReview(cat, clean) {
+    if (!cat) return;
+    const R = reviewState();
+    const r = R[cat] || (R[cat] = { box: 0, due: todayNum() });
+    r.box = clean ? Math.min(r.box + 1, REVIEW_INTERVALS.length - 1) : 0;
+    r.due = todayNum() + REVIEW_INTERVALS[r.box];
+    r.seen = todayNum();
+}
+
+// 출제 우선순위 — 복습 due면 크게 가산(밀린 일수만큼↑), 그 위에 약한 유형(정답률 낮음) 가산.
+function reviewPriority(cat) {
+    if (!cat) return 0;
+    const r = reviewState()[cat];
+    const st = game.stats[cat];
+    const acc = (st && st.t >= 3) ? st.c / st.t : 1;   // 1=강함/정보없음, 0=약함
+    let p = 1 - acc;
+    if (r && r.due <= todayNum()) p += 2 + Math.min(todayNum() - r.due, 14) * 0.1;
+    return p;
+}
+
+// 오늘 복습 due인 유형 수 (맵 배너용).
+function reviewDueCount() {
+    const t = todayNum();
+    return Object.values(reviewState()).filter(r => r && r.due <= t).length;
+}

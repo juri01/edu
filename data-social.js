@@ -313,6 +313,7 @@ function answer(el, i) {
     if (correct || game.retryUsed) document.querySelectorAll('.q-option').forEach((o, idx) => { if (game.currentQ.opts[idx] === game.currentQ.answer) o.classList.add('correct'); });
     if (!correct) el.classList.add('wrong');
     bumpStat(correct);
+    updateReview(game.currentQ && game.currentQ.cat, correct && !game.retryUsed); // 간격 반복(engine 공통) — social은 자체 채점 경로라 여기서 훅
     resolve(correct);
 }
 

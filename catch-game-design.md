@@ -19,7 +19,7 @@
 |------|-----------|------|
 | 화면 | `showScreen` / `goTitle` / `goMap` / `goDex` | title·map·battle·dex·trainer 5개 스크린 전환 |
 | 인카운터 | `enterArea` / `startEncounter` / `startRaid` | 사냥터 진입, 야생/레이드 전투 시작 |
-| 출제 | `nextQuestion` / `weightedQuestion` / `showHintLine` | 티어 가중 출제, 힌트 표시 |
+| 출제 | `nextQuestion` / `weightedQuestion` / `showHintLine` | 티어 가중 출제(후보 3개 중 **복습 due > 약한 유형** 우선), 힌트 표시 |
 | 채점 | `answerMC` / `answerInput` / `resolveAnswer` | 객관식·주관식 채점, 콤보·통계 누적, 데미지 |
 | **오답 흐름** | `retryBattle` | 하트 소진 후 재시도 — 깎은 HP는 유지 |
 | **분할 공격(B)** | `startSplit` / `renderSplitStep` / `showSplitHint` / `answerSplit` | 한 문제를 단계별 스캐폴딩으로 분해 |
@@ -27,6 +27,7 @@
 | 포획 | `readyCatch` / `pickBall` / `throwBall` / `breakOut` / `wildFled` / `catchSuccess` / `flee` | 볼 등급별 확률 포획, 빗나감 시 본편식 도망(`wildFled`)·재투척, 도감 등록 |
 | 메가/테라/VMAX | `hasMegaStone` / `activateMega` / `endMega` / `raidAvailable` / `legendUnlocked` | 3콤보 메가 진화, 레이드, 테라스탈, 전설 해금(전설 외 모든 지역 VMAX 클리어 시) |
 | 진화·보상 | `gainProgress` / `evolvable` / `doEvolve` / `checkDaily` | EXP, 진화, 일일 보상 |
+| **간격 반복(Leitner)** | `updateReview` / `reviewPriority` / `reviewDueCount` / `reviewState` (+`dayNum`/`todayNum`) | 유형(`cat`)별 복습 박스(`game.review`). 첫 시도 정답=박스↑(간격↑ `[1,2,4,8,16]`일), 그 외=박스0(곧 복습). `weightedQuestion`이 due 유형을 우선 출제 → 틀린/약한 유형이 **여러 날에 걸쳐** 다시 나옴 |
 | **트레이너 카드** | `renderTrainer` / `trainerRank` | 유형별 학습 리포트 (정답/시도 통계) |
 | 도감 | `renderDex` / `dexTotal` / `showDexZoom`+`renderZoom` / `migrateDex` | 포획 도감. 셀 스프라이트 탭→큰 이미지 모달(body lazy 주입). **폼 성격별 표현 분리**: 이로치=소유한 변종이라 일반·이로치 **나란히**(`normalSet`/`shinySet`), 메가=상태 변신이라 **변신 토글**(⚡버튼→메가 폼 모핑·원복). 메가 데이터 `MEGA`(PokeAPI 공식, 게임 등장 22종, 베이스번호→스프라이트). **진화만 별도 도감번호, 이로치·메가·테라는 같은 종의 폼**(전국번호 안 늘림) |
 | 저장 | `save` / `todayKey` / `ymdShift` | localStorage 진행 저장. 키 프리픽스만 data의 `STORE`에서 받음(`STORE + 'dex'` 등) |
@@ -193,4 +194,5 @@ python3 -c "import re;open('/tmp/c.js','w').write('\n'.join(re.findall(r'<script
 - **이로치(shiny)**: 원작(2세대~) 기반. 단 확률은 후하게(1/28, 미션 완료한 날 1/14). `shiny/<id>.png` 스프라이트. 이로치는 `shinySet`, 일반 색은 `normalSet`로 따로 추적 → **도감 확대 보기에서 둘 다 모으면 일반·이로치 나란히** 표시(컬렉션 보너스). **이로치만 잡아도 도감 등록·완성은 충족**(둘 중 하나면 그 칸 완료). 기존 저장본은 `migrateDex`가 1회 백필.
 - **진화의 돌(🔮)**: **본편 스타일**(포켓몬 GO식 ‘별가루’ 아님). 정답마다 적립하되 **하루 미션 분량(최대 22)까지만** → 진화가 자연스럽게 여러 날에 분산(몰아치기 방지). 내부 변수명은 `dust`.
 - **본편식 도망(`FLEE_ON_MISS`/`wildFled`)**: 전투를 이겨도 **포획은 보장 아님** — 볼이 빗나가면 일반 야생은 볼 등급별 확률로 도망(못 잡고 다시 만나야 함). 한 전투=한 마리 보장을 깨 **수집(=콘텐츠 소모) 속도를 늦춘다.** 단 **학습은 무관**(문제 풀이 좌절 방지 그대로), **귀한 개체는 안 도망**(좌절 방지). 잘 싸워 좋은 볼을 얻을수록 덜 도망 → 실력 보상.
+- **간격 반복(Leitner, 2026-06-17)**: 위 장치들이 *수집*을 여러 날로 분산했다면, 이건 *학습(복습)*을 분산한다. 유형(`cat`)별 복습 박스(`game.review[cat]={box,due,seen}`)를 두고 — 첫 시도 정답이면 박스↑(다음 복습 간격 `[1,2,4,8,16]`일로 연장), 틀리거나 힌트·재시도를 쓰면 박스0(다음 날 복습). `weightedQuestion`이 후보 3개 중 **복습 due 유형을 우선**(그 위에 약한 유형 가산) 출제하므로, 틀린 개념이 며칠 뒤 새 변형으로 다시 등장한다. 맵 배너에 `🔁 복습할 유형 N개` 표시. **engine.js 단일 소스**(trio=`resolveAnswer`, social=`answer()`에서 `updateReview` 1줄씩 훅 — social도 `weightedQuestion`을 쓰므로 출제 편향은 자동). 저장 키 `STORE+'review'` 추가(과목당 11키). `game.stats`(정답률)는 안 닳지만 `game.review`가 망각 곡선을 추적해 보완한다.
 - 원작 고증 선호: 게임 요소는 가급적 원작/본편에 맞춘다(이로치=원작 OK, 진화 화폐=본편 ‘진화의 돌’로 정정한 이력).

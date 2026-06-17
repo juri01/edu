@@ -183,9 +183,25 @@ function runSubject(key) {
     G().caught.add(25); G().dust = 5; G().daily = { date: 'x', streak: 1, best: 1, target: 12, count: 3, done: false };
     ctx.save();
     const keys = Object.keys(sb.localStorage._m);
-    ok(keys.length === 10 && keys.every(k => k.startsWith(cfg.prefix)), `save: 10키 전부 ${cfg.prefix} 프리픽스`);
+    ok(keys.length === 11 && keys.every(k => k.startsWith(cfg.prefix)), `save: 11키 전부 ${cfg.prefix} 프리픽스`);
     ok(JSON.parse(sb.localStorage._m[cfg.prefix + 'dex']).includes(25), 'save: 잡은 도감 id 기록·재로드 가능');
+    ok(cfg.prefix + 'review' in sb.localStorage._m, 'save: 간격 반복 스케줄(review) 키 저장');
   } catch (e) { fail++; console.log('  ❌ save 라운드트립 throw:', e.message); }
+
+  // ── 7) 간격 반복(Leitner): 스케줄 갱신·출제 우선순위·복습 due 카운트 ──
+  try {
+    G().review = {}; G().stats = {};
+    const T = ctx.todayNum();
+    ctx.updateReview('catA', true);   // 첫 시도 정답 → 박스↑(0→1)·간격 연장(오늘+2)
+    ok(G().review.catA.box === 1 && G().review.catA.due === T + 2, '간격반복: 정답 → 박스↑·간격 연장');
+    ctx.updateReview('catA', false);  // 오답 → 박스0·곧 복습(오늘+1)
+    ok(G().review.catA.box === 0 && G().review.catA.due === T + 1, '간격반복: 오답 → 박스0·곧 복습');
+    ctx.updateReview(null, true);     // cat 없으면(레이드 단계 등) 스케줄 안 함
+    ok(!('null' in G().review), '간격반복: cat 없으면 스케줄 안 함');
+    G().review = { dueNow: { box: 0, due: T - 1 }, later: { box: 2, due: T + 5 } };
+    ok(ctx.reviewPriority('dueNow') > ctx.reviewPriority('later'), '간격반복: 복습 due 유형이 우선순위 높음');
+    ok(ctx.reviewDueCount() === 1, '간격반복: 오늘 복습 due 유형 수');
+  } catch (e) { fail++; console.log('  ❌ 간격 반복 throw:', e.message); }
 
   return { pass, fail };
 }

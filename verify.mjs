@@ -48,6 +48,8 @@ const ENGINE_FUNCS = [
   'pickBall','breakOut','wildFled',
   'raidAvailable','legendUnlocked','gainProgress','evolvable','doEvolve','checkDaily','renderTrainer','trainerRank',
   'renderDex','dexTotal','save','todayKey','ymdShift',
+  // 간격 반복(Leitner, 2026-06-17) — engine.js 단일 소스.
+  'dayNum','todayNum','reviewState','updateReview','reviewPriority','reviewDueCount',
 ];
 
 // ── 결과 수집 ──────────────────────────────────────────────
