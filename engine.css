@@ -313,7 +313,7 @@ body {
 /* 몬스터볼 투척 */
 .thrown-ball {
     position: absolute; z-index: 4;
-    width: 34px; height: 34px; border-radius: 50%;
+    width: 46px; height: 46px; border-radius: 50%;
     background: linear-gradient(180deg, var(--accent) 0%, var(--accent) 46%, #303943 46%, #303943 54%, #f8f8f8 54%, #f8f8f8 100%);
     border: 3px solid var(--frame);
     left: 90px; bottom: 90px;
