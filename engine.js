@@ -290,10 +290,14 @@ function renderTrainer() {
                 <div class="stat-val">기록 없음</div>`;
         } else {
             const pct = Math.round(st.c / st.t * 100);
-            const color = pct >= 80 ? 'var(--hp-green)' : pct >= 50 ? 'var(--hp-yellow)' : 'var(--hp-red)';
+            // 표본 3회 미만이면 정답률(예: 1/1=100%)이 과장돼 보이므로 회색 + '표본 적음'
+            // (약점 추천을 3회 이상에서만 하는 기준과 동일하게 맞춤)
+            const low = st.t < 3;
+            const color = low ? '#cfcfcf' : (pct >= 80 ? 'var(--hp-green)' : pct >= 50 ? 'var(--hp-yellow)' : 'var(--hp-red)');
+            const valHtml = low ? `<span style="color:#9a9a9a;">표본 적음</span>` : `${pct}% (${st.c}/${st.t})`;
             row.innerHTML = `<div class="stat-name">${label}</div>
                 <div class="stat-bar-outer"><div class="stat-bar-inner" style="width:${pct}%; background:${color};"></div></div>
-                <div class="stat-val">${pct}% (${st.c}/${st.t})</div>`;
+                <div class="stat-val">${valHtml}</div>`;
             // 3회 이상 시도한 유형 중 정답률이 가장 낮은 곳 추천
             if (st.t >= 3 && (!weakest || pct < weakest.pct)) weakest = { label, where, pct };
         }
