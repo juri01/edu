@@ -31,9 +31,11 @@ const GAMES = [
 // 과목 콘텐츠 주입 훅 — math와 본문이 다른 게 정상(서술형·독해·파닉스 분기 등).
 // 2026-06-16 기준 의도적 분기로 확인됨. 이 목록 밖의 함수가 갈라지면 진짜 드리프트 신호.
 const KNOWN_DIVERGENT = new Set([
-  // save()는 engine.js로 끌어올려 4게임 공통(STORE 프리픽스만 data) → 더는 분기 아님(2026-06-17).
-  'nextQuestion','answerMC','answerInput','resolveAnswer','renderSplitStep','answerSplit','startRaid',
-  // startSplit: math/eng/kor은 steps 기반(동일). social은 개념 5지선다라 '보기 좁히기'로 의도적 번안 오버라이드.
+  // save()·학습 루프(answerMC·answerInput·resolveAnswer·renderSplitStep·answerSplit)는 engine.js로 끌어올려
+  // 4게임 공통 → 더는 분기 아님(2026-06-17). 과목 차이는 data 상수(REVIEW_BTN·SPLIT_NUMERIC)로만 주입.
+  // nextQuestion: 과목별 문제 렌더러(서술형·독해·파닉스 등)라 본문이 다른 게 정상. startRaid: 과목별 레이드 시나리오.
+  'nextQuestion','startRaid',
+  // startSplit: math/eng/kor은 steps 기반(동일, engine). social은 개념 5지선다라 '보기 좁히기'로 의도적 번안 오버라이드.
   'startSplit',
 ]);
 

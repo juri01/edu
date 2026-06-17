@@ -4,8 +4,7 @@
 // save 라운드트립을 구동해 throw·미정의 참조·통합(teraTier 등)·STORE 저장 회귀를 잡는다.
 //
 // 엔진 공통 흐름은 일반화, 답안 입력 방식만 과목 어댑터(DRIVER)로 분리한다:
-//   - math:           MC=answerMC(el, 값)         · 입력형=answerInput()  · 분할=steps
-//   - english/korean: MC=answerMC(el, 인덱스)      · 입력형=answerInput()  · 분할=steps
+//   - math/english/korean: MC=answerMC(el, 인덱스)  · 입력형=answerInput()  · 분할=steps
 //   - social:         MC=answer(el, 인덱스/opts)   · (개념 MC만)           · 분할=보기 좁히기
 //
 // 사용: node headless.mjs            (4과목 전부)
@@ -18,7 +17,7 @@ const engine = readFileSync('engine.js', 'utf8');
 
 // 과목별 계약 어댑터. opts=현재문제 보기 필드, mcFn=답안 함수, mc=인자(값/인덱스), split=오답 분할 방식.
 const SUBJECTS = {
-  math:    { data: 'data-math.js',    prefix: 'pokemath-', expose: [],             opts: 'choices', mcFn: 'answerMC', mc: 'value', split: 'steps'  },
+  math:    { data: 'data-math.js',    prefix: 'pokemath-', expose: [],             opts: 'choices', mcFn: 'answerMC', mc: 'index', split: 'steps'  },
   english: { data: 'data-english.js', prefix: 'pokeeng-',  expose: [],             opts: 'choices', mcFn: 'answerMC', mc: 'index', split: 'steps'  },
   korean:  { data: 'data-korean.js',  prefix: 'pokekor-',  expose: [],             opts: 'choices', mcFn: 'answerMC', mc: 'index', split: 'steps'  },
   social:  { data: 'data-social.js',  prefix: 'social41-', expose: ['PRINCIPLES'], opts: 'opts',    mcFn: 'answer',   mc: 'index', split: 'narrow' },

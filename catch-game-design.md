@@ -33,6 +33,8 @@
 
 엔진계층 상수(과목 무관 — engine.js 단일 소스, 2026-06-17 추출 완료): `SPRITE` / `SHINY_SPRITE` / `DAILY_TARGET`(12) 와 `save()`. (전설 해금은 상수 `LEGEND_UNLOCK`에서 `legendUnlocked()` 함수로 바뀜 — 전설 외 모든 지역 VMAX 클리어 조건.) 이전엔 4개 `data-*.js`에 동일 복제돼 "엔진 한 곳 수정" 원칙을 부분 위반했으나, engine.js로 끌어올려 data는 저장 키 프리픽스 `const STORE`(예 `'pokemath-'`)만 정의한다. 값 변경은 이제 engine.js 한 곳. (`RANKS`·`CATS`는 과목 테마라 data 유지.)
 
+**학습 루프도 engine.js로 통합(2026-06-17).** `answerMC`·`answerInput`·`resolveAnswer`·`renderSplitStep`·`answerSplit`(채점·유형 통계·오답 흐름·분할 스캐폴딩)는 math/eng/kor에 거의 동일 복제돼 있던 것을 engine.js 단일 소스로 끌어올렸다 — **앞으로 채점·오답·복습 메커니즘(예: 간격 반복) 개선은 engine.js 한 곳 + social 어댑터만 손대면 된다(4× → 1×).** 과목별 차이는 data 상수 둘로만 주입한다: `REVIEW_BTN`(오답 휴식 시 복습 버튼 라벨 — 수학 '스쿨'·영어 '단어장'·국어 '학습 노트')·`SPLIT_NUMERIC`(분할 입력칸 숫자 키패드 여부, 수학만 true). **`answerMC`는 인덱스 방식으로 통일**(math의 옛 `data-val` 문자열 보간을 §7 규칙대로 `data-i`+인덱스로 마이그레이션). `nextQuestion`은 과목별 문제 렌더러(서술형·독해·파닉스 등)라 **여전히 data가 정의**한다. **social은 보기-좁히기 흐름**이라 자체 `answer`/`resolve`/`answerSplit`로 오버라이드하며, engine판 학습 루프는 social에선 호출되지 않는다(단 `game.stats` 구조는 4과목 동일이라 통계 기반 개선은 social도 자동 커버). verify의 `KNOWN_DIVERGENT`에서 이 5개를 빼 trio 드리프트를 강제한다(`nextQuestion`·`startRaid`·`startSplit`만 정상 분기로 남김).
+
 핵심 전투 규칙(엔진 고정값):
 - 데미지: 평상시 1, 메가 진화 중 2 (레이드는 단계 학습이라 항상 1).
 - 메가 진화: 메가스톤(=VMAX 레이드 1회 클리어) 보유 + 3콤보 시 자동 발동.
