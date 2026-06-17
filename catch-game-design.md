@@ -41,7 +41,7 @@
 
 | 정의 | 내용 | 비고 |
 |------|------|------|
-| `AREAS` | 사냥터별 `{name, bg, hits, lv:[min,max], tier, pool:[{id,name}]}` | 보통 5개 영역, tier 1→5 난이도 상승 |
+| `AREAS` | 사냥터별 `{name, bg, hits, lv:[min,max], tier, pool:[{id,name}]}` | trio 5개 영역(일반 4+전설)·social 4개(단원 3+전설), tier 1→5. **영역당 풀 12종 / 전설 영역 5종**(2026-06-17 표준화 — 단원 학습·복습 분량 확보, 영역당 12마리 수집이 곧 그 단원 반복 풀이). 포켓몬은 4게임 비중복(진화 `to:` 포함). |
 | `genQuestion(tier, roll)` | **과목별 문제 생성기** — 가장 중요한 차별점 | MC/입력형, `cat`(유형), `steps`(분할), 해설 포함 |
 | `EVOLVE` | 진화 체인 `{도감id:{to, name, cost}}` | 과목 캐릭터에 맞게 |
 | `RAIDS` | 레이드 보스 `{영역key:{id, name}}` | 전설/준전설 포켓몬 |

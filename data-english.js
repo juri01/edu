@@ -10,32 +10,28 @@ const AREAS = {
         pool: [
             { id: 172, name: '피츄' },     { id: 252, name: '나무지기' },
             { id: 255, name: '아차모' },   { id: 258, name: '물짱이' },
-            { id: 263, name: '지그제구리' }, { id: 300, name: '에나비' }
-        ]
+            { id: 263, name: '지그제구리' }, { id: 300, name: '에나비' }, { id: 265, name: '개무소' }, { id: 276, name: '테일로' }, { id: 278, name: '갈모매' }, { id: 283, name: '비구술' }, { id: 285, name: '버섯꼬' }, { id: 273, name: '도토링' } ]
     },
     cave: {
         name: '스펠링 동굴', bg: 'bg-cave', hits: 2, lv: [12, 18], tier: 2,
         pool: [
             { id: 41,  name: '주뱃' },   { id: 50,  name: '디그다' },
             { id: 66,  name: '알통몬' }, { id: 74,  name: '꼬마돌' },
-            { id: 104, name: '탕구리' }, { id: 111, name: '뿔카노' }
-        ]
+            { id: 104, name: '탕구리' }, { id: 111, name: '뿔카노' }, { id: 109, name: '또가스' }, { id: 110, name: '또도가스' }, { id: 337, name: '루나톤' }, { id: 338, name: '솔록' }, { id: 524, name: '단굴' }, { id: 525, name: '암트르' } ]
     },
     dragon: {
         name: '회화의 둥지', bg: 'bg-dragon', hits: 3, lv: [28, 36], tier: 3,
         pool: [
             { id: 21,  name: '깨비참' }, { id: 83,  name: '파오리' },
             { id: 84,  name: '두두' },   { id: 227, name: '무장조' },
-            { id: 333, name: '파비코' }, { id: 441, name: '페라페' }
-        ]
+            { id: 333, name: '파비코' }, { id: 441, name: '페라페' }, { id: 22, name: '깨비드릴조' }, { id: 85, name: '두트리오' }, { id: 164, name: '야부엉' }, { id: 198, name: '니로우' }, { id: 279, name: '패리퍼' }, { id: 277, name: '스왈로' } ]
     },
     angle: {
         name: '문장의 도장', bg: 'bg-dojo', hits: 2, lv: [15, 22], tier: 4,
         pool: [
             { id: 96,  name: '슬리프' },  { id: 177, name: '네이티' },
             { id: 203, name: '키링키' },  { id: 280, name: '랄토스' },
-            { id: 343, name: '오뚝군' },  { id: 374, name: '메탕' }
-        ]
+            { id: 343, name: '오뚝군' },  { id: 374, name: '메탕' }, { id: 102, name: '아라리' }, { id: 103, name: '나시' }, { id: 605, name: '리그레' }, { id: 326, name: '피그킹' }, { id: 238, name: '뽀뽀라' }, { id: 358, name: '치렁' } ]
     },
     legend: {
         name: '전설의 제단', bg: 'bg-legend', hits: 3, lv: [50, 60], tier: 5,
@@ -127,7 +123,19 @@ const WORDS = [
     { en: 'three', ko: '3 (셋)', e: '3️⃣' }, { en: 'four', ko: '4 (넷)', e: '4️⃣' },
     { en: 'five', ko: '5 (다섯)', e: '5️⃣' }, { en: 'six', ko: '6 (여섯)', e: '6️⃣' },
     { en: 'seven', ko: '7 (일곱)', e: '7️⃣' }, { en: 'eight', ko: '8 (여덟)', e: '8️⃣' },
-    { en: 'nine', ko: '9 (아홉)', e: '9️⃣' }, { en: 'ten', ko: '10 (열)', e: '🔟' }
+    { en: 'nine', ko: '9 (아홉)', e: '9️⃣' }, { en: 'ten', ko: '10 (열)', e: '🔟' },
+    // 동물 추가
+    { en: 'cow', ko: '소', e: '🐄' }, { en: 'horse', ko: '말', e: '🐴' },
+    { en: 'frog', ko: '개구리', e: '🐸' }, { en: 'ant', ko: '개미', e: '🐜' },
+    // 음식·음료 추가
+    { en: 'rice', ko: '밥/쌀', e: '🍚' }, { en: 'soup', ko: '국/수프', e: '🍲' },
+    { en: 'juice', ko: '주스', e: '🧃' }, { en: 'cookie', ko: '쿠키', e: '🍪' },
+    // 학교·물건 추가
+    { en: 'desk', ko: '책상', e: '🪑' }, { en: 'pen', ko: '펜', e: '🖊️' },
+    { en: 'ruler', ko: '자', e: '📏' }, { en: 'door', ko: '문', e: '🚪' },
+    // 형용사 추가
+    { en: 'big', ko: '큰', e: '🔆' }, { en: 'small', ko: '작은', e: '🔅' },
+    { en: 'fast', ko: '빠른', e: '⚡' }
 ];
 
 // 회화: 묻는 말 ↔ 답하는 말 (3~4학년군 의사소통 표현)
@@ -179,7 +187,27 @@ const TALKS = [
     { q: `복도에서 뛰는 친구에게 <b>'뛰지 마!'</b>라고 말하려면?`, a: `Don't run!`,
       w: [`Let's run!`, `Can you run?`, `I can run.`],
       hint: `하지 말라고 할 때 쓰는 말!`,
-      pr: `하지 말라고 할 땐 <b>Don't + 동작!</b> (Don't run! Don't push!)` }
+      pr: `하지 말라고 할 땐 <b>Don't + 동작!</b> (Don't run! Don't push!)` },
+    { q: `A: What color is this? 🔴<br>B: ___ (빨간색이야!)`, a: `It's red.`, tts: `What color is this?`,
+      w: [`It's a cat.`, `I'm fine.`, `It's Monday.`],
+      hint: `색깔을 묻고 있어! 빨강은?`,
+      pr: `색깔을 말할 때는 <b>It's + 색깔</b>! It's red(빨강) / blue(파랑) / green(초록).` },
+    { q: `A: How many cats are there? 🐱🐱🐱<br>B: ___ (세 마리야!)`, a: `There are three.`, tts: `How many cats are there?`,
+      w: [`It's three o'clock.`, `I'm three years old.`, `Three cats like me.`],
+      hint: `수를 셀 때는 There are ~!`,
+      pr: `개수는 <b>There are + 숫자</b>! There is(하나) / There are(둘 이상).` },
+    { q: `A: What do you want? 🍕<br>B: ___ (피자 먹고 싶어!)`, a: `I want pizza.`, tts: `What do you want?`,
+      w: [`I like pizza.`, `Yes, I do.`, `It's pizza.`],
+      hint: `원하는 것을 말할 땐 I want ~!`,
+      pr: `원하는 것을 말할 땐 <b>I want + 물건</b>! I want pizza. I want juice.` },
+    { q: `A: Whose book is this?<br>B: ___ (내 책이야!)`, a: `It's my book.`, tts: `Whose book is this?`,
+      w: [`It's a book.`, `I have a book.`, `Yes, it is.`],
+      hint: `소유를 말할 때 my를 써!`,
+      pr: `누구 것인지 말할 때는 <b>It's my ~</b>! my(내 것) / your(네 것).` },
+    { q: `A: Can you help me, please?<br>B: ___ (물론이지!)`, a: `Sure!`, tts: `Can you help me, please?`,
+      w: [`I'm sorry.`, `Good night.`, `No, thank you.`],
+      hint: `부탁에 흔쾌히 응하는 말!`,
+      pr: `부탁에 찬성할 때는 <b>Sure! / Of course! / Okay!</b>` }
 ];
 
 // 문장 빈칸 (한 단어 입력)
@@ -219,7 +247,22 @@ const BLANKS = [
       pr: `can 뒤에는 동작! I can <b>run</b>. I can <b>jump</b>.` },
     { t: `Open your ___, please. (책을 펴 주세요)`, a: 'book',
       hint: `'책'을 영어로!`,
-      pr: `교실 표현! <b>Open your book.</b> 책 = book.` }
+      pr: `교실 표현! <b>Open your book.</b> 책 = book.` },
+    { t: `I ___ a rabbit. (나는 토끼를 <b>키우고 싶어</b>)`, a: 'want',
+      hint: `'원하다·하고 싶다'는 w로 시작하는 4글자!`,
+      pr: `'원하다/하고 싶다'는 <b>want</b>! I want a rabbit. I want juice.` },
+    { t: `The dog is ___ the desk. (개가 책상 <b>아래에</b> 있어)`, a: 'under',
+      hint: `'아래'를 뜻하는 5글자, u로 시작!`,
+      pr: `위치는 <b>in(안) / on(위) / under(아래)</b>! 책상 아래니까 under.` },
+    { t: `___ up, please. (일어나 주세요)`, a: 'stand',
+      hint: `'서다·일어나다'는 s로 시작하는 5글자!`,
+      pr: `교실 표현! <b>Stand up(일어서세요) / Sit down(앉으세요)</b> 짝으로 외우자!` },
+    { t: `I ___ English. (나는 영어를 <b>좋아해</b>)`, a: 'like',
+      hint: `'좋아하다'는 l로 시작하는 4글자!`,
+      pr: `'좋아하다'는 <b>like</b>! I like English. I like apples.` },
+    { t: `This is ___ book. (이것은 <b>내</b> 책이야)`, a: 'my',
+      hint: `'내'를 뜻하는 2글자, m으로 시작!`,
+      pr: `<b>my(내 것) / your(네 것)</b>! This is <b>my</b> book.` }
 ];
 
 // 바른 어순 고르기

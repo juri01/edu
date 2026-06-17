@@ -10,32 +10,28 @@ const AREAS = {
         pool: [
             { id: 10,  name: '캐터피' }, { id: 16,  name: '구구' },
             { id: 19,  name: '꼬렛' },  { id: 13,  name: '뿔충이' },
-            { id: 39,  name: '푸린' },  { id: 133, name: '이브이' }
-        ]
+            { id: 39,  name: '푸린' },  { id: 133, name: '이브이' }, { id: 46, name: '파라스' }, { id: 48, name: '콘팡' }, { id: 60, name: '발챙이' }, { id: 98, name: '크랩' }, { id: 129, name: '잉어킹' }, { id: 118, name: '콘치' } ]
     },
     cave: {
         name: '바위 동굴', bg: 'bg-cave', hits: 2, lv: [12, 18], tier: 2,
         pool: [
             { id: 1,   name: '이상해씨' }, { id: 4,   name: '파이리' },
             { id: 7,   name: '꼬부기' },   { id: 52,  name: '나옹' },
-            { id: 95,  name: '롱스톤' },   { id: 147, name: '미뇽' }
-        ]
+            { id: 95,  name: '롱스톤' },   { id: 147, name: '미뇽' }, { id: 23, name: '아보' }, { id: 24, name: '아보크' }, { id: 105, name: '텅구리' }, { id: 112, name: '코뿌리' }, { id: 34, name: '니드킹' }, { id: 31, name: '니드퀸' } ]
     },
     dragon: {
         name: '용의 둥지', bg: 'bg-dragon', hits: 3, lv: [28, 36], tier: 3,
         pool: [
             { id: 59,  name: '윈디' },   { id: 79,  name: '야돈' },
             { id: 130, name: '갸라도스' }, { id: 142, name: '프테라' },
-            { id: 148, name: '신뇽' },   { id: 149, name: '망나뇽' }
-        ]
+            { id: 148, name: '신뇽' },   { id: 149, name: '망나뇽' }, { id: 3, name: '이상해꽃' }, { id: 9, name: '거북왕' }, { id: 131, name: '라프라스' }, { id: 115, name: '캥카' }, { id: 128, name: '켄타로스' }, { id: 117, name: '시드라' } ]
     },
     angle: {
         name: '각도의 도장', bg: 'bg-dojo', hits: 2, lv: [15, 22], tier: 5,
         pool: [
             { id: 54,  name: '고라파덕' }, { id: 63,  name: '캐이시' },
             { id: 64,  name: '윤겔라' },   { id: 122, name: '마임맨' },
-            { id: 359, name: '압솔' },     { id: 448, name: '루카리오' }
-        ]
+            { id: 359, name: '압솔' },     { id: 448, name: '루카리오' }, { id: 196, name: '에브이' }, { id: 97, name: '슬리퍼' }, { id: 124, name: '루주라' }, { id: 121, name: '아쿠스타' }, { id: 197, name: '블래키' }, { id: 107, name: '홍수몬' } ]
     },
     legend: {
         name: '전설의 제단', bg: 'bg-legend', hits: 3, lv: [50, 60], tier: 4,
@@ -104,7 +100,7 @@ function angleSVG(deg) {
 function genQuestion(tier, roll) {
     if (tier === 1) {
         const r1 = (roll !== undefined) ? roll : Math.random();
-        if (r1 < 0.55) {
+        if (r1 < 0.4) {
             // (세 자리) × (한 자리)
             const a = ri(110, 330), b = ri(2, 4);
             const ans = a * b;
@@ -117,7 +113,7 @@ function genQuestion(tier, roll) {
                      choices: shuffle([ans, ...wrongs]).map(String),
                      hint: `일의 자리부터 차례로! ${a % 10} × ${b} = ${(a % 10) * b}부터 시작해 보자.`,
                      principle: `세 자리 수 × 한 자리 수는 <b>일 → 십 → 백</b> 자리 순서로 곱해. 받아올림이 생기면 윗자리에 작게 적어 두고 잊지 말고 더해 주자!` };
-        } else {
+        } else if (r1 < 0.7) {
             // 간단한 나눗셈 (나누어떨어짐, 한 자리 나누는 수)
             const b = ri(2, 4), q = ri(110, 320);
             const a = b * q;
@@ -130,11 +126,24 @@ function genQuestion(tier, roll) {
                      choices: shuffle([q, ...wrongs]).map(String),
                      hint: `백의 자리부터 나눠 보자. ${Math.floor(a / 100)} ÷ ${b}부터!`,
                      principle: `나눗셈은 곱셈과 반대로 <b>가장 높은 자리부터</b>! 백 → 십 → 일 순서로 한 자리씩 나누면 몫이 차례로 완성돼.` };
+        } else {
+            // (몇십) × (몇십) — 끝에 0이 두 개 붙는 곱셈
+            const a = ri(2, 9) * 10, b = ri(2, 9) * 10;
+            const ans = a * b;
+            const wrongs = new Set();
+            while (wrongs.size < 3) {
+                const w = pick([ans + 100, ans - 100, ans + 200, (a / 10) * (b / 10) * 10, (a / 10) * b]);
+                if (w !== ans && w > 0) wrongs.add(w);
+            }
+            return { type: 'mc', cat: 'multBasic', text: `${a} × ${b} = ?`, answer: String(ans),
+                     choices: shuffle([ans, ...wrongs]).map(String),
+                     hint: `${a / 10} × ${b / 10} = ${(a / 10) * (b / 10)}이야. 0이 두 개니까 뒤에 00을 붙여 봐!`,
+                     principle: `(몇십) × (몇십)은 <b>앞 숫자끼리 곱하고 0을 두 개 붙이기</b>! ${a} × ${b} → ${a / 10} × ${b / 10} = ${(a / 10) * (b / 10)}, 여기에 00을 붙이면 ${ans}. 0이 하나씩 있으니까 두 개가 돼!` };
         }
     }
     if (tier === 2) {
         const r2 = (roll !== undefined) ? roll : Math.random();
-        if (r2 < 0.5) {
+        if (r2 < 0.4) {
             // (세 자리) × 몇십
             const a = ri(110, 350), b = ri(2, 5) * 10;
             const ans = a * b;
@@ -150,7 +159,7 @@ function genQuestion(tier, roll) {
                      hint: `${b} = ${b / 10} × 10이야. 먼저 ${a} × ${b / 10} = ${a * (b / 10)}을 구하고 0을 붙이자!`,
                      principle: `몇십을 곱할 땐 <b>(몇)을 곱한 뒤 0을 하나 붙이기</b>! ${b}은 ${b / 10} × 10이니까, ×${b / 10}을 먼저 하고 ×10은 0으로 처리하는 거야. 0을 빠뜨리면 답이 10배 작아져!`,
                      traps: { [String(a * (b / 10))]: `<b>0을 빠뜨렸어!</b> ${a} × ${b / 10} = ${fmt(a * (b / 10))}까지는 맞아. 그런데 ${b}은 ${b / 10}×<b>10</b>이라서 끝에 <b>0을 하나</b> 더 붙여야 해 → ${fmt(ans)}` } };
-        } else {
+        } else if (r2 < 0.75) {
             // (두/세 자리) ÷ (두 자리), 나누어떨어짐 → 몫
             // 교과서 도입 순서대로 35%는 (두 자리) ÷ (두 자리)
             const small = Math.random() < 0.35;
@@ -161,11 +170,45 @@ function genQuestion(tier, roll) {
                      solution: `${b} × ${q} = ${fmt(a)}로 딱 나누어떨어져! → ${a} ÷ ${b} = <b>${q}</b>`,
                      hint: `${b} × 10 = ${b * 10}, ${b} × 20 = ${b * 20}... 몇십부터 어림해 보자!`,
                      principle: `두 자리 수로 나눌 땐 <b>몫을 몇십으로 어림</b>하는 게 먼저야! 나누는 수 × 10, × 20, × 30...을 차례로 계산해서 나눠지는 수에 가까운 범위를 찾자.` };
+        } else {
+            // (두 자리) ÷ (한 자리), 나머지 있음 — 몫과 나머지 동시 쓰기 (동굴 심화)
+            const b = ri(3, 7), q = ri(10, 25), rem = ri(1, b - 1);
+            const a = b * q + rem;
+            return { type: 'input', cat: 'divAdv', text: `${a} ÷ ${b} = □ ··· □ 에서 <b>몫</b>은?`, answer: String(q),
+                     placeholder: '몫을 쓰세요',
+                     steps: [
+                         { text:`①단계 — <b>${b} × ${q}</b> 는? (어림해서 찾은 몫을 확인!)`, answer:String(b * q), placeholder:'곱을 쓰세요',
+                           hint:`${b} × ${q}를 계산해 봐.` },
+                         { text:`②단계 — <b>${a} − ${b * q}</b> 는? (이게 나머지야!)`, answer:String(rem), placeholder:'나머지',
+                           hint:`${a} − ${b * q} = ?` },
+                         { text:`③단계 — 나머지 ${rem}이 나누는 수 ${b}보다 작으니 OK! 그럼 몫은?`, answer:String(q), placeholder:'몫을 쓰세요',
+                           hint:`나머지가 나누는 수보다 작으면 몫이 맞아.` }
+                     ],
+                     solution: `${b} × ${q} = ${b * q}, ${a} − ${b * q} = ${rem} (나머지 ${rem} < ${b} ✓)<br>→ ${a} ÷ ${b} = <b>${q}</b> ··· ${rem}`,
+                     hint: `${b} × 10 = ${b * 10}, ${b} × 20 = ${b * 20}... ${a}에 가장 가까운 배수를 찾자!`,
+                     principle: `나머지가 있는 나눗셈! <b>나누는 수 × 몫 + 나머지 = 나눠지는 수</b>야. 나머지는 반드시 나누는 수보다 <b>작아야</b> 해 — 아니면 몫을 한 번 더 키워!` };
         }
     }
     if (tier === 3) {
         const r = (roll !== undefined) ? roll : Math.random();
-        if (r < 0.35) {
+        if (r < 0.25) {
+            // 곱의 어림 — 반올림해서 계산 전 결과 예측 (2022 개정 강조 역량)
+            const a = ri(12, 49) * 10 + ri(1, 9), b = ri(3, 9) * 10 + ri(1, 9);
+            const estA = Math.round(a / 10) * 10, estB = Math.round(b / 10) * 10;
+            const estAns = estA * estB;
+            const exact = a * b;
+            const wrongs = new Set();
+            while (wrongs.size < 3) {
+                const w = pick([estAns + estB, estAns - estB, estAns + 100, estAns - 100, (estA + 10) * estB, estA * (estB + 10)]);
+                if (w !== estAns && w > 0) wrongs.add(w);
+            }
+            return { type: 'mc', cat: 'multAdv',
+                     text: `<b>어림</b>으로 계산해 보자! ${a} × ${b} 의 어림값은? (각각 십의 자리로 반올림 후 곱하기)`,
+                     answer: String(estAns),
+                     choices: shuffle([estAns, ...wrongs]).map(String),
+                     hint: `${a}를 십의 자리로 반올림하면 ${estA}, ${b}를 반올림하면 ${estB}야. ${estA} × ${estB} = ?`,
+                     principle: `어림의 핵심은 <b>각 수를 십의 자리로 반올림</b>! ${a} → ${estA}, ${b} → ${estB}이니까 ${estA} × ${estB} = ${fmt(estAns)}이 어림값이야. 정확한 값 ${fmt(exact)}과 비교하면 꽤 가깝지? 어림은 계산 실수를 잡아 주는 든든한 도구야!` };
+        } else if (r < 0.5) {
             // (세 자리) × (두 자리) 완전체
             const a = ri(120, 340), b = ri(12, 48);
             const ans = a * b;
@@ -188,7 +231,7 @@ function genQuestion(tier, roll) {
                      hint: `먼저 어림! 약 ${estA} × ${estB} = ${fmt(estA * estB)}쯤이야. 정확히는 쪼개서: ${a} × ${t} = ${fmt(a * t)}, ${a} × ${o} = ${fmt(a * o)}. 둘을 더하면?`,
                      principle: `① <b>어림 먼저</b>: 약 ${estA} × ${estB} = ${fmt(estA * estB)}쯤이라고 짐작해 두면 엉뚱한 답을 걸러낼 수 있어!<br>② <b>쪼개서 곱하기</b>: ${b} = ${t} + ${o}이니까 ×${t}와 ×${o}를 각각 구해 더해. 세로셈 둘째 줄은 <b>한 칸 왼쪽</b>!<br>③ 답이 나오면 <b>어림값과 비교</b>해 검토!`,
                      traps: { [String(a * o + a * tDigit)]: `<b>둘째 줄을 한 칸 왼쪽으로!</b> ${a}×${o}=${fmt(a * o)}는 맞는데, 둘째 줄을 ${fmt(a * tDigit)}(=${a}×${tDigit})로 더했구나. ${b}의 ${tDigit}은 <b>십의 자리</b>라서 사실 ${fmt(a * t)}(=${a}×${t})야! → ${fmt(ans)}` } };
-        } else if (r < 0.6) {
+        } else if (r < 0.65) {
             // 몫 구하기 (나머지 있음)
             const b = ri(12, 28), q = ri(13, 38), rem = ri(1, b - 1);
             const a = b * q + rem;
@@ -206,7 +249,7 @@ function genQuestion(tier, roll) {
                      solution: `${b} × ${q} = ${fmt(b * q)} → ${a} − ${fmt(b * q)} = ${rem} (나머지 ${rem} < ${b}, OK!)<br>그래서 몫은 <b>${q}</b>`,
                      hint: `${b} × ${q - 3} = ${b * (q - 3)}, ${b} × ${q + 2} = ${b * (q + 2)}... 이 사이에서 찾아보자!`,
                      principle: `몫은 <b>어림 → 곱해서 확인</b> 순서로 찾아! 그리고 <b>나머지는 나누는 수보다 작아야</b> 해. 나머지가 더 크면 "한 번 더 나눌 수 있다"는 뜻이니까 몫을 키워야 해.` };
-        } else if (r < 0.8) {
+        } else if (r < 0.82) {
             // 나머지 구하기
             const b = ri(12, 28), q = ri(13, 38), rem = ri(1, b - 1);
             const a = b * q + rem;
@@ -241,7 +284,7 @@ function genQuestion(tier, roll) {
     }
     if (tier === 5) {
         const r5 = (roll !== undefined) ? roll : Math.random();
-        if (r5 < 0.3) {
+        if (r5 < 0.25) {
             // 각도기에서 각도 읽기 (눈금과 일치하도록 10° 단위로만 출제)
             const ang = ri(1, 17) * 10;
             return { type: 'input', cat: 'angle', svg: angleSVG(ang),
@@ -250,7 +293,7 @@ function genQuestion(tier, roll) {
                      solution: `밑금(0°)에서 출발해서 눈금을 따라가면 파란 변은 <b>${ang}°</b> 눈금에 닿아 있어!`,
                      hint: `파란 변이 닿은 눈금의 숫자를 읽으면 돼! 밑금(0°)에서 시작해 따라가 보자.`,
                      principle: `각도기 읽기 3단계: ① <b>중심을 꼭짓점에</b> ② <b>밑금을 한 변에</b> ③ <b>0°에서 시작한 쪽 눈금</b>을 따라 읽기! 안쪽/바깥쪽 눈금을 헷갈리지 않게 항상 0°부터 따라가자.` };
-        } else if (r5 < 0.55) {
+        } else if (r5 < 0.48) {
             // 예각/직각/둔각 분류
             const kind = ri(1, 3);
             const ang = kind === 1 ? ri(2, 8) * 10 : kind === 2 ? 90 : ri(10, 17) * 10;
@@ -260,7 +303,24 @@ function genQuestion(tier, roll) {
                      answer, choices: shuffle(['예각', '직각', '둔각']),
                      hint: `90°와 비교해 보자! ${ang}°는 90°보다 ${ang < 90 ? '작아' : ang === 90 ? '크지도 작지도 않아' : '커'}.`,
                      principle: `기준은 언제나 <b>직각(90°)</b>! 90°보다 작으면 <b>예각</b>, 딱 90°면 <b>직각</b>, 90°보다 크고 180°보다 작으면 <b>둔각</b>이야.` };
-        } else if (r5 < 0.8) {
+        } else if (r5 < 0.65) {
+            // 두 각도 크기 비교 — 예각 vs 둔각, 어느 쪽이 더 큰지 판단하기
+            // 50%는 가가 둔각·나가 예각, 나머지 50%는 반대 — 정답이 한쪽으로 치우치지 않게
+            const flip = Math.random() < 0.5;
+            const acute = ri(1, 8) * 10 + pick([0, 5]);   // 10~85 (예각)
+            const obtuse = ri(10, 17) * 10 + pick([0, 5]); // 100~175 (둔각)
+            const angA = flip ? obtuse : acute;
+            const angB = flip ? acute : obtuse;
+            const biggerLabel = angA > angB ? `가(${angA}°)` : `나(${angB}°)`;
+            const kindA = angA < 90 ? '예각' : angA === 90 ? '직각' : '둔각';
+            const kindB = angB < 90 ? '예각' : angB === 90 ? '직각' : '둔각';
+            return { type: 'mc', cat: 'angle',
+                     text: `각 <b>가</b>는 ${angA}°, 각 <b>나</b>는 ${angB}°야. <b>더 큰 각</b>은 어느 쪽일까?`,
+                     answer: biggerLabel,
+                     choices: shuffle([`가(${angA}°)`, `나(${angB}°)`]),
+                     hint: `${angA}°와 ${angB}°를 비교해 봐. 숫자가 클수록 더 벌어진 각이야!`,
+                     principle: `각도는 숫자가 클수록 더 벌어진 각! ${angA}°(${kindA})와 ${angB}°(${kindB}) 중 <b>${Math.max(angA, angB)}°</b>가 더 크니까 ${biggerLabel}이 더 큰 각이야. 직각(90°)을 기준으로 두 각의 위치를 먼저 확인하면 쉽게 판단할 수 있어!` };
+        } else if (r5 < 0.82) {
             // 각도의 합과 차
             const x = ri(25, 95), y = ri(15, 80);
             const isSum = Math.random() < 0.5;
@@ -292,7 +352,7 @@ function genQuestion(tier, roll) {
     }
     // tier 4: 문장제 (자동 생성)
     const r = (roll !== undefined) ? roll : Math.random();
-    if (r < 0.34) {
+    if (r < 0.25) {
         // 올림 문장제 (봉지/버스)
         const per = pick([12, 15, 18, 24, 25, 36, 45]);
         const q = ri(8, 28), rem = ri(1, per - 1);
@@ -313,7 +373,7 @@ function genQuestion(tier, roll) {
                  hint: `${total} ÷ ${per} = ${q} ··· ${rem}. 남은 ${rem}도 자리가 필요해! 올림!`,
                  principle: `나머지가 있을 때는 상황을 봐야 해! "남는 것도 담아야 한다"면 <b>몫 + 1 (올림)</b>이 답이야. 나머지를 버리면 남은 친구들이 못 타잖아!`,
                  traps: { [String(q)]: `<b>나머지를 잊었어!</b> ${total} ÷ ${per} = ${q} ··· ${rem}이라서 몫은 ${q}이 맞아. 그런데 남은 ${rem}도 담아야 하니까 자리가 <b>하나 더</b> 필요해 → ${q + 1}` } };
-    } else if (r < 0.67) {
+    } else if (r < 0.5) {
         // 다단계 용돈 문제
         const pencil = pick([600, 700, 800, 900]);
         const note = pick([1500, 2000, 2500, 3000]);
@@ -331,7 +391,7 @@ function genQuestion(tier, roll) {
                  solution: `① 공책을 사고 남은 돈: ${fmt(money)} − ${fmt(note)} = ${fmt(money - note)}원<br>② ${fmt(money - note)} ÷ ${pencil} = ${cnt} ··· ${rem} → <b>${cnt}자루</b>`,
                  hint: `먼저 ${fmt(money)} - ${fmt(note)} = ${fmt(money - note)}원. 그다음 ÷ ${pencil}의 몫!`,
                  principle: `다단계 문장제는 <b>한 번에 한 단계씩</b>! ① 먼저 쓴 돈을 빼고 ② 남은 돈을 나눠. "최대 몇 개"는 <b>몫</b>이 답이야 — 나머지 돈으로는 하나를 더 살 수 없으니까.` };
-    } else {
+    } else if (r < 0.75) {
         // 빈 좌석 문제
         const seat = pick([28, 35, 40, 45]);
         const buses = ri(4, 7), remPpl = ri(1, seat - 1);
@@ -349,6 +409,26 @@ function genQuestion(tier, roll) {
                  solution: `① 전체 좌석: ${seat} × ${buses} = ${fmt(seat * buses)}석<br>② ${fmt(seat * buses)} − ${students} = <b>${empty}석</b>`,
                  hint: `전체 좌석 = ${seat} × ${buses} = ${seat * buses}. 여기서 학생 수를 빼자!`,
                  principle: `<b>전체 − 사용한 것 = 남은 것</b>! 곱셈으로 전체(좌석 수 × 대수)를 먼저 구하고, 거기서 학생 수를 빼면 빈 좌석이야. 곱셈과 뺄셈을 이어 쓰는 문제!` };
+    } else {
+        // 묶음 포장 문제 — 총 개수에서 묶음 수와 낱개 수를 한꺼번에 구하기
+        const pack = pick([6, 8, 10, 12, 15]);
+        const boxes = ri(8, 20), singles = ri(1, pack - 1);
+        const total = pack * boxes + singles;
+        return { type: 'input', cat: 'word',
+                 text: `사탕 ${total}개를 한 봉지에 ${pack}개씩 담아요. 봉지는 <b>최대 몇 봉지</b>를 가득 채울 수 있을까? (남는 건 낱개로 둬요)`,
+                 answer: String(boxes), placeholder: '봉지 수를 쓰세요',
+                 steps: [
+                     { text:`①단계 — ${total} ÷ ${pack}의 <b>몫</b>은? (가득 채워지는 봉지 수)`, answer:String(boxes), placeholder:'몫',
+                       hint:`${pack} × ${boxes} = ${pack * boxes}이야.` },
+                     { text:`②단계 — <b>나머지</b>는? (낱개로 남는 사탕 수)`, answer:String(singles), placeholder:'나머지',
+                       hint:`${total} − ${fmt(pack * boxes)} = ?` },
+                     { text:`③단계 — 가득 채워지는 봉지는 ${boxes}봉지! 그럼 낱개는 ${singles}개이고 최대 봉지 수는?`, answer:String(boxes), placeholder:'봉지 수',
+                       hint:`몫이 바로 가득 채워지는 봉지 수야.` }
+                 ],
+                 solution: `① ${total} ÷ ${pack} = ${boxes} ··· ${singles}<br>② 가득 채워지는 봉지: <b>${boxes}봉지</b>, 남는 낱개: ${singles}개`,
+                 hint: `${total} ÷ ${pack} = ${boxes} ··· ${singles}. "가득 채운" 봉지 수는 <b>몫</b>이야!`,
+                 principle: `"최대 몇 봉지 <b>가득</b> 채울 수 있나"는 나눗셈의 <b>몫</b>이 답이야. 나머지는 봉지를 가득 채우지 못하니까 셈하지 않아! (올림 문제와 반대로, 여기선 나머지를 버려.)`,
+                 traps: { [String(boxes + 1)]: `<b>올림 조심!</b> 남은 ${singles}개도 담으려면 +1이지만, 여기선 "가득 채운" 봉지만 세야 해. 남은 ${singles}개는 봉지를 가득 못 채우니까 빼야 해 → ${boxes}봉지` } };
     }
 }
 
