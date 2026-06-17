@@ -162,10 +162,20 @@ function runSubject(key) {
     G().hearts = 1; ok(ctx.pickBall().name === '몬스터볼', '하트1 → 몬스터볼');
     G().hearts = 3; G().struggled = true; ok(ctx.pickBall().name === '몬스터볼', '재시도(struggled) → 몬스터볼');
     G().struggled = false; G().enemy.shiny = true; ok(ctx.pickBall().rate <= 0.75 + 1e-9, '이로치는 포획률 −20%p');
-    G().enemy = { id: 1, name: '테스트', tera: false, shiny: false, raid: false }; G().ballBonus = 0; G().hearts = 3; G().phase = 'throwing';
+    // 빗나감 → 본편식 도망 / 재투척 (Math.random 고정으로 결정적 검증)
+    const _rand = sb.Math.random;
+    G().enemy = { id: 1, name: '테스트', tera: false, shiny: false, raid: false }; G().ballBonus = 0; G().hearts = 3;
+    G().ball = { name: '몬스터볼', rate: 0.6 }; G().phase = 'throwing'; sb.Math.random = () => 1; // 도망 안 함
     ctx.breakOut(2);
-    ok(G().phase === 'catchReady', '빗나감 후 다시 던질 수 있음 (catchReady)');
-    ok(G().ballBonus >= 0.08 - 1e-9, '빗나감마다 pity +8%p');
+    ok(G().phase === 'catchReady', '빗나감(도망 안 함) → 다시 던질 수 있음');
+    ok(G().ballBonus >= 0.04 - 1e-9 && G().ballBonus < 0.08, '빗나감 pity +4%p (도망이 주역)');
+    G().ball = { name: '몬스터볼', rate: 0.6 }; G().phase = 'throwing'; sb.Math.random = () => 0; // 도망 확정
+    ctx.breakOut(2);
+    ok(G().phase === 'done', '일반 야생 빗나감 → 도망(본편식)');
+    G().enemy.shiny = true; G().ball = { name: '몬스터볼', rate: 0.6 }; G().phase = 'throwing'; sb.Math.random = () => 0;
+    ctx.breakOut(2);
+    ok(G().phase === 'catchReady', '이로치는 빗나가도 안 도망(재투척)');
+    sb.Math.random = _rand;
   } catch (e) { fail++; console.log('  ❌ 볼 등급 throw:', e.message); }
 
   // ── 6) save 라운드트립: STORE 프리픽스로 9키 저장 (§1 단일화 검증) ──

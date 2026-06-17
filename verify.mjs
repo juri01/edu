@@ -43,7 +43,7 @@ const ENGINE_FUNCS = [
   'nextQuestion','weightedQuestion','showHintLine','answerMC','answerInput','resolveAnswer',
   'retryBattle','startSplit','renderSplitStep','showSplitHint','answerSplit','showPrincipleCard',
   'readyCatch','throwBall','catchSuccess','flee','hasMegaStone','activateMega','endMega',
-  'pickBall','breakOut',
+  'pickBall','breakOut','wildFled',
   'raidAvailable','legendUnlocked','gainProgress','evolvable','doEvolve','checkDaily','renderTrainer','trainerRank',
   'renderDex','dexTotal','save','todayKey','ymdShift',
 ];

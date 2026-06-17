@@ -7,6 +7,8 @@
 const SPRITE = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/';
 const SHINY_SPRITE = SPRITE.replace('/pokemon/', '/pokemon/shiny/');
 const DAILY_TARGET = 12;    // 하루 미션 정답 목표
+// 본편식 도망 — 볼 등급별 '빗나갈 때 도망갈' 확률(일반 야생만 적용). 좋은 볼=잘 싸움 → 덜 도망.
+const FLEE_ON_MISS = { '몬스터볼': 0.55, '슈퍼볼': 0.45, '하이퍼볼': 0.30, '마스터볼': 0 };
 
 // 공식 메가/원시 폼 (PokeAPI). 베이스 전국번호 → [{s:스프라이트id, n:한글명}].
 // 메가는 '상태 변신'이라 도감 칸(전국번호)을 안 늘리고, 베이스 종을 잡으면 확대 보기에서 변신 폼으로만 본다.
@@ -70,7 +72,11 @@ function breakOut(shakes) {
     sprite.classList.remove('captured'); sprite.classList.add('appear');
     setTimeout(() => sprite.className = 'enemy-sprite idle' + (game.enemy.tera ? ' tera' : '') + (game.enemy.raid ? ' vmax' : ''), 500);
     if (game.enemy.tera) $('teraJewel').style.display = 'block';
-    game.ballBonus = (game.ballBonus || 0) + 0.08; // 다음 시도는 살짝 더 잘 잡힘
+    // 본편식 도망 — 귀한 개체(이로치·테라·레이드)는 안 도망(더 어렵게만), 일반 야생만 볼 등급별 확률로 판정.
+    const rare = game.enemy.shiny || game.enemy.tera || game.enemy.raid;
+    const fleeP = rare ? 0 : (FLEE_ON_MISS[game.ball && game.ball.name] || 0);
+    if (fleeP && Math.random() < fleeP) { wildFled(shakes); return; }
+    game.ballBonus = (game.ballBonus || 0) + 0.04; // 작은 pity (도망이 주역이라 약하게 — 결국 100% 보장은 아님)
     const near = shakes >= 2 ? `흔들흔들 ${shakes}번! 거의 잡을 뻔했는데` : '아쉽다';
     setDialog(`앗! ${near}… <span class="em">${game.enemy.name}</span>${ga(game.enemy.name)} 빠져나왔다!`);
     const ball = pickBall(); game.ball = ball;
@@ -79,6 +85,19 @@ function breakOut(shakes) {
             <button class="pixel-btn red" onclick="throwBall()" style="font-size:1.05rem;">${ballIcon(ball.name)}${ball.name} 다시 던지기!</button>
             <button class="pixel-btn" onclick="flee()">도망가기</button>`;
     }, 700);
+}
+
+// 일반 야생이 도망 — 못 잡고 맵으로(아직 미수집이라 나중에 다시 만남). 귀한 개체는 여기 안 옴.
+function wildFled(shakes) {
+    game.phase = 'done';
+    playSound('wrong');
+    $('thrownBall').className = 'thrown-ball';
+    const sprite = $('enemySprite');
+    sprite.classList.remove('captured', 'appear', 'idle'); sprite.classList.add('fled');
+    $('teraJewel').style.display = 'none';
+    setDialog(`앗! <span class="em">${game.enemy.name}</span>${ga(game.enemy.name)} <b>도망쳐 버렸다</b>… 다음에 또 만나자!`);
+    $('battleActions').innerHTML = '';
+    setTimeout(goMap, 1700);
 }
 
 function catchSuccess() {
