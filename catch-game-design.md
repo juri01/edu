@@ -2,7 +2,7 @@
 
 > 대상: `*-catch.html` 4과목 (수학·사회·영어·국어)
 > 성격: 문제를 풀어 포켓몬을 잡는 인터랙티브 탐험형 RPG. 외부 CDN 의존 없음.
-> 배포: **로컬 우선(정적 파일 + 집 PC의 작은 로컬 서버). 2026-06-16 멀티파일 전환 완료.** 4게임(`*-catch.html`)은 공유 `engine.js` 한 벌 + 과목별 `data-*.js`를 `<script src>`로 로드 → **엔진 수정은 `engine.js` 한 곳**(더는 4중 인라인 동기화 불필요). CSS도 4게임 모두 공유 `engine.css`(`<link>`)를 로드 — **2026-06-17 social도 trio 구조로 재구축**되어 인라인 CSS를 폐지하고 engine.css를 공유한다(셸 인라인은 콘솔 프레임 등 과목 공통만). + 로컬 `/grade`(서술형 AI 채점)·`dashboard.html`(부모 학습현황). 서버 없으면/키 없으면 객관조건 폴백. AI 채점 활성화는 집 PC `ANTHROPIC_API_KEY`+`node server.mjs`(`HOST=0.0.0.0`이면 LAN). 참고: `extract.mjs`/`sync-ball.mjs`는 전환·동기화에 쓴 1회성 도구(전환 후 불필요).
+> 배포: **로컬 우선(정적 파일 + 집 PC의 작은 로컬 서버). 2026-06-16 멀티파일 전환 완료.** 4게임(`*-catch.html`)은 공유 `engine.js` 한 벌 + 과목별 `data-*.js`를 `<script src>`로 로드 → **엔진 수정은 `engine.js` 한 곳**(더는 4중 인라인 동기화 불필요). CSS도 4게임 모두 공유 `engine.css`(`<link>`)를 로드 — **2026-06-17 social도 trio 구조로 재구축**되어 인라인 CSS를 폐지하고 engine.css를 공유한다(셸 인라인은 콘솔 프레임 등 과목 공통만). + 로컬 `/grade`(서술형 AI 채점)·`dashboard.html`(부모 학습현황). 서버 없으면/키 없으면 객관조건 폴백. AI 채점 활성화는 집 PC `ANTHROPIC_API_KEY`+`node server.mjs`(`HOST=0.0.0.0`이면 LAN). 참고: `legacy/extract.mjs`·`legacy/sync-ball.mjs`는 전환·동기화에 쓴 1회성 도구로 `legacy/`에 아카이브(전환 후 불필요, `legacy/README.md` 참고).
 > 이 문서가 4개 게임의 구조·메커니즘·기능 패리티의 **정본**이다. 한 게임을 고쳤으면 이 문서의 체크리스트로 나머지 반영 여부를 판단한다.
 
 ---
@@ -95,11 +95,7 @@
 
 > **과목별 분할 공격 형태 차이:** math/english/korean은 문제에 `steps` 데이터를 두고 *계산·풀이 단계*를 차례로 푼다. social은 개념 5지선다라 단계 데이터가 없어, 같은 스캐폴딩 취지를 **보기 좁히기(5→3지선다, `startSplit`/`answerSplit`)**로 번안했다. 새 과목을 만들 때 문제 유형이 단계 분해가 안 되면 이 보기-좁히기 방식을 따른다.
 >
-> **이력:** `social-4-1-catch.html`(716줄)은 구버전 템플릿에서 갈라져 커밋 `8ae497a`의 오답 학습 흐름·분할 공격이 빠져 있었으나, 이후 `retryBattle`(재시도, 깎은 HP 유지)과 보기-좁히기 분할 공격을 백포트해 패리티를 맞췄다. 트레이너 카드는 처음부터 `goTrainer`로 구현돼 있었다(함수명만 다름).
->
-> **2026-06-16 social 엔진 정합(C3):** social은 그동안 공유 엔진과 byte-다른 compact 변형(엔진 함수 23개 로직 분기·6개 결여, `LEGEND_UNLOCK`·원리카드·트레이너 DOM 부재)이라 추출 부적합이었다. 측정 끝에 **공유 `engine.js`(40함수)를 그대로 인라인 재사용**하도록 정합했다: ① data 레이어(질문 스키마 `{q,choices,expl}`·`answer`/`resolve`/`drawQuestion`·보기-좁히기)는 social 고유로 유지(다른 3게임도 answerMC/nextQuestion 등 자기 data 보유와 동일), ② 엔진 계약 충족을 위해 AREAS에 `hits/lv`·`legend` 영역, `TERA_TYPES/TERA_CANDIDATES`(=enemy.teraTier 모델), `CATS`, `BRIEFINGS`, `ri`, 트레이너 DOM(`trainerCardTitle/Sub`·`trainerAdvice`·`playerRankSm`)·`legendCard` 추가, ③ **콘텐츠 증가**로 원리카드(질문별 `principle/solution/hint`, 교사 검수 통과·사실오류 0)·전설 해금(`LEGEND_UNLOCK=8` → 레지기가스 486)을 추가. 엔진의 `startSplit`만 개념 5지선다용 보기-좁히기로 의도적 오버라이드(verify `KNOWN_DIVERGENT` 등록). engine.js는 무변경 → math/eng/kor 무손상. 라이브는 단일파일 인라인 교체(파일명·`social41-` origin 유지 → 아이 진행 보존). verify.mjs는 social을 파리티(`full:true`)에 편입해 인라인 엔진 드리프트를 감시하고, social 전투 회귀는 당시 `headless-social.mjs`가 커버했다(2026-06-17 `headless.mjs <과목>`로 일반화·대체 — 4과목 공통 흐름 + social 보기좁히기·원리카드까지 포함). social smoke는 당시 `drawQuestion` 기반이라 SKIP였다.
-
-> **2026-06-17 social trio 구조 재구축:** social을 trio 셸(korean 복제)로 재작성해 **CSS·구조·지역 체계를 완전 통일**했다. ① 인라인 CSS 폐지 → `engine.css` 공유, ② 지역을 단원(지도/역사/공공기관)에서 **난이도 5-tier**(입문/기초/응용/심화 + 전설 종합)로 재편(영역 4→5, 풀 41→53, 신규 비중복 14종), ③ 문항은 검증된 콘텐츠를 **재배치(난이도 재태깅)**하고 `genQuestion(tier)`+trio 형태(`text/answer/choices`)로 통일, ④ 통계·원리카드는 문항 `cat` 접두사에서 topic(지도/역사/공공기관)을 파생해 **트레이너 단원별 이해도 유지**, ⑤ 오답 스캐폴딩은 개념 5지선다 특성상 **보기 좁히기(startSplit/answerSplit)**를 과목 훅으로 유지. 저장 키 `social41-` 보존(아이 진행 유지). 기존 오표기 5종(187 통통코·193 왕자리·304 가보리·325 피그점프·347 아노딥스)도 교정. **교육과정 매핑은 단원→난이도로 바뀌어 약화**(수용된 트레이드오프) — [4사05/06/08]은 tier 전반에 분산 커버.
+> **이력(상세):** social 패리티 백포트·엔진 정합(C3, 2026-06-16)·trio 재구축(2026-06-17)의 경위는 [CHANGELOG-catch.md](CHANGELOG-catch.md)로 분리했다. **현재 상태(정본):** social은 위 보기-좁히기 분할·`social41-` 저장키·난이도 5-tier 영역을 쓰며, 교육과정 매핑이 단원→난이도로 재편돼 **약화된 것은 수용된 트레이드오프**([4사05/06/08]은 tier 전반에 분산 커버).
 
 ---
 
