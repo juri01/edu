@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>전국도감 — 4과목 통합</title>
+<!--
+  dex.html — 전국도감(1025종) 통합 도감 (로컬 우선, 의존성 0)
+  4개 캐치 게임과 동일 origin(집 PC 로컬 서버)에서 열면:
+   1) data-*.js 4개를 런타임에 읽어 '잡을 수 있는 종'(풀+진화형+레이드)을 추출 → 게임과 항상 동기화
+   2) 각 게임의 *-dex localStorage를 합쳐 '수집 현황'을 채운다 (origin 공유)
+  공식 전국도감 1025칸을 모두 깔고, 우리 교재에서 잡을 수 있는 종(✦)을 강조한다.
+-->
+<style>
+:root{ --accent:#2e8b57; --bg:#f4f6f1; --card:#fff; --line:#d8ddd2; --ink:#22301f; --gold:#ffcb05; }
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:'Noto Sans KR',system-ui,sans-serif;background:var(--bg);color:var(--ink);padding:18px 12px 48px;line-height:1.4;}
+.wrap{max-width:880px;margin:0 auto;}
+header{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:8px;}
+h1{font-size:1.4rem;font-weight:900;}
+.intro{font-size:.8rem;color:#778;margin:4px 0 12px;}
+/* 진행도 */
+.prog{background:var(--card);border:2px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:12px;}
+.prog .nums{display:flex;gap:10px;flex-wrap:wrap;align-items:baseline;}
+.prog .big{font-size:1.7rem;font-weight:900;color:var(--accent);}
+.prog .sub{font-size:.84rem;color:#667;font-weight:700;}
+.bar{height:13px;background:#e8e8e0;border-radius:7px;border:1px solid var(--line);overflow:hidden;margin-top:8px;}
+.bar > i{display:block;height:100%;background:linear-gradient(90deg,#43c06a,#2e8b57);border-radius:6px;transition:width .4s;}
+.bygame{display:flex;gap:7px;flex-wrap:wrap;margin-top:9px;}
+.gtag{font-size:.74rem;font-weight:800;color:#fff;border-radius:9px;padding:3px 9px;}
+/* 컨트롤 */
+.controls{display:flex;gap:7px;flex-wrap:wrap;align-items:center;margin-bottom:10px;}
+.fbtn{font-size:.8rem;font-weight:800;border:1.5px solid var(--line);background:#fff;border-radius:9px;padding:6px 12px;cursor:pointer;color:var(--ink);}
+.fbtn.on{background:var(--accent);color:#fff;border-color:var(--accent);}
+.legend{font-size:.72rem;color:#778;margin-left:auto;display:flex;gap:10px;align-items:center;flex-wrap:wrap;}
+.legend b{font-weight:800;}
+/* 그리드 */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(74px,1fr));gap:6px;}
+.cell{background:var(--card);border:1.5px solid var(--line);border-radius:9px;padding:5px 3px 4px;text-align:center;position:relative;min-height:88px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;}
+.cell .no{font-size:.6rem;color:#aab;font-weight:700;line-height:1;}
+.cell img{width:52px;height:52px;image-rendering:pixelated;object-fit:contain;}
+.cell .nm{font-size:.66rem;font-weight:700;line-height:1.05;word-break:keep-all;}
+/* 상태별 */
+.cell[data-st="caught"]{border-color:var(--gold);box-shadow:0 0 6px rgba(255,203,5,.4);}
+.cell[data-st="caught"] .nm{color:var(--ink);}
+.cell[data-st="obtain"] img{filter:brightness(0) opacity(.28);}
+.cell[data-st="obtain"] .nm{color:#8aa;}
+.cell[data-st="obtain"]{border-style:dashed;border-color:#bcd;}
+.cell[data-st="locked"] img{filter:brightness(0) opacity(.16);}
+.cell[data-st="locked"] .nm{color:#aab2a4;}
+.cell[data-st="locked"]{background:#f0f1ec;}
+/* 획득가능 ✦ 마크 */
+.mark{position:absolute;top:2px;right:3px;font-size:.66rem;color:#e0a800;}
+.cell[data-st="caught"] .mark{color:var(--gold);}
+/* 과목 점 */
+.dots{position:absolute;top:2px;left:3px;display:flex;gap:2px;}
+.dot{width:7px;height:7px;border-radius:50%;border:1px solid rgba(0,0,0,.15);}
+/* 필터 */
+.grid.f-obtain .cell[data-st="locked"]{display:none;}
+.grid.f-caught .cell:not([data-st="caught"]){display:none;}
+footer{margin-top:22px;font-size:.78rem;color:#99a;text-align:center;}
+footer a{color:var(--accent);font-weight:700;}
+.warn{font-size:.82rem;color:#a55;background:#fff4f4;border:1.5px solid #f1c8c8;border-radius:9px;padding:10px 12px;margin-bottom:12px;display:none;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>🌍 전국도감 <span style="font-size:.8rem;color:#889;font-weight:700;">(4과목 통합)</span></h1>
+    <button class="fbtn" onclick="render()">새로고침</button>
+  </header>
+  <div class="intro">공식 전국도감 1025종을 모두 펼쳐 보여줘요. 수학·사회·영어·국어에서 잡은 포켓몬이 채워집니다. <b>✦</b>는 우리 교재에서 <b>잡을 수 있는 종</b>이에요.</div>
+
+  <div class="warn" id="warn"></div>
+
+  <div class="prog">
+    <div class="nums">
+      <span class="big" id="caughtN">0</span>
+      <span class="sub">수집 · 획득가능 <b id="obtainN">0</b>종 · 전국 <b>1025</b>종</span>
+    </div>
+    <div class="bar"><i id="barCaught" style="width:0%"></i></div>
+    <div class="bygame" id="bygame"></div>
+  </div>
+
+  <div class="controls">
+    <button class="fbtn on" data-f="all" onclick="setFilter('all')">전체 1025</button>
+    <button class="fbtn" data-f="obtain" onclick="setFilter('obtain')">잡을 수 있는 것</button>
+    <button class="fbtn" data-f="caught" onclick="setFilter('caught')">수집한 것</button>
+    <span class="legend">
+      <span><b style="color:#e0a800;">✦</b> 잡을 수 있음</span>
+      <span>🟡 수집 · ◼ 미획득</span>
+    </span>
+  </div>
+
+  <div class="grid" id="grid"></div>
+
+  <footer>
+    게임으로 가기 ·
+    <a href="pokemon-math-catch.html">수학</a> ·
+    <a href="social-4-1-catch.html">사회</a> ·
+    <a href="english-4-catch.html">영어</a> ·
+    <a href="korean-4-catch.html">국어</a> ·
+    <a href="dashboard.html">학습 대시보드</a>
+  </footer>
+</div>
+
+<script src="dex-names.js"></script>
+<script>
+const NATIONAL = 1025;
+const SPRITE = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/';
+const GAMES = [
+  { key:'math',    data:'data-math.js',    store:'pokemath-dex', label:'수학', color:'#2e8b57' },
+  { key:'social',  data:'data-social.js',  store:'social41-dex', label:'사회', color:'#e8842c' },
+  { key:'english', data:'data-english.js', store:'pokeeng-dex',  label:'영어', color:'#2f6bd8' },
+  { key:'korean',  data:'data-korean.js',  store:'pokekor-dex',  label:'국어', color:'#8b4ad8' },
+];
+
+// data-*.js 텍스트에서 '잡을 수 있는 종'(풀+레이드 id:name, 진화형 to:name) 추출
+function extractObtainable(text){
+  const ids = new Map(); // id -> name
+  for (const m of text.matchAll(/id\s*:\s*(\d+)\s*,\s*name\s*:\s*['"]([^'"]+)['"]/g)) ids.set(+m[1], m[2]);
+  for (const m of text.matchAll(/to\s*:\s*(\d+)\s*,\s*name\s*:\s*['"]([^'"]+)['"]/g)) if(!ids.has(+m[1])) ids.set(+m[1], m[2]);
+  return ids;
+}
+
+function readCaught(store){
+  try { return JSON.parse(localStorage.getItem(store) || '[]'); } catch(e){ return []; }
+}
+
+async function buildModel(){
+  const obtain = new Map();   // id -> { name, games:Set }
+  const collected = new Set();// 수집한 id (4게임 합집합)
+  const perGame = {};         // key -> {caught, obtainable}
+  let fetchFail = 0;
+
+  for (const g of GAMES){
+    // 잡을 수 있는 종
+    let ids = new Map();
+    try {
+      const res = await fetch(g.data, { cache:'no-store' });
+      if (res.ok) ids = extractObtainable(await res.text());
+      else fetchFail++;
+    } catch(e){ fetchFail++; }
+    for (const [id,name] of ids){
+      if (!obtain.has(id)) obtain.set(id, { name, games:new Set() });
+      obtain.get(id).games.add(g.key);
+    }
+    // 수집 현황
+    const caughtIds = readCaught(g.store).filter(id => Number.isInteger(id));
+    caughtIds.forEach(id => collected.add(id));
+    perGame[g.key] = { caught:caughtIds.length, obtainable:ids.size };
+  }
+  return { obtain, collected, perGame, fetchFail };
+}
+
+let MODEL = null;
+
+function setFilter(f){
+  document.querySelectorAll('.controls .fbtn[data-f]').forEach(b => b.classList.toggle('on', b.dataset.f===f));
+  const grid = document.getElementById('grid');
+  grid.classList.remove('f-obtain','f-caught');
+  if (f==='obtain') grid.classList.add('f-obtain');
+  if (f==='caught') grid.classList.add('f-caught');
+}
+
+function colorOf(key){ return (GAMES.find(g=>g.key===key)||{}).color || '#999'; }
+
+async function render(){
+  MODEL = await buildModel();
+  const { obtain, collected, perGame, fetchFail } = MODEL;
+
+  const warn = document.getElementById('warn');
+  if (fetchFail){
+    warn.style.display='block';
+    warn.innerHTML = `⚠ 과목 데이터 ${fetchFail}개를 못 읽었어요. 이 페이지는 <b>게임과 같은 로컬 서버 주소</b>(http://…)로 열어야 해요. 파일을 직접 더블클릭(file://)하면 안 됩니다.`;
+  } else warn.style.display='none';
+
+  // 진행도
+  const obtainTotal = obtain.size;
+  const caughtTotal = collected.size;
+  document.getElementById('caughtN').textContent = caughtTotal;
+  document.getElementById('obtainN').textContent = obtainTotal;
+  document.getElementById('barCaught').style.width = (obtainTotal ? caughtTotal/obtainTotal*100 : 0) + '%';
+
+  document.getElementById('bygame').innerHTML = GAMES.map(g=>{
+    const pg = perGame[g.key] || {caught:0,obtainable:0};
+    return `<span class="gtag" style="background:${g.color}">${g.label} ${pg.caught}/${pg.obtainable}</span>`;
+  }).join('');
+
+  // 그리드 1..1025
+  let html = '';
+  for (let id=1; id<=NATIONAL; id++){
+    const ob = obtain.get(id);
+    const caught = collected.has(id);
+    const st = caught ? 'caught' : (ob ? 'obtain' : 'locked');
+    const nm = (typeof DEX_NAMES!=='undefined' && DEX_NAMES[id]) ? DEX_NAMES[id] : (ob ? ob.name : '');
+    const no = 'No.' + String(id).padStart(4,'0');
+    let dots = '';
+    if (ob) dots = `<span class="dots">${[...ob.games].map(k=>`<span class="dot" style="background:${colorOf(k)}" title="${(GAMES.find(g=>g.key===k)||{}).label}"></span>`).join('')}</span>`;
+    const mark = ob ? `<span class="mark">✦</span>` : '';
+    html += `<div class="cell" data-st="${st}">${dots}${mark}`
+          + `<div class="no">${no}</div>`
+          + `<img src="${SPRITE}${id}.png" alt="" loading="lazy" decoding="async">`
+          + `<div class="nm">${nm}</div>`
+          + `</div>`;
+  }
+  document.getElementById('grid').innerHTML = html;
+}
+
+render();
+</script>
+</body>
+</html>
