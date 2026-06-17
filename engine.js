@@ -1,6 +1,28 @@
 // engine.js — 캐치 게임 공유 엔진 (4게임 공통, 단일 소스). 2026-06-16 멀티파일 전환 완료.
 // 4게임(*-catch.html)이 <script src="engine.js">로 이 한 벌을 함께 로드한다 — 엔진 수정은 여기 한 곳만.
-// 데이터/생성기/과목 훅/상태는 각 data-<과목>.js. 로드 순서: engine.js → data-*.js (함수 42개).
+// 데이터/생성기/과목 훅/상태는 각 data-<과목>.js. 로드 순서: engine.js → data-*.js.
+// 과목 무관 엔진계층 값/저장은 여기 단일 소스. data는 저장 키 프리픽스 STORE만 제공한다.
+
+// ── 엔진계층 상수 (4게임 공통 — 단일 소스) ──
+const SPRITE = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/';
+const SHINY_SPRITE = SPRITE.replace('/pokemon/', '/pokemon/shiny/');
+const DAILY_TARGET = 12;    // 하루 미션 정답 목표
+const LEGEND_UNLOCK = 8;    // 누적 포획 N마리 → 전설 영역 해금 (4게임 공통값)
+
+// 진행 저장 — 키 프리픽스(STORE)만 과목별 data가 정의한다(예: 'pokemath-').
+function save() {
+    try {
+        localStorage.setItem(STORE + 'dex', JSON.stringify([...game.caught]));
+        localStorage.setItem(STORE + 'briefed', JSON.stringify([...game.briefed]));
+        localStorage.setItem(STORE + 'tera', JSON.stringify([...game.teraSet]));
+        localStorage.setItem(STORE + 'vmax', JSON.stringify([...game.vmaxCleared]));
+        localStorage.setItem(STORE + 'stats', JSON.stringify(game.stats));
+        localStorage.setItem(STORE + 'shiny', JSON.stringify([...game.shinySet]));
+        localStorage.setItem(STORE + 'evolved', JSON.stringify([...game.evolvedSet]));
+        localStorage.setItem(STORE + 'dust', String(game.dust));
+        localStorage.setItem(STORE + 'daily', JSON.stringify(game.daily));
+    } catch (e) {}
+}
 
 function activateMega() {
     game.mega = true;

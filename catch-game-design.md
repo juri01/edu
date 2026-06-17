@@ -29,7 +29,9 @@
 | 진화·보상 | `gainProgress` / `evolvable` / `doEvolve` / `checkDaily` | EXP, 진화, 일일 보상 |
 | **트레이너 카드** | `renderTrainer` / `trainerRank` | 유형별 학습 리포트 (정답/시도 통계) |
 | 도감 | `renderDex` / `dexTotal` | 포획 도감 |
-| 저장 | `save` / `todayKey` / `ymdShift` | localStorage 진행 저장 |
+| 저장 | `save` / `todayKey` / `ymdShift` | localStorage 진행 저장. 키 프리픽스만 data의 `STORE`에서 받음(`STORE + 'dex'` 등) |
+
+엔진계층 상수(과목 무관 — engine.js 단일 소스, 2026-06-17 추출 완료): `SPRITE` / `SHINY_SPRITE` / `DAILY_TARGET`(12) / `LEGEND_UNLOCK`(8) 와 `save()`. 이전엔 4개 `data-*.js`에 동일 복제돼 "엔진 한 곳 수정" 원칙을 부분 위반했으나, engine.js로 끌어올려 data는 저장 키 프리픽스 `const STORE`(예 `'pokemath-'`)만 정의한다. 값 변경은 이제 engine.js 한 곳. (`RANKS`·`CATS`는 과목 테마라 data 유지.)
 
 핵심 전투 규칙(엔진 고정값):
 - 데미지: 평상시 1, 메가 진화 중 2 (레이드는 단계 학습이라 항상 1).
@@ -48,6 +50,7 @@
 | `TERA_TYPES` | 테라스탈 속성 = **과목 학습 영역** (예 수학 `{1:'기초 연산', ...}`) | 과목 커리큘럼 반영 |
 | `TERA_CANDIDATES` | 영역별 출제 테라 속성 `{grass:[1,2], ...}` | |
 | `genRaidScenario` | 레이드 시나리오(다단계 문제) | |
+| `STORE` | localStorage 저장 키 프리픽스 (예 `'pokemath-'`) | **4게임 서로 달라야 함**(진행 분리). engine.js의 `save`/로드가 사용. verify가 충돌 검사 |
 
 포켓몬 스프라이트는 PokeAPI 공식 아트워크 URL을 도감 id로 참조한다.
 

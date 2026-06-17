@@ -1,7 +1,7 @@
 // data-math.js — math 과목 데이터·생성기·과목 훅·게임 상태 (extract.mjs 생성)
 // 공유 엔진은 engine.js. 이 파일은 engine.js 뒤에 로드된다(끝의 init이 엔진 함수 호출).
 
-const SPRITE = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/';
+const STORE = 'pokemath-';  // 저장 키 프리픽스 (engine.js의 save/load가 사용). SPRITE 등 엔진계층 상수는 engine.js.
 
 // ════ 포켓몬 데이터 ════
 const AREAS = {
@@ -42,7 +42,6 @@ const AREAS = {
         ]
     }
 };
-const LEGEND_UNLOCK = 8;
 
 const RANKS = [
     [0, '새내기 트레이너'], [3, '견습 트레이너'], [6, '실력파 트레이너'],
@@ -434,15 +433,15 @@ function genQuestion(tier, roll) {
 
 // ════ 게임 상태 ════
 const game = {
-    caught: new Set(JSON.parse(localStorage.getItem('pokemath-dex') || '[]')),
-    briefed: new Set(JSON.parse(localStorage.getItem('pokemath-briefed') || '[]')),
-    teraSet: new Set(JSON.parse(localStorage.getItem('pokemath-tera') || '[]')),
-    stats: JSON.parse(localStorage.getItem('pokemath-stats') || '{}'),  // 유형별 {c:정답, t:시도}
-    vmaxCleared: new Set(JSON.parse(localStorage.getItem('pokemath-vmax') || '[]')),
-    shinySet: new Set(JSON.parse(localStorage.getItem('pokemath-shiny') || '[]')),
-    evolvedSet: new Set(JSON.parse(localStorage.getItem('pokemath-evolved') || '[]')),
-    dust: parseInt(localStorage.getItem('pokemath-dust') || '0', 10),
-    daily: JSON.parse(localStorage.getItem('pokemath-daily') || 'null'),
+    caught: new Set(JSON.parse(localStorage.getItem(STORE + 'dex') || '[]')),
+    briefed: new Set(JSON.parse(localStorage.getItem(STORE + 'briefed') || '[]')),
+    teraSet: new Set(JSON.parse(localStorage.getItem(STORE + 'tera') || '[]')),
+    stats: JSON.parse(localStorage.getItem(STORE + 'stats') || '{}'),  // 유형별 {c:정답, t:시도}
+    vmaxCleared: new Set(JSON.parse(localStorage.getItem(STORE + 'vmax') || '[]')),
+    shinySet: new Set(JSON.parse(localStorage.getItem(STORE + 'shiny') || '[]')),
+    evolvedSet: new Set(JSON.parse(localStorage.getItem(STORE + 'evolved') || '[]')),
+    dust: parseInt(localStorage.getItem(STORE + 'dust') || '0', 10),
+    daily: JSON.parse(localStorage.getItem(STORE + 'daily') || 'null'),
     pendingArea: null,
     area: null,
     enemy: null,   // { id, name, lv, maxHp, hp, tera?, raid? }
@@ -459,8 +458,6 @@ const game = {
 let audioCtx = null;
 
 // ════ 장기 플레이: 출석·일일 미션 · 이로치 · 진화 ════
-const SHINY_SPRITE = SPRITE.replace('/pokemon/', '/pokemon/shiny/');
-const DAILY_TARGET = 12;
 
 
 
@@ -472,19 +469,7 @@ const EVOLVE = {10:{to:11,name:'단데기',cost:12},16:{to:17,name:'피죤',cost
 
 
 
-function save() {
-    try {
-        localStorage.setItem('pokemath-dex', JSON.stringify([...game.caught]));
-        localStorage.setItem('pokemath-briefed', JSON.stringify([...game.briefed]));
-        localStorage.setItem('pokemath-tera', JSON.stringify([...game.teraSet]));
-        localStorage.setItem('pokemath-vmax', JSON.stringify([...game.vmaxCleared]));
-        localStorage.setItem('pokemath-stats', JSON.stringify(game.stats));
-        localStorage.setItem('pokemath-shiny', JSON.stringify([...game.shinySet]));
-        localStorage.setItem('pokemath-evolved', JSON.stringify([...game.evolvedSet]));
-        localStorage.setItem('pokemath-dust', String(game.dust));
-        localStorage.setItem('pokemath-daily', JSON.stringify(game.daily));
-    } catch (e) {}
-}
+// save()는 engine.js로 이동 (4게임 공통 — STORE 프리픽스만 위에서 정의).
 
 // ════ VMAX 레이드 보스 (지역 포켓몬을 모두 잡으면 출현) ════
 const RAIDS = {

@@ -31,7 +31,8 @@ const GAMES = [
 // 과목 콘텐츠 주입 훅 — math와 본문이 다른 게 정상(서술형·독해·파닉스 분기 등).
 // 2026-06-16 기준 의도적 분기로 확인됨. 이 목록 밖의 함수가 갈라지면 진짜 드리프트 신호.
 const KNOWN_DIVERGENT = new Set([
-  'nextQuestion','answerMC','answerInput','resolveAnswer','renderSplitStep','answerSplit','save','startRaid',
+  // save()는 engine.js로 끌어올려 4게임 공통(STORE 프리픽스만 data) → 더는 분기 아님(2026-06-17).
+  'nextQuestion','answerMC','answerInput','resolveAnswer','renderSplitStep','answerSplit','startRaid',
   // startSplit: math/eng/kor은 steps 기반(동일). social은 개념 5지선다라 '보기 좁히기'로 의도적 번안 오버라이드.
   'startSplit',
 ]);
@@ -188,7 +189,10 @@ function pokemonSets(g) {
   for (const g of GAMES) {
     if (!g.script) continue;
     const pfx = new Set();
+    // 직접 리터럴: localStorage.setItem('pokemath-…'
     for (const m of g.script.matchAll(/localStorage\.(?:get|set|remove)Item\(\s*['"]([a-zA-Z0-9_-]+?)-/g)) pfx.add(m[1] + '-');
+    // STORE 간접: save/load가 engine.js 공통(localStorage.setItem(STORE + '…'))이라 프리픽스는 data의 const STORE에서 온다.
+    for (const m of g.script.matchAll(/\bconst\s+STORE\s*=\s*['"]([a-zA-Z0-9_]+-)['"]/g)) pfx.add(m[1]);
     g.usedPrefixes = [...pfx];
     for (const p of pfx) (usage[p] ||= []).push(g.key);
   }

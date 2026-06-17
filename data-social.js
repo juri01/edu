@@ -4,7 +4,7 @@
 // 통계·원리카드는 문항의 topic(지도/역사/공공기관)으로 묶음(cat 접두사에서 파생) → 트레이너 카드는 단원별 이해도 유지.
 // 저장 키 프리픽스 social41-. 포켓몬은 4게임과 비중복, PokeAPI 권위 한글명.
 
-const SPRITE = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/';
+const STORE = 'social41-';  // 저장 키 프리픽스 (engine.js의 save/load가 사용). SPRITE 등 엔진계층 상수는 engine.js.
 
 // ── 유틸 ──
 const $ = id => document.getElementById(id);
@@ -57,7 +57,6 @@ const AREAS = {
         ]
     }
 };
-const LEGEND_UNLOCK = 8; // 8마리 잡으면 전설의 유적 해금 (4게임 공통값)
 
 // 테라스탈: 결정화된 개체가 "다른 난이도(tier)" 문제를 낸다 (engine startEncounter가 enemy.teraTier 사용)
 const TERA_TYPES = { 1: '입문', 2: '기초', 3: '응용', 5: '심화' };
@@ -224,40 +223,26 @@ const BRIEFINGS = {
 
 // ════ 게임 상태 (저장 키 social41-) ════
 const game = {
-    caught: new Set(JSON.parse(localStorage.getItem('social41-dex') || '[]')),
-    briefed: new Set(JSON.parse(localStorage.getItem('social41-briefed') || '[]')),
-    teraSet: new Set(JSON.parse(localStorage.getItem('social41-tera') || '[]')),
-    stats: JSON.parse(localStorage.getItem('social41-stats') || '{}'),
-    vmaxCleared: new Set(JSON.parse(localStorage.getItem('social41-vmax') || '[]')),
-    shinySet: new Set(JSON.parse(localStorage.getItem('social41-shiny') || '[]')),
-    evolvedSet: new Set(JSON.parse(localStorage.getItem('social41-evolved') || '[]')),
-    dust: parseInt(localStorage.getItem('social41-dust') || '0', 10),
-    daily: JSON.parse(localStorage.getItem('social41-daily') || 'null'),
+    caught: new Set(JSON.parse(localStorage.getItem(STORE + 'dex') || '[]')),
+    briefed: new Set(JSON.parse(localStorage.getItem(STORE + 'briefed') || '[]')),
+    teraSet: new Set(JSON.parse(localStorage.getItem(STORE + 'tera') || '[]')),
+    stats: JSON.parse(localStorage.getItem(STORE + 'stats') || '{}'),
+    vmaxCleared: new Set(JSON.parse(localStorage.getItem(STORE + 'vmax') || '[]')),
+    shinySet: new Set(JSON.parse(localStorage.getItem(STORE + 'shiny') || '[]')),
+    evolvedSet: new Set(JSON.parse(localStorage.getItem(STORE + 'evolved') || '[]')),
+    dust: parseInt(localStorage.getItem(STORE + 'dust') || '0', 10),
+    daily: JSON.parse(localStorage.getItem(STORE + 'daily') || 'null'),
     pendingArea: null, area: null, enemy: null, hearts: 3, missStreak: 0,
     currentQ: null, phase: 'idle', combo: 0, mega: false, teraIdx: 0,
     raidSteps: null, retryUsed: false, splitOpts: null, soundOn: true
 };
 let audioCtx = null;
 
-const SHINY_SPRITE = SPRITE.replace('/pokemon/', '/pokemon/shiny/');
-const DAILY_TARGET = 12;
 
 // 진화: { 베이스id: { to, name, cost } }
 const EVOLVE = { 152: { to: 153, name: '베이리프', cost: 15 }, 155: { to: 156, name: '마그케인', cost: 15 }, 158: { to: 159, name: '엘리게이', cost: 15 }, 175: { to: 176, name: '토게틱', cost: 20 }, 27: { to: 28, name: '고지', cost: 18 }, 246: { to: 247, name: '데기라스', cost: 25 }, 209: { to: 210, name: '그랑블루', cost: 20 } };
 
-function save() {
-    try {
-        localStorage.setItem('social41-dex', JSON.stringify([...game.caught]));
-        localStorage.setItem('social41-briefed', JSON.stringify([...game.briefed]));
-        localStorage.setItem('social41-tera', JSON.stringify([...game.teraSet]));
-        localStorage.setItem('social41-vmax', JSON.stringify([...game.vmaxCleared]));
-        localStorage.setItem('social41-stats', JSON.stringify(game.stats));
-        localStorage.setItem('social41-shiny', JSON.stringify([...game.shinySet]));
-        localStorage.setItem('social41-evolved', JSON.stringify([...game.evolvedSet]));
-        localStorage.setItem('social41-dust', String(game.dust));
-        localStorage.setItem('social41-daily', JSON.stringify(game.daily));
-    } catch (e) {}
-}
+// save()는 engine.js로 이동 (4게임 공통 — STORE 프리픽스만 위에서 정의).
 
 // VMAX 레이드 보스 (영역별) — 4게임과 겹치지 않는 전설
 const RAIDS = {
