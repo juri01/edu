@@ -203,6 +203,19 @@ function runSubject(key) {
     ok(ctx.reviewDueCount() === 1, '간격반복: 오늘 복습 due 유형 수');
   } catch (e) { fail++; console.log('  ❌ 간격 반복 throw:', e.message); }
 
+  // ── 8) 복습 미션: due 유형을 다시 풀면 진척, 모두 풀면 1회 완료 ──
+  try {
+    const T = ctx.todayNum();
+    G().daily = { date: 'x', target: 12, count: 0, done: false, reviewGoal: 2, reviewDone: 0, reviewMissionDone: false };
+    G().review = { r1: { box: 0, due: T - 1 }, r2: { box: 0, due: T } };
+    ctx.updateReview('r1', true);                 // due였음 → 진척 1
+    ok(G().daily.reviewDone === 1, '복습미션: due 유형 복습 → 진척');
+    ctx.updateReview('fresh', true);              // 신규(첫 등장) → 복습 아님, 진척 없음
+    ok(G().daily.reviewDone === 1, '복습미션: 신규 유형은 진척 안 함');
+    ctx.updateReview('r2', false);                // 마지막 due(오답이어도 복습은 했음) → 완료
+    ok(G().daily.reviewDone === 2 && G().daily.reviewMissionDone === true, '복습미션: 모든 due 복습 → 완료 플래그');
+  } catch (e) { fail++; console.log('  ❌ 복습 미션 throw:', e.message); }
+
   return { pass, fail };
 }
 

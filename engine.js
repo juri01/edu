@@ -157,7 +157,9 @@ function checkDaily() {
         const cont = game.daily && game.daily.date === ymdShift(-1);
         const streak = cont ? (game.daily.streak + 1) : 1;
         const best = Math.max(streak, (game.daily && game.daily.best) || 0);
-        game.daily = { date: t, streak, best, target: DAILY_TARGET, count: 0, done: false };
+        // 복습 미션: 하루 시작 시 '오늘 복습 예정(due)' 유형 수를 목표로 스냅샷 (당일엔 줄기만 함).
+        game.daily = { date: t, streak, best, target: DAILY_TARGET, count: 0, done: false,
+                       reviewGoal: reviewDueCount(), reviewDone: 0, reviewMissionDone: false };
         save();
     }
 }
@@ -436,9 +438,11 @@ function renderTrainer() {
         }
         list.appendChild(row);
     }
-    $('trainerAdvice').innerHTML = weakest && weakest.pct < 80
+    const _dueT = reviewDueCount();
+    const _rev = _dueT ? ` &#x1F501; 오늘 복습할 유형이 <b>${_dueT}개</b> 있어 — 어느 사냥터를 가도 그게 먼저 나와!` : '';
+    $('trainerAdvice').innerHTML = (weakest && weakest.pct < 80
         ? `&#x1F4A1; <b>${weakest.label}</b> 능력치가 ${weakest.pct}%야. <b>${weakest.where}</b>에서 연습하면 강해질 거야!`
-        : `&#x1F31F; 모든 능력치가 튼튼해! 새로운 사냥터와 VMAX 레이드에 도전해 보자!`;
+        : `&#x1F31F; 모든 능력치가 튼튼해! 새로운 사냥터와 VMAX 레이드에 도전해 보자!`) + _rev;
 }
 
 function retryBattle() {
@@ -620,11 +624,13 @@ function updateBattleUI() {
 function updateMapUI() {
     checkDaily();
     const d = game.daily || {};
-    const _due = reviewDueCount();
+    const _rg = d.reviewGoal || 0, _rd = d.reviewDone || 0;
     $('dailyBanner').innerHTML = `🔥 <b>${d.streak || 1}일</b> 연속 출석 · 최고 ${d.best || 1}일 · 🔮 진화의 돌 <b>${game.dust || 0}</b><br>`
         + (d.done ? '🎯 오늘의 미션 완료! 내일도 만나자!'
                   : `🎯 오늘의 미션: 정답 <b>${d.count || 0}/${d.target || DAILY_TARGET}</b> 맞히기`)
-        + (_due ? `<br>🔁 복습할 유형 <b>${_due}</b>개 — 아무 사냥터나 가면 약점부터 다시 나와!` : '');
+        + (_rg ? ((d.reviewMissionDone || _rd >= _rg)
+                  ? `<br>🔁 오늘의 복습 완료! 👏`
+                  : `<br>🔁 오늘의 복습 <b>${_rd}/${_rg}</b> — 아무 사냥터나 가면 약점부터 나와!`) : '');
     $('trainerRank').textContent = trainerRank() + (hasMegaStone() ? ' 💎' : '');
     $('trainerCatches').textContent = game.caught.size + '마리';
     // 지역 미리보기 스프라이트 (잡은 건 컬러, 못 잡은 건 실루엣)
@@ -874,10 +880,26 @@ function reviewState() {
 function updateReview(cat, clean) {
     if (!cat) return;
     const R = reviewState();
-    const r = R[cat] || (R[cat] = { box: 0, due: todayNum() });
+    const existing = R[cat];
+    const wasDue = !!(existing && existing.due <= todayNum()); // 오늘 복습 예정이던 유형인가 (신규 첫 등장은 복습 아님)
+    const r = existing || (R[cat] = { box: 0, due: todayNum() });
     r.box = clean ? Math.min(r.box + 1, REVIEW_INTERVALS.length - 1) : 0;
     r.due = todayNum() + REVIEW_INTERVALS[r.box];
     r.seen = todayNum();
+    if (wasDue) markReviewProgress(); // 오늘 due였던 유형을 풀면 복습 미션 진척
+    save(); // 스케줄·미션 진척을 매 답안마다 영속(오답 경로엔 별도 save가 없으므로)
+}
+
+// 복습 미션 — 하루 시작 시 due였던 유형(reviewGoal)을 모두 다시 풀면 1회 보상.
+function markReviewProgress() {
+    const d = game.daily;
+    if (!d || !d.reviewGoal || d.reviewMissionDone) return;
+    d.reviewDone = (d.reviewDone || 0) + 1;
+    if (d.reviewDone >= d.reviewGoal) {
+        d.reviewMissionDone = true;
+        game.dust = (game.dust || 0) + 5;
+        toast('🔁 <b>오늘의 복습 완료!</b><br><span style="font-size:0.85rem;">진화의 돌 +5 🔮 · 약점을 다시 봤어, 최고야!</span>');
+    }
 }
 
 // 출제 우선순위 — 복습 due면 크게 가산(밀린 일수만큼↑), 그 위에 약한 유형(정답률 낮음) 가산.
