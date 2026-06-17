@@ -1,0 +1,191 @@
+#!/usr/bin/env node
+// headless.mjs <subject> — 캐치 게임 4과목 전투 플레이 회귀 (engine.js + data-<과목>.js).
+// 즉시 타이머 + 최소 DOM 셸로 인카운터→정답→포획, 오답 게이팅, 레이드, 전설, 볼 등급,
+// save 라운드트립을 구동해 throw·미정의 참조·통합(teraTier 등)·STORE 저장 회귀를 잡는다.
+//
+// 엔진 공통 흐름은 일반화, 답안 입력 방식만 과목 어댑터(DRIVER)로 분리한다:
+//   - math:           MC=answerMC(el, 값)         · 입력형=answerInput()  · 분할=steps
+//   - english/korean: MC=answerMC(el, 인덱스)      · 입력형=answerInput()  · 분할=steps
+//   - social:         MC=answer(el, 인덱스/opts)   · (개념 MC만)           · 분할=보기 좁히기
+//
+// 사용: node headless.mjs            (4과목 전부)
+//       node headless.mjs social     (한 과목)
+// 종료코드: FAIL 있으면 1.
+import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
+
+const engine = readFileSync('engine.js', 'utf8');
+
+// 과목별 계약 어댑터. opts=현재문제 보기 필드, mcFn=답안 함수, mc=인자(값/인덱스), split=오답 분할 방식.
+const SUBJECTS = {
+  math:    { data: 'data-math.js',    prefix: 'pokemath-', expose: [],             opts: 'choices', mcFn: 'answerMC', mc: 'value', split: 'steps'  },
+  english: { data: 'data-english.js', prefix: 'pokeeng-',  expose: [],             opts: 'choices', mcFn: 'answerMC', mc: 'index', split: 'steps'  },
+  korean:  { data: 'data-korean.js',  prefix: 'pokekor-',  expose: [],             opts: 'choices', mcFn: 'answerMC', mc: 'index', split: 'steps'  },
+  social:  { data: 'data-social.js',  prefix: 'social41-', expose: ['PRINCIPLES'], opts: 'opts',    mcFn: 'answer',   mc: 'index', split: 'narrow' },
+};
+
+function buildContext(cfg) {
+  const data = readFileSync(cfg.data, 'utf8');
+  const mkEl = () => ({ innerHTML: '', textContent: '', className: '', value: '', src: '', style: {}, dataset: {},
+    classList: { _s: new Set(), add(c){this._s.add(c);}, remove(c){this._s.delete(c);}, toggle(c,f){f?this._s.add(c):this._s.delete(c);}, contains(c){return this._s.has(c);} },
+    offsetLeft: 0, offsetTop: 0, offsetWidth: 0, appendChild(){}, remove(){}, removeChild(){}, focus(){}, select(){}, blur(){} });
+  const els = {};
+  const doc = {
+    getElementById: (id) => els[id] || (els[id] = mkEl()),
+    querySelector: () => mkEl(), querySelectorAll: () => [], createElement: () => mkEl(),
+    body: mkEl(), documentElement: mkEl(), addEventListener: () => {},
+  };
+  let depth = 0;
+  const sb = {
+    Math, JSON, Date, Number, String, Array, Object, Set, Map, parseInt, parseFloat, isNaN, RegExp,
+    document: doc, window: {}, navigator: {}, console: { log(){}, warn(){}, error(){} },
+    setTimeout: (fn) => { if (typeof fn === 'function' && depth < 400) { depth++; try { fn(); } finally { depth--; } } return 0; },
+    clearTimeout: () => {}, setInterval: () => 0, clearInterval: () => {},
+    localStorage: { _m: {}, getItem(k){ return this._m[k] ?? null; }, setItem(k, v){ this._m[k] = String(v); }, removeItem(k){ delete this._m[k]; } },
+    AudioContext: function(){ return { createOscillator: () => ({ type:'', frequency:{ setValueAtTime(){} }, connect(){}, start(){}, stop(){} }), createGain: () => ({ gain:{ value:0, setValueAtTime(){}, exponentialRampToValueAtTime(){} }, connect(){} }), destination:{}, currentTime:0 }; },
+    requestAnimationFrame: () => 0, getComputedStyle: () => ({ bottom: '0px' }),
+  };
+  sb.webkitAudioContext = sb.AudioContext;
+  sb.globalThis = sb; sb.self = sb;
+  const ctx = vm.createContext(sb);
+  // const(game/AREAS/PRINCIPLES/LEGEND_UNLOCK)은 전역객체 프로퍼티가 아니므로 노출 라인 추가(함수선언은 자동 전역).
+  const expose = ['game', 'AREAS', 'LEGEND_UNLOCK', ...cfg.expose].map(n => `globalThis.${n}=${n};`).join('');
+  vm.runInContext(`${engine}\n${data}\n;${expose}`, ctx, { filename: `${cfg.data}#bundle` });
+  return { ctx, sb, doc, els };
+}
+
+// ── 답안 어댑터 ──
+const handEl = () => ({ classList: { add(){}, remove(){} }, dataset: {} });
+function pickAnswerArg(q, cfg, correct) {
+  const opts = q[cfg.opts];
+  if (Array.isArray(opts) && opts.length) {                 // 객관식
+    const idx = correct ? opts.findIndex(o => String(o) === String(q.answer))
+                        : opts.findIndex(o => String(o) !== String(q.answer));
+    return { kind: 'mc', arg: cfg.mc === 'value' ? opts[idx] : idx };
+  }
+  return { kind: 'input', arg: correct ? String(q.answer) : String(q.answer) + 'X' }; // 입력형(trio 전용)
+}
+function doAnswer(env, cfg, correct) {
+  const q = env.ctx.game.currentQ;
+  const a = pickAnswerArg(q, cfg, correct);
+  if (a.kind === 'mc') env.ctx[cfg.mcFn](handEl(), a.arg);
+  else { env.doc.getElementById('qInput').value = a.arg; env.ctx.answerInput(); }
+}
+
+function runSubject(key) {
+  const cfg = SUBJECTS[key];
+  const env = buildContext(cfg);
+  const { ctx, sb, els } = env;
+  const G = () => ctx.game;
+  let pass = 0, fail = 0;
+  const ok = (c, m) => { c ? pass++ : fail++; console.log((c ? '  ✅ ' : '  ❌ ') + m); };
+  const skip = (m) => console.log('  ⏭️  ' + m);
+
+  // ── 1) 일반 인카운터: 정답 연타 → 포획 → 도감 등록 ──
+  try {
+    G().briefed.add('grass');
+    const before = G().caught.size;
+    ctx.enterArea('grass');
+    ok(G().phase === 'question' && !!G().currentQ, '인카운터 시작·문제 출제 (phase=question)');
+    let guard = 0;
+    while (G().phase === 'question' && guard++ < 40) doAnswer(env, cfg, true);
+    ok(G().phase === 'catchReady', '정답 연타 → 포획 준비 (catchReady)');
+    ctx.catchSuccess(); // throwBall은 setInterval 기반이라 셸에서 미발화 → 포획 로직 직접 검증
+    ok(G().caught.size > before, '포획 성공 → 도감 등록 (caught 증가)');
+    ok(G().phase === 'done', '포획 후 phase=done');
+  } catch (e) { fail++; console.log('  ❌ 일반 인카운터 throw:', e.message); }
+
+  // ── 1b) 힌트/원리카드 필드 (좌절 방지 — 엔진 showHintLine + 과목 콘텐츠) ──
+  try {
+    G().briefed.add('grass'); G().caught = new Set(); ctx.enterArea('grass');
+    const q = G().currentQ;
+    ok(!!q.hint, 'currentQ에 hint 충전');
+    ctx.showHintLine();
+    ok(/💡/.test(els.hintLine?.textContent || ''), 'showHintLine: 힌트 표시 (undefined 아님)');
+    if (key === 'social') // social은 문항마다 원리카드 3종 필드 + PRINCIPLES 매핑 보장
+      ok(!!q.principle && !!q.solution && !!ctx.PRINCIPLES?.[q.cat], 'social: principle·solution·PRINCIPLES 매핑');
+  } catch (e) { fail++; console.log('  ❌ 힌트/원리카드 throw:', e.message); }
+
+  // ── 2) 오답 흐름 (과목별 분할 방식) ──
+  try {
+    G().briefed.add('cave'); G().caught = new Set();
+    ctx.enterArea('cave');
+    const startHearts = G().hearts, enemyHpBefore = G().enemy.hp;
+    doAnswer(env, cfg, false); // 첫 오답
+    if (cfg.split === 'narrow') {
+      // social: 첫 오답 → 보기 좁히기(3지선다) 자동 진입
+      ok(G().phase === 'split' && Array.isArray(G().splitOpts) && G().splitOpts.length === 3, '오답 → 보기 좁히기 3지선다 (phase=split)');
+      const si = G().splitOpts.indexOf(G().currentQ.answer);
+      ctx.answerSplit(handEl(), si);
+      ok(['question', 'catchReady'].includes(G().phase), '분할 정답 처리 (보조 적중)');
+    } else {
+      // trio: 첫 오답 → 같은 문제 재시도 게이팅 (하트 -1, 적 HP 불변, 정답 미공개, retryUsed)
+      ok(G().hearts === startHearts - 1, '첫 오답 → 하트 1 감소 (반격)');
+      ok(G().enemy.hp === enemyHpBefore, '첫 오답 → 적 HP 불변 (오답은 데미지 없음)');
+      ok(G().retryUsed === true && G().phase !== 'done', '첫 오답 → 재시도 게이팅 (retryUsed, 즉시 종료 안 함)');
+    }
+  } catch (e) { fail++; console.log('  ❌ 오답 흐름 throw:', e.message); }
+
+  // ── 3) VMAX 레이드: 풀 컴플리트 → 가용 → 정답 연타 클리어 ──
+  try {
+    for (const p of ctx.AREAS.dragon.pool) G().caught.add(p.id);
+    G().vmaxCleared.delete('dragon'); G().briefed.add('dragon');
+    ok(ctx.raidAvailable('dragon'), '레이드 가용 (dragon 풀 컴플리트)');
+    ctx.startRaid('dragon');
+    ok(G().enemy.raid === true && G().phase === 'question', '레이드 시작 (다단계 문제)');
+    let guard = 0;
+    while (G().phase === 'question' && guard++ < 20) doAnswer(env, cfg, true);
+    ok(G().phase === 'catchReady', '레이드 단계 클리어 → 포획 준비');
+  } catch (e) { fail++; console.log('  ❌ 레이드 throw:', e.message); }
+
+  // ── 4) 전설 해금 게이팅 (LEGEND_UNLOCK) ──
+  try {
+    const lockBlocked = (() => { const c = [...G().caught]; G().caught = new Set([1, 2, 3]); G().phase = 'idle'; ctx.enterArea('legend'); const b = G().phase === 'idle'; G().caught = new Set(c); return b; })();
+    ok(lockBlocked, `전설: ${ctx.LEGEND_UNLOCK}마리 미만이면 입장 차단`);
+    while (G().caught.size < ctx.LEGEND_UNLOCK) G().caught.add(900 + G().caught.size); // 가짜 id로 채움
+    G().briefed.add('legend');
+    ctx.enterArea('legend');
+    ok(G().phase === 'question' && G().area === 'legend', '전설: 조건 충족 시 입장·출제');
+  } catch (e) { fail++; console.log('  ❌ 전설 throw:', e.message); }
+
+  // ── 5) 몬스터볼 등급 (전투 단위 A안) + 빗나감 pity ──
+  try {
+    G().struggled = false; G().ballBonus = 0; G().combo = 0;
+    G().enemy = { id: 1, name: '테스트', tera: false, shiny: false, raid: false };
+    G().hearts = 3; ok(ctx.pickBall().name === '하이퍼볼', '하트3·콤보<5 → 하이퍼볼');
+    G().combo = 6; ok(ctx.pickBall().name === '마스터볼', '하트3·콤보≥5 → 마스터볼');
+    G().combo = 0; G().hearts = 2; ok(ctx.pickBall().name === '슈퍼볼', '하트2 → 슈퍼볼');
+    G().hearts = 1; ok(ctx.pickBall().name === '몬스터볼', '하트1 → 몬스터볼');
+    G().hearts = 3; G().struggled = true; ok(ctx.pickBall().name === '몬스터볼', '재시도(struggled) → 몬스터볼');
+    G().struggled = false; G().enemy.shiny = true; ok(ctx.pickBall().rate <= 0.75 + 1e-9, '이로치는 포획률 −20%p');
+    G().enemy = { id: 1, name: '테스트', tera: false, shiny: false, raid: false }; G().ballBonus = 0; G().hearts = 3; G().phase = 'throwing';
+    ctx.breakOut(2);
+    ok(G().phase === 'catchReady', '빗나감 후 다시 던질 수 있음 (catchReady)');
+    ok(G().ballBonus >= 0.08 - 1e-9, '빗나감마다 pity +8%p');
+  } catch (e) { fail++; console.log('  ❌ 볼 등급 throw:', e.message); }
+
+  // ── 6) save 라운드트립: STORE 프리픽스로 9키 저장 (§1 단일화 검증) ──
+  try {
+    sb.localStorage._m = {};
+    G().caught.add(25); G().dust = 5; G().daily = { date: 'x', streak: 1, best: 1, target: 12, count: 3, done: false };
+    ctx.save();
+    const keys = Object.keys(sb.localStorage._m);
+    ok(keys.length === 9 && keys.every(k => k.startsWith(cfg.prefix)), `save: 9키 전부 ${cfg.prefix} 프리픽스`);
+    ok(JSON.parse(sb.localStorage._m[cfg.prefix + 'dex']).includes(25), 'save: 잡은 도감 id 기록·재로드 가능');
+  } catch (e) { fail++; console.log('  ❌ save 라운드트립 throw:', e.message); }
+
+  return { pass, fail };
+}
+
+const arg = process.argv[2];
+const keys = arg ? [arg] : Object.keys(SUBJECTS);
+for (const k of keys) if (!SUBJECTS[k]) { console.error(`알 수 없는 과목: ${k} (math|english|korean|social)`); process.exit(2); }
+
+let tp = 0, tf = 0;
+for (const k of keys) {
+  console.log(`\n=== ${k} ===`);
+  const r = runSubject(k);
+  tp += r.pass; tf += r.fail;
+}
+console.log(`\n${tf ? '❌' : '✅'} headless: PASS ${tp} · FAIL ${tf}${keys.length > 1 ? ` (${keys.length}과목)` : ''}`);
+process.exit(tf ? 1 : 0);
