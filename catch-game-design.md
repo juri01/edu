@@ -25,13 +25,13 @@
 | **분할 공격(B)** | `startSplit` / `renderSplitStep` / `showSplitHint` / `answerSplit` | 한 문제를 단계별 스캐폴딩으로 분해 |
 | **원리 카드(C)** | `showPrincipleCard` | 함정 오답 교정용 개념 카드 |
 | 포획 | `readyCatch` / `pickBall` / `throwBall` / `breakOut` / `catchSuccess` / `flee` | 볼 등급별 확률 포획, 빗나감 재투척, 도감 등록 |
-| 메가/테라/VMAX | `hasMegaStone` / `activateMega` / `endMega` / `raidAvailable` | 3콤보 메가 진화, 레이드, 테라스탈 |
+| 메가/테라/VMAX | `hasMegaStone` / `activateMega` / `endMega` / `raidAvailable` / `legendUnlocked` | 3콤보 메가 진화, 레이드, 테라스탈, 전설 해금(전설 외 모든 지역 VMAX 클리어 시) |
 | 진화·보상 | `gainProgress` / `evolvable` / `doEvolve` / `checkDaily` | EXP, 진화, 일일 보상 |
 | **트레이너 카드** | `renderTrainer` / `trainerRank` | 유형별 학습 리포트 (정답/시도 통계) |
 | 도감 | `renderDex` / `dexTotal` / `showDexZoom`+`renderZoom` / `migrateDex` | 포획 도감. 셀 스프라이트 탭→큰 이미지 모달(body lazy 주입). **폼 성격별 표현 분리**: 이로치=소유한 변종이라 일반·이로치 **나란히**(`normalSet`/`shinySet`), 메가=상태 변신이라 **변신 토글**(⚡버튼→메가 폼 모핑·원복). 메가 데이터 `MEGA`(PokeAPI 공식, 게임 등장 22종, 베이스번호→스프라이트). **진화만 별도 도감번호, 이로치·메가·테라는 같은 종의 폼**(전국번호 안 늘림) |
 | 저장 | `save` / `todayKey` / `ymdShift` | localStorage 진행 저장. 키 프리픽스만 data의 `STORE`에서 받음(`STORE + 'dex'` 등) |
 
-엔진계층 상수(과목 무관 — engine.js 단일 소스, 2026-06-17 추출 완료): `SPRITE` / `SHINY_SPRITE` / `DAILY_TARGET`(12) / `LEGEND_UNLOCK`(8) 와 `save()`. 이전엔 4개 `data-*.js`에 동일 복제돼 "엔진 한 곳 수정" 원칙을 부분 위반했으나, engine.js로 끌어올려 data는 저장 키 프리픽스 `const STORE`(예 `'pokemath-'`)만 정의한다. 값 변경은 이제 engine.js 한 곳. (`RANKS`·`CATS`는 과목 테마라 data 유지.)
+엔진계층 상수(과목 무관 — engine.js 단일 소스, 2026-06-17 추출 완료): `SPRITE` / `SHINY_SPRITE` / `DAILY_TARGET`(12) 와 `save()`. (전설 해금은 상수 `LEGEND_UNLOCK`에서 `legendUnlocked()` 함수로 바뀜 — 전설 외 모든 지역 VMAX 클리어 조건.) 이전엔 4개 `data-*.js`에 동일 복제돼 "엔진 한 곳 수정" 원칙을 부분 위반했으나, engine.js로 끌어올려 data는 저장 키 프리픽스 `const STORE`(예 `'pokemath-'`)만 정의한다. 값 변경은 이제 engine.js 한 곳. (`RANKS`·`CATS`는 과목 테마라 data 유지.)
 
 핵심 전투 규칙(엔진 고정값):
 - 데미지: 평상시 1, 메가 진화 중 2 (레이드는 단계 학습이라 항상 1).
@@ -65,7 +65,7 @@
                                     └ 함정 오답 → 원리 카드(C) / 어려우면 분할 공격(B)
 ```
 
-- 누적 포획 수로 상위 사냥터·레전드 영역이 해금된다 (예: 8마리 → 레전드).
+- 누적 포획 수로 상위 사냥터가 해금되고, **레전드 영역은 전설 외 4개 지역의 VMAX 레이드를 모두 클리어**해야 열린다(엔드게임 보상 — `legendUnlocked`). 잠금 카드엔 진행도(N/4) 표시.
 - VMAX 레이드를 클리어하면 메가스톤을 얻어 이후 전투에서 메가 진화가 열린다.
 
 ---
@@ -87,7 +87,7 @@
 | **약한 유형 가중 출제** | ✅ `weightedQuestion` | ✅ | ✅ | ✅ |
 | **장기 플레이(출석·일일미션·이로치·진화의 돌)** | ✅ | ✅ | ✅ | ✅ |
 | **원리 카드(C) — 함정 오답 개념 교정** | ✅ `showPrincipleCard` | ✅ | ✅ | ✅ (showExpl에 principle/solution 통합) |
-| **전설 해금(8마리 → 레전드 영역)** | ✅ | ✅ | ✅ | ✅ (레지기가스) |
+| **전설 해금(4지역 VMAX 클리어 → 레전드 영역)** | ✅ | ✅ | ✅ | ✅ (레지기가스) |
 | **몬스터볼 등급별 포획(전투 단위)** | ✅ `pickBall`/`breakOut` | ✅ | ✅ | ✅ |
 | 게임 간 이동 링크(타 3종) | ✅ | ✅ | ✅ | ✅ |
 

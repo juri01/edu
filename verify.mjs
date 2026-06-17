@@ -44,7 +44,7 @@ const ENGINE_FUNCS = [
   'retryBattle','startSplit','renderSplitStep','showSplitHint','answerSplit','showPrincipleCard',
   'readyCatch','throwBall','catchSuccess','flee','hasMegaStone','activateMega','endMega',
   'pickBall','breakOut',
-  'raidAvailable','gainProgress','evolvable','doEvolve','checkDaily','renderTrainer','trainerRank',
+  'raidAvailable','legendUnlocked','gainProgress','evolvable','doEvolve','checkDaily','renderTrainer','trainerRank',
   'renderDex','dexTotal','save','todayKey','ymdShift',
 ];
 

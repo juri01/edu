@@ -7,7 +7,6 @@
 const SPRITE = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/';
 const SHINY_SPRITE = SPRITE.replace('/pokemon/', '/pokemon/shiny/');
 const DAILY_TARGET = 12;    // 하루 미션 정답 목표
-const LEGEND_UNLOCK = 8;    // 누적 포획 N마리 → 전설 영역 해금 (4게임 공통값)
 
 // 공식 메가/원시 폼 (PokeAPI). 베이스 전국번호 → [{s:스프라이트id, n:한글명}].
 // 메가는 '상태 변신'이라 도감 칸(전국번호)을 안 늘리고, 베이스 종을 잡으면 확대 보기에서 변신 폼으로만 본다.
@@ -175,7 +174,7 @@ function ensureAudio() {
 }
 
 function enterArea(key) {
-    if (key === 'legend' && game.caught.size < LEGEND_UNLOCK) { playSound('wrong'); return; }
+    if (key === 'legend' && !legendUnlocked()) { playSound('wrong'); return; }
     if (!game.briefed.has(key)) { showBriefing(key); return; }
     if (raidAvailable(key)) { startRaid(key); return; }
     startEncounter(key);
@@ -256,6 +255,11 @@ function playSound(kind) {
 
 function raidAvailable(key) {
     return AREAS[key].pool.every(p => game.caught.has(p.id)) && !game.vmaxCleared.has(key);
+}
+
+// 전설 영역 해금 — 전설 외 모든 지역의 VMAX 레이드를 클리어해야 열린다(엔드게임 보상).
+function legendUnlocked() {
+    return Object.keys(AREAS).filter(k => k !== 'legend').every(k => game.vmaxCleared.has(k));
 }
 
 function readyCatch() {
@@ -620,7 +624,11 @@ function updateMapUI() {
             }
         }
     }
-    $('legendCard').classList.toggle('locked', game.caught.size < LEGEND_UNLOCK);
+    const _needAreas = Object.keys(AREAS).filter(k => k !== 'legend');
+    const _clearedN = _needAreas.filter(k => game.vmaxCleared.has(k)).length;
+    const _lc = $('legendCard');
+    _lc.classList.toggle('locked', _clearedN < _needAreas.length);
+    _lc.setAttribute('data-lockmsg', `${_needAreas.length}개 지역 VMAX 레이드를 모두 깨면 열려요! (${_clearedN}/${_needAreas.length})`);
 }
 
 function weightedQuestion(tier) {

@@ -28,7 +28,7 @@ function buildContext(cfg) {
   const data = readFileSync(cfg.data, 'utf8');
   const mkEl = () => ({ innerHTML: '', textContent: '', className: '', value: '', src: '', style: {}, dataset: {},
     classList: { _s: new Set(), add(c){this._s.add(c);}, remove(c){this._s.delete(c);}, toggle(c,f){f?this._s.add(c):this._s.delete(c);}, contains(c){return this._s.has(c);} },
-    offsetLeft: 0, offsetTop: 0, offsetWidth: 0, appendChild(){}, remove(){}, removeChild(){}, focus(){}, select(){}, blur(){} });
+    offsetLeft: 0, offsetTop: 0, offsetWidth: 0, appendChild(){}, remove(){}, removeChild(){}, focus(){}, select(){}, blur(){}, setAttribute(){}, getAttribute(){ return null; } });
   const els = {};
   const doc = {
     getElementById: (id) => els[id] || (els[id] = mkEl()),
@@ -48,8 +48,8 @@ function buildContext(cfg) {
   sb.webkitAudioContext = sb.AudioContext;
   sb.globalThis = sb; sb.self = sb;
   const ctx = vm.createContext(sb);
-  // const(game/AREAS/PRINCIPLES/LEGEND_UNLOCK)은 전역객체 프로퍼티가 아니므로 노출 라인 추가(함수선언은 자동 전역).
-  const expose = ['game', 'AREAS', 'LEGEND_UNLOCK', ...cfg.expose].map(n => `globalThis.${n}=${n};`).join('');
+  // const(game/AREAS/PRINCIPLES)은 전역객체 프로퍼티가 아니므로 노출 라인 추가(함수선언은 자동 전역).
+  const expose = ['game', 'AREAS', ...cfg.expose].map(n => `globalThis.${n}=${n};`).join('');
   vm.runInContext(`${engine}\n${data}\n;${expose}`, ctx, { filename: `${cfg.data}#bundle` });
   return { ctx, sb, doc, els };
 }
@@ -138,14 +138,18 @@ function runSubject(key) {
     ok(G().phase === 'catchReady', '레이드 단계 클리어 → 포획 준비');
   } catch (e) { fail++; console.log('  ❌ 레이드 throw:', e.message); }
 
-  // ── 4) 전설 해금 게이팅 (LEGEND_UNLOCK) ──
+  // ── 4) 전설 해금 게이팅 (전설 외 모든 지역 VMAX 클리어해야 열림) ──
   try {
-    const lockBlocked = (() => { const c = [...G().caught]; G().caught = new Set([1, 2, 3]); G().phase = 'idle'; ctx.enterArea('legend'); const b = G().phase === 'idle'; G().caught = new Set(c); return b; })();
-    ok(lockBlocked, `전설: ${ctx.LEGEND_UNLOCK}마리 미만이면 입장 차단`);
-    while (G().caught.size < ctx.LEGEND_UNLOCK) G().caught.add(900 + G().caught.size); // 가짜 id로 채움
+    const need = Object.keys(ctx.AREAS).filter(k => k !== 'legend');
+    G().vmaxCleared = new Set(); G().phase = 'idle'; ctx.enterArea('legend');
+    ok(G().phase === 'idle', `전설: 지역 미클리어면 입장 차단 (0/${need.length})`);
+    need.slice(0, -1).forEach(k => G().vmaxCleared.add(k)); // 한 곳만 남김
+    G().phase = 'idle'; ctx.enterArea('legend');
+    ok(G().phase === 'idle', `전설: 일부만 클리어해도 차단 (${need.length - 1}/${need.length})`);
+    need.forEach(k => G().vmaxCleared.add(k)); // 전부 클리어
     G().briefed.add('legend');
     ctx.enterArea('legend');
-    ok(G().phase === 'question' && G().area === 'legend', '전설: 조건 충족 시 입장·출제');
+    ok(G().phase === 'question' && G().area === 'legend', `전설: 모든 지역(${need.length}) 클리어 시 입장·출제`);
   } catch (e) { fail++; console.log('  ❌ 전설 throw:', e.message); }
 
   // ── 5) 몬스터볼 등급 (전투 단위 A안) + 빗나감 pity ──
