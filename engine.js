@@ -277,6 +277,7 @@ function renderDex() {
             cell.className = 'dex-cell ' + (caught ? 'caught' : 'uncaught');
             cell.innerHTML = `<img src="${imgSrc}" alt="">
                 <div class="dex-name">${caught ? badges + showName : '???'}</div>${evoHtml}`;
+            if (caught) { const im = cell.querySelector('img'); im.style.cursor = 'zoom-in'; im.onclick = () => showDexZoom(imgSrc, showName, shiny, tera); }
             grid.appendChild(cell);
         }
     }
@@ -288,9 +289,28 @@ function renderDex() {
         cell.innerHTML = `<img src="${SPRITE}${boss.id}.png" alt="">
             <div class="dex-name">${caught ? boss.name : '???'}</div>
             <div class="dex-tag">VMAX</div>`;
+        if (caught) { const im = cell.querySelector('img'); im.style.cursor = 'zoom-in'; im.onclick = () => showDexZoom(`${SPRITE}${boss.id}.png`, boss.name, false, false); }
         grid.appendChild(cell);
     }
     $('dexProgress').innerHTML = `${game.caught.size} / ${dexTotal()} · ✨이로치 ${game.shinySet.size} · ⭐진화 ${game.evolvedSet.size}/${Object.keys(EVOLVE).length}`;
+}
+
+// 도감 셀의 스프라이트를 탭하면 큰 이미지로 — 오버레이는 최초 1회 body에 주입(셸 무수정).
+function showDexZoom(src, name, shiny, tera) {
+    let ov = document.getElementById('dexZoom');
+    if (!ov) {
+        ov = document.createElement('div');
+        ov.id = 'dexZoom'; ov.className = 'dex-zoom';
+        ov.onclick = () => ov.classList.remove('show');
+        document.body.appendChild(ov);
+    }
+    const badge = (shiny ? '<span class="shiny-mark">✨</span> ' : '') + (tera ? '<span class="tera-mark">✦</span> ' : '');
+    ov.innerHTML = `<div class="dex-zoom-card">
+        <img src="${src}" alt="">
+        <div class="dex-zoom-name">${badge}${name}</div>
+        <div class="dex-zoom-hint">아무 곳이나 누르면 닫혀요</div>
+    </div>`;
+    ov.classList.add('show');
 }
 
 function renderTrainer() {

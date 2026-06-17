@@ -61,6 +61,17 @@ h1{font-size:1.4rem;font-weight:900;}
 footer{margin-top:22px;font-size:.78rem;color:#99a;text-align:center;}
 footer a{color:var(--accent);font-weight:700;}
 .warn{font-size:.82rem;color:#a55;background:#fff4f4;border:1.5px solid #f1c8c8;border-radius:9px;padding:10px 12px;margin-bottom:12px;display:none;}
+/* 확대 보기 (수집한 칸 탭 → 큰 이미지) */
+.cell[data-st="caught"]{cursor:zoom-in;}
+.zoom{position:fixed;inset:0;z-index:50;background:rgba(20,22,34,.82);display:none;align-items:center;justify-content:center;cursor:zoom-out;}
+.zoom.show{display:flex;animation:zoomFade .18s ease;}
+.zoom-card{background:#fff;border:4px solid var(--gold);border-radius:18px;padding:16px 24px 14px;text-align:center;box-shadow:0 12px 44px rgba(0,0,0,.45);animation:zoomPop .24s cubic-bezier(.2,1.3,.5,1);}
+.zoom-card img{width:240px;height:240px;max-width:74vw;max-height:52vh;image-rendering:pixelated;}
+.zoom-no{font-size:.8rem;color:#99a;font-weight:700;}
+.zoom-nm{font-size:1.3rem;font-weight:900;color:var(--ink);margin-top:2px;}
+.zoom-hint{font-size:.74rem;color:#aab;margin-top:8px;}
+@keyframes zoomFade{from{opacity:0}to{opacity:1}}
+@keyframes zoomPop{0%{transform:scale(.6)}70%{transform:scale(1.05)}100%{transform:scale(1)}}
 </style>
 </head>
 <body>
@@ -102,6 +113,15 @@ footer a{color:var(--accent);font-weight:700;}
     <a href="korean-4-catch.html">국어</a> ·
     <a href="dashboard.html">학습 대시보드</a>
   </footer>
+</div>
+
+<div class="zoom" id="zoom" onclick="this.classList.remove('show')">
+  <div class="zoom-card">
+    <img id="zoomImg" src="" alt="">
+    <div class="zoom-no" id="zoomNo"></div>
+    <div class="zoom-nm" id="zoomNm"></div>
+    <div class="zoom-hint">아무 곳이나 누르면 닫혀요</div>
+  </div>
 </div>
 
 <script src="dex-names.js"></script>
@@ -198,7 +218,7 @@ async function render(){
     let dots = '';
     if (ob) dots = `<span class="dots">${[...ob.games].map(k=>`<span class="dot" style="background:${colorOf(k)}" title="${(GAMES.find(g=>g.key===k)||{}).label}"></span>`).join('')}</span>`;
     const mark = ob ? `<span class="mark">✦</span>` : '';
-    html += `<div class="cell" data-st="${st}">${dots}${mark}`
+    html += `<div class="cell" data-st="${st}" data-id="${id}">${dots}${mark}`
           + `<div class="no">${no}</div>`
           + `<img src="${SPRITE}${id}.png" alt="" loading="lazy" decoding="async">`
           + `<div class="nm">${nm}</div>`
@@ -206,6 +226,19 @@ async function render(){
   }
   document.getElementById('grid').innerHTML = html;
 }
+
+// 수집한 칸을 탭하면 큰 이미지로 (미수집은 공개 안 함 — 게임 안 도감과 동일)
+function openZoom(id){
+  const nm = (typeof DEX_NAMES!=='undefined' && DEX_NAMES[id]) ? DEX_NAMES[id] : '';
+  document.getElementById('zoomImg').src = SPRITE + id + '.png';
+  document.getElementById('zoomNo').textContent = 'No.' + String(id).padStart(4,'0');
+  document.getElementById('zoomNm').textContent = nm;
+  document.getElementById('zoom').classList.add('show');
+}
+document.getElementById('grid').addEventListener('click', e => {
+  const cell = e.target.closest('.cell');
+  if (cell && cell.dataset.st === 'caught') openZoom(+cell.dataset.id); // 수집한 것만
+});
 
 render();
 </script>
