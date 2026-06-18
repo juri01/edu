@@ -267,7 +267,7 @@ const BLANKS = [
 // 바른 어순 고르기
 const ORDERS = [
     { ko: '나는 학생입니다.', a: 'I am a student.', w: ['Am I a student.', 'Student a am I.', 'I student am a.'] },
-    { ko: '너는 수영할 수 있니?', a: 'Can you swim?', w: ['You can swim?', 'Swim you can?', 'Can swim you?'] },
+    { ko: '너는 수영할 수 있니?', a: 'Can you swim?', w: ['You swim can?', 'Swim you can?', 'Can swim you?'] },
     { ko: '나는 사과 두 개를 가지고 있어.', a: 'I have two apples.', w: ['I two have apples.', 'Have I apples two.', 'Apples two have I.'] },
     { ko: '이것은 내 책이야.', a: 'This is my book.', w: ['This my is book.', 'Is this book my.', 'My this book is.'] },
     { ko: '문을 열지 마!', a: `Don't open the door!`, w: [`Open don't the door!`, `The door open don't!`, `Don't the open door!`] },

@@ -356,9 +356,13 @@ function genQuestion(tier, roll) {
         const per = pick([12, 15, 18, 24, 25, 36, 45]);
         const q = ri(8, 28), rem = ri(1, per - 1);
         const total = per * q + rem;
-        const item = pick([['사과', '봉지에', '개씩 담으면, 봉지는'], ['학생', '버스에', '명씩 타면, 버스는'], ['연필', '상자에', '자루씩 담으면, 상자는']]);
+        const item = pick([
+            { obj:'사과', objU:'개',   josa:'를', into:'봉지에', per:'개씩 담으면',   cont:'봉지', contU:'개' },
+            { obj:'학생', objU:'명',   josa:'을', into:'버스에', per:'명씩 타면',     cont:'버스', contU:'대' },
+            { obj:'연필', objU:'자루', josa:'를', into:'상자에', per:'자루씩 담으면', cont:'상자', contU:'개' },
+        ]);
         return { type: 'input', cat: 'word',
-                 text: `${item[0]} ${fmt(total)}${item[2].includes('명') ? '명' : '개'}을(를) 한 ${item[1]} ${per}${item[2]} 최소 몇 개(대) 필요할까?`,
+                 text: `${item.obj} ${fmt(total)}${item.objU}${item.josa} 한 ${item.into} ${per}${item.per}, ${item.cont}는 최소 몇 ${item.contU} 필요할까?`,
                  answer: String(q + 1), placeholder: '수를 쓰세요',
                  steps: [
                      { text:`①단계 — 먼저 나누자! <b>${fmt(total)} ÷ ${per}의 몫</b>은?`, answer:String(q), placeholder:'몫',
@@ -379,7 +383,7 @@ function genQuestion(tier, roll) {
         const cnt = ri(9, 16), rem = ri(1, pencil - 1);
         const money = note + pencil * cnt + rem;
         return { type: 'input', cat: 'word',
-                 text: `용돈 ${fmt(money)}원으로 ${fmt(note)}원짜리 공책 1권을 사고, 남은 돈으로 ${pencil}원짜리 연필을 최대 몇 자루 살 수 있을까?`,
+                 text: `용돈이 ${fmt(money)}원 있어요. ${fmt(note)}원짜리 공책 1권을 사고, 남은 돈으로 ${pencil}원짜리 연필을 최대 몇 자루 살 수 있을까?`,
                  answer: String(cnt), placeholder: '자루 수를 쓰세요',
                  steps: [
                      { text:`①단계 — 공책을 사고 남은 돈! <b>${fmt(money)} − ${fmt(note)}</b> 은?`, answer:String(money - note), placeholder:'남은 돈',
