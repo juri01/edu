@@ -244,7 +244,7 @@ function goMap() {
     endMega(); // 메가 진화는 배틀이 끝나면 해제 (콤보는 유지)
     updateMapUI();
     showScreen('mapScreen');
-    if (!game.greeted) { game.greeted = true; const g = welcomeGreeting(); if (g) toast(g); } // 세션 첫 진입 1회 환영(파일럿, math만)
+    if (!game.greeted) { game.greeted = true; const g = welcomeGreeting(); if (g) toast(g, 4500); } // 세션 첫 진입 1회 환영(파일럿, math만) — 이미지·2줄이라 넉넉히 4.5s
 }
 
 function goTitle() { showScreen('titleScreen'); }
@@ -604,11 +604,12 @@ function throwBall() {
     }, 900);
 }
 
-function toast(html) {
+function toast(html, ms) {
     const t = $('gameToast');
     t.innerHTML = html;
     t.classList.add('show');
-    setTimeout(() => t.classList.remove('show'), 2200);
+    clearTimeout(toast._t); // 공유 요소라 이전 토스트 타이머를 취소 — 겹칠 때 새 토스트가 조기에 잘리는 것 방지
+    toast._t = setTimeout(() => t.classList.remove('show'), ms || 2200);
 }
 
 function todayKey() { const d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
