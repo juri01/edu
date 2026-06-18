@@ -8,12 +8,15 @@
 //   2) POST /grade — 서술형(논술) 실시간 AI 채점 (키를 서버가 쥠, env ANTHROPIC_API_KEY).
 //      Messages API([4국03]+모범답안)로 {pass,feedback} 반환. 키 없거나 오류면 {fallback:true}
 //      → 게임은 서버 없거나 폴백 신호면 객관조건(글자수·핵심어·종결·목적어)으로 무중단.
+//   3) /backup — 진행 데이터(localStorage) 자동 백업. POST: 받은 덤프를 backups/backup-YYYY-MM-DD.json
+//      으로 집 PC 디스크에 일자별 저장(캐시 삭제와 무관). GET: 최신 백업 반환(원클릭 복원용).
+//      대시보드가 열릴 때 자동 POST. 데이터는 이 PC에만 머묾.
 //
 // 보안: 127.0.0.1 만 바인드(외부 노출 없음), 경로 탈출 차단, 키·아이 글은 이 PC에 머묾.
 // 실행: node server.mjs   (포트: env PORT 또는 8787)
 
 import { createServer } from 'node:http';
-import { readFile, stat } from 'node:fs/promises';
+import { readFile, writeFile, mkdir, readdir, stat } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { dirname, join, normalize, extname } from 'node:path';
 
@@ -160,6 +163,33 @@ const server = createServer(async (req, res) => {
         // 타임아웃·API 오류·거부 등 → 폴백(게임 무중단). 아이 글·키는 외부로 안 나감(이 호출 외).
         return send(res, 200, JSON.stringify({ fallback: true, reason: String(e && e.message || e) }), MIME['.json']);
       }
+    }
+
+    // ── 진행 데이터 백업/복원 (집 PC 디스크에 일자별 스냅샷) ──
+    if (url.pathname === '/backup') {
+      const dir = join(ROOT, 'backups');
+      if (req.method === 'POST') {
+        const body = await readGradeBody(req); // 제네릭 JSON 바디 리더(이름만 grade)
+        if (!body || typeof body.data !== 'object' || !body.data || !Object.keys(body.data).length)
+          return send(res, 400, JSON.stringify({ ok: false, reason: 'empty' }), MIME['.json']);
+        const d = new Date();
+        const ymd = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        const file = `backup-${ymd}.json`; // 일자별 — 같은 날은 덮어쓰되 과거 일자는 보존
+        const payload = { app: 'edu-catch-games', version: 1, savedAt: d.toISOString(), exportedAt: body.exportedAt || null, data: body.data };
+        try {
+          await mkdir(dir, { recursive: true });
+          await writeFile(join(dir, file), JSON.stringify(payload));
+          return send(res, 200, JSON.stringify({ ok: true, file, keys: Object.keys(body.data).length }), MIME['.json']);
+        } catch (e) { return send(res, 500, JSON.stringify({ ok: false, error: String(e && e.message || e) }), MIME['.json']); }
+      }
+      if (req.method === 'GET') {
+        try {
+          const files = (await readdir(dir)).filter(f => /^backup-\d{4}-\d{2}-\d{2}\.json$/.test(f)).sort();
+          if (!files.length) return send(res, 404, JSON.stringify({ ok: false, reason: 'no-backup' }), MIME['.json']);
+          return send(res, 200, await readFile(join(dir, files[files.length - 1]), 'utf8'), MIME['.json']);
+        } catch { return send(res, 404, JSON.stringify({ ok: false, reason: 'no-backup' }), MIME['.json']); }
+      }
+      return send(res, 405, 'POST or GET');
     }
 
     if (req.method !== 'GET' && req.method !== 'HEAD') return send(res, 405, 'GET only');
