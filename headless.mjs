@@ -249,6 +249,25 @@ function runSubject(key) {
     ok(ctx.selfExplainCue() === '', '자기설명: 원리 없는 문항엔 유도 안 함');
   } catch (e) { fail++; console.log('  ❌ 자기설명 throw:', e.message); }
 
+  // ── 12) 유창성(자동화): 느린 정답은 박스 승급 보류, 비대상 유형은 느려도 승급 (math만) ──
+  if (key === 'math') try {
+    const T = ctx.todayNum();
+    G().enemy = { raid: false };
+    G().review = {}; G().lastElapsed = 0;
+    ctx.updateReview('multBasic', true);                 // 빠른 정답 → 승급
+    ok(G().review.multBasic.box === 1, '유창성: 빠른 기초연산 정답 → 박스 승급');
+    G().review = { multBasic: { box: 2, due: T } }; G().lastElapsed = 99999;
+    ctx.updateReview('multBasic', true);                 // 느린 정답 → 승급 보류(박스 유지)
+    ok(G().review.multBasic.box === 2, '유창성: 느린 기초연산 정답 → 승급 보류');
+    G().review = {}; G().lastElapsed = 99999;
+    ctx.updateReview('inverse', true);                   // 비대상 유형 → 느려도 승급
+    ok(G().review.inverse.box === 1, '유창성: 비대상(다단계) 유형은 느려도 승급');
+    G().lastElapsed = 99999; G().enemy = { raid: true };
+    ok(ctx.answerWasSlow() === false, '유창성: 레이드(단계 학습)는 비적용');
+    G().enemy = { raid: false }; G().retryUsed = false; G().lastElapsed = 0; G().currentQ = { cat: 'multBasic' };
+    ok(/빠르고 정확/.test(ctx.fluencyCue()), '유창성: 빠른 기초연산엔 ⚡ 긍정 피드백');
+  } catch (e) { fail++; console.log('  ❌ 유창성 throw:', e.message); }
+
   return { pass, fail };
 }
 

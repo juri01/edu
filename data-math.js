@@ -726,6 +726,7 @@ function nextQuestion() {
 const REVIEW_BTN = '&#x1F3EB; 스쿨에서 복습하기';
 const SPLIT_NUMERIC = true;
 const SELF_EXPLAIN = true; // 자기설명 프롬프트 파일럿 — math만(효과 보고 타 과목 확대). engine selfExplainCue가 읽음.
+const FLUENCY_CATS = ['multBasic', 'divBasic']; // 유창성(자동화) 대상 = 단일 단계 기초 연산. 다단계(multAdv·divAdv·inverse·word·angle)는 느려도 정상이라 제외.
 
 // ════ 포획 ════
 

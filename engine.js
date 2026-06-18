@@ -14,6 +14,9 @@ const FLEE_ON_MISS = { '몬스터볼': 0.55, '슈퍼볼': 0.45, '하이퍼볼': 
 const REVIEW_INTERVALS = [1, 2, 4, 8, 16];
 // 적응 난이도 — 최근 N문제(첫 시도 정답률)로 명목 티어를 ±1 미세 조정(ZPD). 일반 야생만, 테라/레이드는 명목 유지.
 const RECENT_WINDOW = 6;
+// 유창성(자동화) — 기초-연산 유형(data FLUENCY_CATS)은 이 시간(ms) 안에 맞혀야 '자동화'로 보고 복습 박스 승급.
+// 느린 정답은 승급 보류(자동화될 때까지 더 자주 복습). 무압박: 타이머·페널티·하트 차감 없음, 긍정 ⚡ 피드백만.
+const FLUENCY_MS = 8000;
 
 // 공식 메가/원시 폼 (PokeAPI). 베이스 전국번호 → [{s:스프라이트id, n:한글명}].
 // 메가는 '상태 변신'이라 도감 칸(전국번호)을 안 늘리고, 베이스 종을 잡으면 확대 보기에서 변신 폼으로만 본다.
@@ -667,6 +670,7 @@ function updateMapUI() {
 // 후보 3개를 뽑아 복습 우선순위(reviewPriority: 복습 due 지배 + 약한 유형 가산)가 가장 높은 문제를 낸다.
 // 가끔(20%)은 순수 랜덤으로 다양성을 남긴다. 4게임 공통(social도 이 함수를 호출).
 function weightedQuestion(tier) {
+    game.qShownAt = Date.now(); // 유창성 측정 시작점(출제 시각) — 응답까지 경과로 자동화 판정
     // 적응 난이도: 일반 야생만 최근 성적으로 ±1 조정. 테라(유형 고정)·레이드(단계 학습)는 명목 티어 유지.
     const t = (game.enemy && (game.enemy.tera || game.enemy.raid)) ? tier : effectiveTier(tier);
     // 변형 재시도: forceCat이 있으면 같은 유형(새 숫자/보기)을 우선 출제하고 1회 소비. 못 찾으면 일반 가중으로 폴백(폴백도 reviewPriority가 그 유형을 선호).
@@ -698,6 +702,7 @@ function answerMC(el, idx) {
         });
     }
     if (!correct) el.classList.add('wrong');
+    game.lastElapsed = Date.now() - (game.qShownAt || Date.now()); // 유창성: 출제→응답 경과(ms)
     resolveAnswer(correct);
 }
 
@@ -707,6 +712,7 @@ function answerInput() {
     const val = (input.value || '').replace(/[\s,]/g, '');
     if (!val) { setDialog('답을 입력해 줘!'); return; }
     game.lastAnswer = val;
+    game.lastElapsed = Date.now() - (game.qShownAt || Date.now()); // 유창성: 출제→응답 경과(ms)
     resolveAnswer(val.toLowerCase() === String(game.currentQ.answer).toLowerCase());
 }
 
@@ -750,9 +756,9 @@ function resolveAnswer(correct) {
             const hitMsg = wasMega && dmg === 2
                 ? `<b>메가 펀치!</b> 데미지 2! (남은 HP ${game.enemy.hp})`
                 : `명중! ${game.enemy.name}의 HP가 줄었다! (남은 HP ${game.enemy.hp})`;
-            const cue = (!game.retryUsed && Math.random() < 0.2) ? selfExplainCue() : '';
-            setDialog(hitMsg + megaMsg + cue);
-            setTimeout(nextQuestion, cue ? 2200 : 1300); // 자기설명 유도 시 읽을 여유
+            const seCue = (!game.retryUsed && Math.random() < 0.2) ? selfExplainCue() : '';
+            setDialog(hitMsg + megaMsg + fluencyCue() + seCue);
+            setTimeout(nextQuestion, seCue ? 2200 : 1300); // 자기설명 유도 시 읽을 여유
         }
     } else {
         playSound('wrong');
@@ -895,7 +901,10 @@ function updateReview(cat, clean) {
     const existing = R[cat];
     const wasDue = !!(existing && existing.due <= todayNum()); // 오늘 복습 예정이던 유형인가 (신규 첫 등장은 복습 아님)
     const r = existing || (R[cat] = { box: 0, due: todayNum() });
-    r.box = clean ? Math.min(r.box + 1, REVIEW_INTERVALS.length - 1) : 0;
+    // 유창성: 기초-연산 유형은 '빠르고 정확'해야 승급. 느린 정답은 승급 보류(박스 유지 → 자동화될 때까지 더 자주).
+    if (!clean) r.box = 0;
+    else if (isFluencyCat(cat) && answerWasSlow()) { /* 느린 정답 — 박스 유지 */ }
+    else r.box = Math.min(r.box + 1, REVIEW_INTERVALS.length - 1);
     r.due = todayNum() + REVIEW_INTERVALS[r.box];
     r.seen = todayNum();
     if (wasDue) markReviewProgress(); // 오늘 due였던 유형을 풀면 복습 미션 진척
@@ -946,6 +955,21 @@ function selfExplainCue() {
     if (!(typeof SELF_EXPLAIN !== 'undefined' && SELF_EXPLAIN)) return '';
     if (!(game.currentQ && game.currentQ.principle)) return '';
     return '<br><span style="font-size:.85rem;color:#5b8a3a;">💡 왜 이게 답일까? 머릿속으로 한 번 설명해 봐!</span>';
+}
+
+// 유창성(자동화) — 기초-연산 유형만(과목 data FLUENCY_CATS). 플래그 없는 과목은 자동 비대상.
+function isFluencyCat(cat) {
+    return typeof FLUENCY_CATS !== 'undefined' && Array.isArray(FLUENCY_CATS) && FLUENCY_CATS.indexOf(cat) >= 0;
+}
+// 느린 정답인가 — 레이드(단계 학습)는 비적용, qShownAt 없으면 빠른 것으로 간주.
+function answerWasSlow() {
+    if (game.enemy && game.enemy.raid) return false;
+    return (game.lastElapsed || 0) > FLUENCY_MS;
+}
+// 빠르고 정확한 기초-연산 정답에 주는 긍정 한 줄(무압박 보상).
+function fluencyCue() {
+    if (game.retryUsed || !(game.currentQ && isFluencyCat(game.currentQ.cat)) || answerWasSlow()) return '';
+    return ' <span style="font-size:.85rem;color:#c77;">⚡ 빠르고 정확!</span>';
 }
 
 function effectiveTier(tier) {

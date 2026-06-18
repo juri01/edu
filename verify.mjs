@@ -54,6 +54,8 @@ const ENGINE_FUNCS = [
   'pushRecent','effectiveTier',
   // 자기설명 프롬프트 파일럿(2026-06-18) — 과목 플래그 SELF_EXPLAIN로 켬.
   'selfExplainCue',
+  // 유창성(자동화, 2026-06-18) — 과목 FLUENCY_CATS로 대상 지정.
+  'isFluencyCat','answerWasSlow','fluencyCue',
 ];
 
 // ── 결과 수집 ──────────────────────────────────────────────
