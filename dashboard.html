@@ -58,6 +58,17 @@ footer a{color:var(--accent);}
     </header>
     <div class="intro">집 PC의 로컬 게임 기록을 그대로 보여줍니다. 출석·오늘의 미션·도감 수집·단원별 이해도(정답률)·<b>오늘 복습이 필요한 영역(🔁)</b>을 한눈에. 아이 기록과 글은 이 PC에만 있습니다.</div>
     <div class="grid" id="grid"></div>
+    <section class="card" style="margin-top:14px;">
+        <h2>💾 데이터 백업</h2>
+        <div class="note" id="backupStatus">백업 상태 확인 중…</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;">
+            <button class="refresh" onclick="exportFile()">⬇️ 백업 내려받기</button>
+            <button class="refresh" onclick="document.getElementById('restoreFile').click()">📂 파일에서 복원</button>
+            <button class="refresh" onclick="restoreFromServer()">🗄️ 서버 백업에서 복원</button>
+            <input type="file" id="restoreFile" accept="application/json,.json" style="display:none" onchange="importFile(this)">
+        </div>
+        <div class="note" style="margin-top:8px;">기록은 이 PC 브라우저에만 있어 캐시·기록을 지우면 사라져요. 가끔 <b>내려받기</b>로 파일을 보관해 두면 안전합니다. 서버(<code>node server.mjs</code>)가 켜져 있으면 이 PC에 <b>매일 자동 저장</b>돼요.</div>
+    </section>
     <footer>
         게임으로 가기 ·
         <a href="pokemon-math-catch.html">수학</a> ·
@@ -184,7 +195,71 @@ function render() {
     document.getElementById('today').textContent = todayKey() + ' 기준';
     document.getElementById('grid').innerHTML = GAMES.map(card).join('');
 }
+
+// ── 데이터 백업/복원 ──────────────────────────────────────
+// 기록은 origin localStorage에만 있어 캐시 삭제로 날아간다. 파일 내려받기(항상)·서버 자동 저장(서버 켜질 때).
+const BACKUP_PREFIXES = GAMES.map(g => g.prefix);
+function collectData() {
+    const data = {};
+    for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); data[k] = localStorage.getItem(k); }
+    return data;
+}
+function hasGameData(data) { return Object.keys(data).some(k => BACKUP_PREFIXES.some(p => k.startsWith(p))); }
+function pad2(n) { return String(n).padStart(2, '0'); }
+function ymd(d) { return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }
+
+function exportFile() {
+    const payload = { app: 'edu-catch-games', version: 1, exportedAt: new Date().toISOString(), origin: location.origin, data: collectData() };
+    const blob = new Blob([JSON.stringify(payload)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob), a = document.createElement('a');
+    a.href = url; a.download = `edu-backup-${ymd(new Date())}.json`; a.click();
+    URL.revokeObjectURL(url);
+}
+function applyData(data, label) {
+    const keys = Object.keys(data || {});
+    if (!keys.length) { alert('백업에 데이터가 없어요.'); return; }
+    if (!confirm(label + '\n키 ' + keys.length + '개를 현재 기록에 덮어씁니다. 계속할까요?')) return;
+    for (const k of keys) localStorage.setItem(k, data[k]);
+    alert('복원 완료: ' + keys.length + '개 키.');
+    render();
+}
+function importFile(input) {
+    const file = input.files && input.files[0]; if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+        try {
+            const p = JSON.parse(reader.result);
+            if (p.app !== 'edu-catch-games' || !p.data) { alert('이 파일은 캐치 게임 백업이 아니에요.'); return; }
+            applyData(p.data, '파일 백업(' + (p.exportedAt ? p.exportedAt.slice(0, 10) : '?') + ')에서 복원');
+        } catch (e) { alert('백업 파일을 읽지 못했어요: ' + e.message); }
+        input.value = '';
+    };
+    reader.readAsText(file);
+}
+async function restoreFromServer() {
+    try {
+        const r = await fetch('/backup');
+        if (!r.ok) { alert('서버에 저장된 백업이 없어요.'); return; }
+        const p = await r.json();
+        applyData(p.data, '서버 백업(' + (p.savedAt || '').slice(0, 10) + ')에서 복원');
+    } catch (e) { alert('서버 백업을 불러오지 못했어요. 서버(node server.mjs)가 꺼져 있을 수 있어요.'); }
+}
+async function autoBackup() {
+    const el = document.getElementById('backupStatus');
+    const data = collectData();
+    if (!hasGameData(data)) { if (el) el.textContent = '기록이 아직 없어 자동 백업은 보류돼요. (게임을 플레이하면 시작)'; return; }
+    try {
+        const r = await fetch('/backup', { method: 'POST', headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ exportedAt: new Date().toISOString(), data }) });
+        if (!r.ok) throw new Error('http ' + r.status);
+        const j = await r.json();
+        if (el) el.innerHTML = '🔒 서버 자동 백업 켜짐 · 오늘 이 PC에 저장됨 (' + j.keys + '키)';
+    } catch (e) {
+        if (el) el.innerHTML = '⚪ 서버 자동 백업 꺼짐 — <code>node server.mjs</code> 실행 시 매일 자동 저장돼요. 아래 <b>내려받기</b>는 서버 없이도 항상 됩니다.';
+    }
+}
 render();
+autoBackup();
 </script>
 </body>
 </html>
