@@ -244,6 +244,7 @@ function goMap() {
     endMega(); // 메가 진화는 배틀이 끝나면 해제 (콤보는 유지)
     updateMapUI();
     showScreen('mapScreen');
+    if (!game.greeted) { game.greeted = true; const g = welcomeGreeting(); if (g) toast(g); } // 세션 첫 진입 1회 환영(파일럿, math만)
 }
 
 function goTitle() { showScreen('titleScreen'); }
@@ -979,6 +980,22 @@ function selfExplainCue() {
     if (!(typeof SELF_EXPLAIN !== 'undefined' && SELF_EXPLAIN)) return '';
     if (!(game.currentQ && game.currentQ.principle)) return '';
     return '<br><span style="font-size:.85rem;color:#5b8a3a;">💡 왜 이게 답일까? 머릿속으로 한 번 설명해 봐!</span>';
+}
+
+// 환영 인사(파일럿, 2026-06-18) — 수학을 '여는 순간'을 모아 온 친구들의 환영으로 덮어 회피를 누그러뜨린다.
+// goMap이 세션 첫 진입(game.greeted) 1회만 토스트로 띄움. 보상·페널티·페이즈 변화 없음(무압박).
+// 과목 데이터 플래그 GREET_FRIENDS를 typeof 가드로 읽어 현재 math만 활성(없는 과목 자동 비활성).
+function welcomeGreeting() {
+    if (!(typeof GREET_FRIENDS !== 'undefined' && GREET_FRIENDS)) return '';
+    const ids = game.caught ? [...game.caught] : [];
+    if (!ids.length) return '👋 어서 와! 오늘 첫 친구를 만나러 가 볼까?';
+    const nameMap = {};
+    for (const area of Object.values(AREAS)) for (const p of (area.pool || [])) nameMap[p.id] = p.name;
+    const pick3 = ids.slice().sort(() => Math.random() - 0.5).slice(0, 3);
+    const sprites = pick3.map(id => `<img class="pixel-sprite" src="${SPRITE}${id}.png" style="width:46px;height:46px;" alt="">`).join('');
+    const star = nameMap[pick3[0]];
+    const line = star ? `<b>${star}</b>와 친구 ${ids.length}마리가 반겨요!` : `친구 ${ids.length}마리가 반겨요!`;
+    return `👋 어서 와!<br>${sprites}<br>${line} 오늘도 같이 풀어 보자! 😊`;
 }
 
 // 유창성(자동화) — 기초-연산 유형만(과목 data FLUENCY_CATS). 플래그 없는 과목은 자동 비대상.

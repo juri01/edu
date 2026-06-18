@@ -56,6 +56,8 @@ const ENGINE_FUNCS = [
   'pushRecent','effectiveTier','recentState',
   // 자기설명 프롬프트 파일럿(2026-06-18) — 과목 플래그 SELF_EXPLAIN로 켬.
   'selfExplainCue',
+  // 환영 인사 파일럿(2026-06-18) — 과목 플래그 GREET_FRIENDS로 켬(세션 첫 맵 진입 환영).
+  'welcomeGreeting',
   // 유창성(자동화, 2026-06-18) — 과목 FLUENCY_CATS로 대상 지정.
   'isFluencyCat','answerWasSlow','fluencyCue',
   // 난이도(tier) 보정 리포트(2026-06-18) — tier별 첫시도 정답률 누적, engine.js 단일 소스.
