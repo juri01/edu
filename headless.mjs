@@ -275,6 +275,23 @@ function runSubject(key) {
     ok(ctx.selfExplainCue() === '', '자기설명: 원리 없는 문항엔 유도 안 함');
   } catch (e) { fail++; console.log('  ❌ 자기설명 throw:', e.message); }
 
+  // ── 12) 환영 인사 파일럿: 과목 플래그(GREET_FRIENDS) + 세션 첫 진입 1회 ──
+  try {
+    if (key === 'math') {
+      G().caught = new Set([25, 1]);
+      ok(/반겨요/.test(ctx.welcomeGreeting()), '환영(math 파일럿): 수집 친구 환영 문구');
+      G().caught = new Set();
+      ok(/첫 친구/.test(ctx.welcomeGreeting()), '환영(math): 0마리면 초대 문구');
+    } else {
+      G().caught = new Set([1]);
+      ok(ctx.welcomeGreeting() === '', `환영(${key}): 플래그 없어 비활성`);
+    }
+    G().greeted = false; ctx.goMap();
+    ok(G().greeted === true, '환영: 첫 goMap에서 greeted 세팅(세션 1회)');
+    ctx.goMap(); // 두 번째 진입은 반복 안 함(플래그 유지)
+    ok(G().greeted === true, '환영: 재진입은 greeted 유지(반복 환영 없음)');
+  } catch (e) { fail++; console.log('  ❌ 환영 인사 throw:', e.message); }
+
   // ── 12) 유창성(자동화): 느린 정답은 박스 승급 보류, 비대상 유형은 느려도 승급 (math만) ──
   if (key === 'math') try {
     const T = ctx.todayNum();
