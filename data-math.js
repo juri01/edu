@@ -131,7 +131,8 @@ function genQuestion(tier, roll) {
             const ans = a * b;
             const wrongs = new Set();
             while (wrongs.size < 3) {
-                const w = pick([ans + 100, ans - 100, ans + 200, (a / 10) * (b / 10) * 10, (a / 10) * b]);
+                // 오답은 정답과 같은 자릿수(백 단위)로 — '0 한 개 빠뜨림'류는 자릿수로 소거돼 제외(§9 ⑥)
+                const w = pick([ans + 100, ans - 100, ans + 200, ans - 200, (a / 10 + 1) * (b / 10) * 100, (a / 10) * (b / 10 + 1) * 100, (a / 10 - 1) * (b / 10) * 100]);
                 if (w !== ans && w > 0) wrongs.add(w);
             }
             return { type: 'mc', cat: 'multBasic', text: `${a} × ${b} = ?`, answer: String(ans),
