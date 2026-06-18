@@ -4,6 +4,8 @@
   "private": true,
   "description": "초등 4학년 포켓몬 캐치 게임 — 공유 engine.js + 과목별 data-*.js. 검증 도구 모음(의존성 0).",
   "scripts": {
+    "start": "node server.mjs",
+    "serve": "HOST=0.0.0.0 PORT=8080 node server.mjs",
     "verify": "node verify.mjs",
     "smoke": "node smoke.mjs math && node smoke.mjs english && node smoke.mjs korean && node smoke.mjs social",
     "headless": "node headless.mjs",

@@ -13,7 +13,8 @@
 //      대시보드가 열릴 때 자동 POST. 데이터는 이 PC에만 머묾.
 //
 // 보안: 127.0.0.1 만 바인드(외부 노출 없음), 경로 탈출 차단, 키·아이 글은 이 PC에 머묾.
-// 실행: node server.mjs   (포트: env PORT 또는 8787)
+// 실행: node server.mjs (= npm start, 127.0.0.1:4733)  ·  LAN+8080: npm run serve (HOST=0.0.0.0 PORT=8080)
+//      포트는 env PORT(기본 4733). 다른 기기 접속·자동 백업·AI 채점은 npm run serve 또는 HOST=0.0.0.0 지정.
 
 import { createServer } from 'node:http';
 import { readFile, writeFile, mkdir, readdir, stat } from 'node:fs/promises';
