@@ -158,6 +158,8 @@ python3 -m venv /tmp/pdfvenv && /tmp/pdfvenv/bin/pip install -q pypdf
 
 **자동 게이트(2026-06-17):** 셋을 한 번에 도는 `npm run check`(= verify + smoke×4 + headless)와 **pre-commit 훅**(`hooks/pre-commit`, `core.hooksPath=hooks`)이 있다. 게임 코드(engine/data/*.mjs/*-catch.html/dex.html)가 스테이지되면 커밋 전 자동 실행돼 FAIL이면 차단한다(의존성 0 — npm/node만). 새 클론에선 `npm run prepare`(또는 `git config core.hooksPath hooks`)로 훅을 활성화. 우회는 `git commit --no-verify`.
 
+**서술형 채점 골든셋(2026-06-18, opt-in):** `node grade-golden.mjs`(= `npm run grade-golden`)는 국어 서술형 `/grade`(claude-haiku) 채점의 일관·정확성을 명확한 합격/미흡 예시 8건에 박힌 기대 판정(expect)과 대조한다 — **`GRADE_MODEL` 교체·프롬프트 수정 시 채점 품질 회귀 안전망.** 라이브 LLM이라 비결정적·키 필요 → **`npm run check`/pre-commit 게이트에는 넣지 않는다.** `node server.mjs`(키 포함)를 먼저 띄우고 수동 실행. 서버 미실행/키 없음(폴백)이면 무해하게 SKIP(exit 0), 기대와 불일치가 있으면 exit 1.
+
 ```bash
 # (1) 문법: <script> 추출 → node --check
 python3 -c "import re;open('/tmp/c.js','w').write('\n'.join(re.findall(r'<script[^>]*>(.*?)</script>',open('FILE.html').read(),re.S)))" && node --check /tmp/c.js

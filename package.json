@@ -8,6 +8,7 @@
     "smoke": "node smoke.mjs math && node smoke.mjs english && node smoke.mjs korean && node smoke.mjs social",
     "headless": "node headless.mjs",
     "check": "npm run --silent verify && npm run --silent smoke && npm run --silent headless",
+    "grade-golden": "node grade-golden.mjs",
     "test": "npm run check",
     "prepare": "git config core.hooksPath hooks"
   }
