@@ -11,13 +11,15 @@
 //       node verify.mjs --quiet    (요약만)
 // 종료코드: FAIL 있으면 1, 아니면 0.
 
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { createHash } from 'node:crypto';
 import vm from 'node:vm';
 
 const ROOT = dirname(fileURLToPath(import.meta.url));
 const QUIET = process.argv.includes('--quiet');
+const BLESS = process.argv.includes('--bless'); // 사실 검수(§5-2) 완료 후 현재 콘텐츠를 '검수됨'으로 박제
 
 // ── 게임 정의 ──────────────────────────────────────────────
 // 기준 게임(canonical)은 math — 엔진 드리프트를 이것 대비로 본다.
@@ -31,9 +33,11 @@ const GAMES = [
 // 과목 콘텐츠 주입 훅 — math와 본문이 다른 게 정상(서술형·독해·파닉스 분기 등).
 // 2026-06-16 기준 의도적 분기로 확인됨. 이 목록 밖의 함수가 갈라지면 진짜 드리프트 신호.
 const KNOWN_DIVERGENT = new Set([
-  // save()는 engine.js로 끌어올려 4게임 공통(STORE 프리픽스만 data) → 더는 분기 아님(2026-06-17).
-  'nextQuestion','answerMC','answerInput','resolveAnswer','renderSplitStep','answerSplit','startRaid',
-  // startSplit: math/eng/kor은 steps 기반(동일). social은 개념 5지선다라 '보기 좁히기'로 의도적 번안 오버라이드.
+  // save()·학습 루프(answerMC·answerInput·resolveAnswer·renderSplitStep·answerSplit)는 engine.js로 끌어올려
+  // 4게임 공통 → 더는 분기 아님(2026-06-17). 과목 차이는 data 상수(REVIEW_BTN·SPLIT_NUMERIC)로만 주입.
+  // nextQuestion: 과목별 문제 렌더러(서술형·독해·파닉스 등)라 본문이 다른 게 정상. startRaid: 과목별 레이드 시나리오.
+  'nextQuestion','startRaid',
+  // startSplit: math/eng/kor은 steps 기반(동일, engine). social은 개념 5지선다라 '보기 좁히기'로 의도적 번안 오버라이드.
   'startSplit',
 ]);
 
@@ -46,6 +50,16 @@ const ENGINE_FUNCS = [
   'pickBall','breakOut','wildFled',
   'raidAvailable','legendUnlocked','gainProgress','evolvable','doEvolve','checkDaily','renderTrainer','trainerRank',
   'renderDex','dexTotal','save','todayKey','ymdShift',
+  // 간격 반복(Leitner, 2026-06-17) — engine.js 단일 소스.
+  'dayNum','todayNum','reviewState','updateReview','reviewPriority','reviewDueCount','markReviewProgress',
+  // 적응 난이도(2026-06-18) — engine.js 단일 소스. recentState=세션 간 유지(지연 로드).
+  'pushRecent','effectiveTier','recentState',
+  // 자기설명 프롬프트 파일럿(2026-06-18) — 과목 플래그 SELF_EXPLAIN로 켬.
+  'selfExplainCue',
+  // 유창성(자동화, 2026-06-18) — 과목 FLUENCY_CATS로 대상 지정.
+  'isFluencyCat','answerWasSlow','fluencyCue',
+  // 난이도(tier) 보정 리포트(2026-06-18) — tier별 첫시도 정답률 누적, engine.js 단일 소스.
+  'tierStatsState','markTier',
 ];
 
 // ── 결과 수집 ──────────────────────────────────────────────
@@ -285,9 +299,27 @@ for (const g of GAMES) {
       function bad(m){ if(__BAD__.length<8) __BAD__.push(m); }
       function leak(m){ if(__LEAK__.length<6 && __LEAK__.indexOf(m)<0) __LEAK__.push(m); }
       function noTag(s){ return String(s).replace(/<[^>]+>/g,''); }
+      // ── 정답 정확성 오라클(독립 재계산) ──
+      // 생성기/은행이 만든 답을 '믿지 않고' 텍스트의 산술을 직접 재계산해 대조한다.
+      // 오탐 0 지향: 완전한 'NUM op NUM = NUM'(또는 '= ?')만 검사, ÷ 비정수(나머지식)는 스킵.
+      function _num(s){ return Number(String(s).replace(/,/g,'')); }
+      function _ev(a,op,b){ return op==='×'?a*b : op==='÷'?((b!==0&&a%b===0)?a/b:null) : op==='+'?a+b : (a-b); }
+      function chkEq(blob, who){            // 텍스트 속 모든 완전식을 재계산해 대조
+        var re=/(\\d[\\d,]*)\\s*([×÷+−-])\\s*(\\d[\\d,]*)\\s*=\\s*(\\d[\\d,]*)/g, m;
+        while((m=re.exec(blob))){ var v=_ev(_num(m[1]),m[2],_num(m[3])); if(v===null) continue;
+          if(v!==_num(m[4])) bad(who+' 수식오류: '+m[1]+m[2]+m[3]+'='+m[4]+' (실제 '+v+')'); }
+      }
+      function chkAns(text, answer, who){   // 'NUM op NUM = ?' 문제는 answer 필드를 독립 재계산해 대조
+        if(answer==null) return; var a2=_num(answer); if(isNaN(a2)) return;
+        var m=/(\\d[\\d,]*)\\s*([×÷+−-])\\s*(\\d[\\d,]*)\\s*=\\s*\\?/.exec(text); if(!m) return;
+        var v=_ev(_num(m[1]),m[2],_num(m[3])); if(v===null) return;
+        if(v!==a2) bad(who+' 정답오라클: "'+m[1]+m[2]+m[3]+'=?" 답='+answer+' (실제 '+v+')');
+      }
       if (typeof genQuestion === 'function') {
         for (var n=0;n<2000;n++){
-          var tier=1+(n%5), roll=n%37, q;
+          // roll은 genQuestion이 0~1 분수로 비교(<0.4 등)하므로 분수로 넘긴다.
+          // (정수면 0과 ≥1뿐이라 각 tier의 중간 확률분기가 한 번도 실행 안 됨 — 커버리지 구멍)
+          var tier=1+(n%5), roll=(n%37)/37, q;
           try { q = genQuestion(tier, roll); } catch(e){ bad('genQuestion(t'+tier+',r'+roll+') throw: '+e.message); continue; }
           if (!q || typeof q!=='object'){ bad('t'+tier+' r'+roll+': 반환 없음'); continue; }
           if (!q.text || typeof q.text!=='string'){ bad('t'+tier+' r'+roll+': text 없음'); }
@@ -304,6 +336,14 @@ for (const g of GAMES) {
             if (last && last.answer!=null && q.answer!=null && String(last.answer)!==String(q.answer))
               bad('분할 마지막단계 answer('+last.answer+')≠문제 answer('+q.answer+')');
           }
+          // 정답 정확성: 텍스트의 산술을 독립 재계산해 answer/해설과 대조
+          var who='t'+tier+' r'+roll;
+          chkAns(noTag(q.text||''), q.answer, who);
+          chkEq(noTag([q.text,q.hint,q.solution,q.principle].filter(Boolean).join(' || ')), who);
+          if (Array.isArray(q.steps)) for (var si=0; si<q.steps.length; si++){ var st=q.steps[si];
+            chkAns(noTag(st.text||''), st.answer, who+' step'+si);
+            chkEq(noTag([st.text,st.hint,st.solution].filter(Boolean).join(' || ')), who+' step'+si); }
+          if (q.traps) for (var tk in q.traps) chkEq(noTag(String(q.traps[tk])), who+' trap');
         }
       } else if (typeof drawQuestion === 'function') {
         // social: 개념 5지선다(drawQuestion(area) → {q,choices,expl,cat}). choices[0]=정답(출제 시 셔플).
@@ -319,6 +359,7 @@ for (const g of GAMES) {
           if (!q.cat) bad(a+': cat 없음');
           else if (typeof PRINCIPLES!=='undefined' && !PRINCIPLES[q.cat]) bad(a+': cat '+q.cat+' 원리카드 매핑 없음');
           if (q.q && q.choices && noTag(q.q).indexOf(String(q.choices[0]))>=0) leak(a+' 정답 노출: "'+q.choices[0]+'" ∈ 문제 "'+noTag(q.q).slice(0,28)+'"');
+          chkEq(noTag([q.q,q.expl].filter(Boolean).join(' || ')), a); // 사회 지문/해설 속 완전식 검산(연도·수치)
         }
       } else { __ERR__ = 'genQuestion/drawQuestion 없음'; return; }
     })();
@@ -334,6 +375,50 @@ for (const g of GAMES) {
     }
   } catch (e) {
     add('SKIP', 'smoke', `${g.key}: 콘텐츠 eval 불가 — ${e.message.split('\n')[0]}`);
+  }
+}
+
+// ═══════════════════════════════════════════════════════════
+// 검사 7: 사실 검수 신선도 (WARN — 콘텐츠가 검수 이후 변경됨)
+//   §5-2 사실 검수는 일회성·비재현이라 "고친 뒤 재검수했는지" 추적이 안 됐다.
+//   과목별 '콘텐츠 영역'(문제 생성기·은행, 게임상태 마커 이전) 해시를 factcheck.json에
+//   검수일과 함께 박제 → 해시가 바뀌면 재검수 필요 신호. WARN(커밋 차단 안 함, 사람 판단).
+//   검수 완료 후: node verify.mjs --bless 로 현재 상태를 '검수됨'으로 갱신.
+// ═══════════════════════════════════════════════════════════
+{
+  const FACTCHECK_FILE = join(ROOT, 'factcheck.json');
+  // 콘텐츠 영역 = data-<key>.js 시작 ~ '게임 상태' 마커(social은 game 선언) 직전. 엔진은 제외(엔진 변경은 검수 무관).
+  const contentSliceOf = (key, src) => {
+    const cut = src.search(key === 'social' ? /(?:const|let|var)\s+game\s*=/ : /════ 게임 상태/);
+    return cut > 0 ? src.slice(0, cut) : src;
+  };
+  const cur = {};
+  for (const g of GAMES) {
+    let src; try { src = readFileSync(join(ROOT, `data-${g.key}.js`), 'utf8'); }
+    catch { add('SKIP', 'factcheck', `${g.key}: data-${g.key}.js 없음`); continue; }
+    cur[g.key] = createHash('sha256').update(contentSliceOf(g.key, src)).digest('hex').slice(0, 16);
+  }
+  let manifest = {};
+  try { manifest = JSON.parse(readFileSync(FACTCHECK_FILE, 'utf8')); } catch {}
+
+  if (BLESS) {
+    const today = new Date().toISOString().slice(0, 10);
+    const out = { _doc: '사실 검수(§5-2) 박제. 콘텐츠 해시가 바뀌면 verify가 재검수 WARN. 검수 후 `node verify.mjs --bless`로 갱신.', subjects: {} };
+    for (const g of GAMES) if (cur[g.key]) {
+      const prev = manifest.subjects?.[g.key] || {};
+      out.subjects[g.key] = { sha: cur[g.key], verifiedAt: today, by: prev.by || '사람검수', note: prev.note || '' };
+    }
+    writeFileSync(FACTCHECK_FILE, JSON.stringify(out, null, 2) + '\n');
+    console.log(`✅ factcheck.json 갱신 (${today}) — ${Object.keys(out.subjects).length}개 과목 콘텐츠를 검수됨으로 박제`);
+    process.exit(0);
+  }
+
+  for (const g of GAMES) {
+    if (!cur[g.key]) continue;
+    const rec = manifest.subjects?.[g.key];
+    if (!rec) add('WARN', 'factcheck', `${g.key}: 검수 기록 없음 — §5-2 사실 검수 후 'node verify.mjs --bless'`);
+    else if (rec.sha !== cur[g.key]) add('WARN', 'factcheck', `${g.key}: 콘텐츠가 검수(${rec.verifiedAt}) 이후 변경됨 — 재검수 후 'node verify.mjs --bless'`);
+    else if (!QUIET) add('OK', 'factcheck', `${g.key}: 사실 검수 최신 (${rec.verifiedAt})`);
   }
 }
 

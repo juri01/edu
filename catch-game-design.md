@@ -19,7 +19,7 @@
 |------|-----------|------|
 | 화면 | `showScreen` / `goTitle` / `goMap` / `goDex` | title·map·battle·dex·trainer 5개 스크린 전환 |
 | 인카운터 | `enterArea` / `startEncounter` / `startRaid` | 사냥터 진입, 야생/레이드 전투 시작 |
-| 출제 | `nextQuestion` / `weightedQuestion` / `showHintLine` | 티어 가중 출제, 힌트 표시 |
+| 출제 | `nextQuestion` / `weightedQuestion` / `showHintLine` (+`effectiveTier`/`pushRecent`) | 후보 3개 중 **복습 due > 약한 유형** 우선 + **최근 성적으로 명목 티어 ±1**(`effectiveTier`, 일반 야생만), 힌트 표시 |
 | 채점 | `answerMC` / `answerInput` / `resolveAnswer` | 객관식·주관식 채점, 콤보·통계 누적, 데미지 |
 | **오답 흐름** | `retryBattle` | 하트 소진 후 재시도 — 깎은 HP는 유지 |
 | **분할 공격(B)** | `startSplit` / `renderSplitStep` / `showSplitHint` / `answerSplit` | 한 문제를 단계별 스캐폴딩으로 분해 |
@@ -27,11 +27,16 @@
 | 포획 | `readyCatch` / `pickBall` / `throwBall` / `breakOut` / `wildFled` / `catchSuccess` / `flee` | 볼 등급별 확률 포획, 빗나감 시 본편식 도망(`wildFled`)·재투척, 도감 등록 |
 | 메가/테라/VMAX | `hasMegaStone` / `activateMega` / `endMega` / `raidAvailable` / `legendUnlocked` | 3콤보 메가 진화, 레이드, 테라스탈, 전설 해금(전설 외 모든 지역 VMAX 클리어 시) |
 | 진화·보상 | `gainProgress` / `evolvable` / `doEvolve` / `checkDaily` | EXP, 진화, 일일 보상 |
+| **간격 반복(Leitner)** | `updateReview` / `reviewPriority` / `reviewDueCount` / `reviewState` / `markReviewProgress` (+`dayNum`/`todayNum`) | 유형(`cat`)별 복습 박스(`game.review`). 첫 시도 정답=박스↑(간격↑ `[1,2,4,8,16]`일), 그 외=박스0(곧 복습). `weightedQuestion`이 due 유형을 우선 출제 → 틀린/약한 유형이 **여러 날에 걸쳐** 다시 나옴. **복습 미션**(`markReviewProgress`): 하루 시작 시 due 유형 수를 목표로 스냅샷(`checkDaily`), 다 풀면 진화의 돌 +5 |
+| **유창성(자동화)** | `isFluencyCat` / `answerWasSlow` / `fluencyCue` (+`game.qShownAt`/`lastElapsed`) | 기초-연산 유형(data `FLUENCY_CATS`)은 **빠르고 정확**해야 박스 승급 — 느린 정답은 승급 보류(자동화될 때까지 더 자주). `weightedQuestion`이 출제 시각 기록, 답안 핸들러가 경과 측정. 무압박(타이머·페널티 없음, ⚡ 긍정 피드백만). 레이드 비적용 |
+| **난이도 보정 리포트** | `tierStatsState` / `markTier` (+`game.currentQ._tier`) | tier 라벨이 실측 난이도와 맞는지 추적. `weightedQuestion`이 출제 tier(effective)를 문제에 `_tier`로 각인 → `markTier`가 **첫시도 정답률을 tier별 누적**(`game.tierStats`, 저장 키 `STORE+'tierStats'`). 레이드(_tier 없음)·재시도 제외. **부모 대시보드**가 '난이도별 정답률'을 보여주고 **역전(높은 tier가 낮은 tier보다 쉬움, 표본≥5·차≥15%p)** 시 라벨 점검 경고. trio=`resolveAnswer` 훅, social=자체 `resolve` 훅 1줄 + `prepQ`가 `_tier` 보존 |
 | **트레이너 카드** | `renderTrainer` / `trainerRank` | 유형별 학습 리포트 (정답/시도 통계) |
 | 도감 | `renderDex` / `dexTotal` / `showDexZoom`+`renderZoom` / `migrateDex` | 포획 도감. 셀 스프라이트 탭→큰 이미지 모달(body lazy 주입). **폼 성격별 표현 분리**: 이로치=소유한 변종이라 일반·이로치 **나란히**(`normalSet`/`shinySet`), 메가=상태 변신이라 **변신 토글**(⚡버튼→메가 폼 모핑·원복). 메가 데이터 `MEGA`(PokeAPI 공식, 게임 등장 22종, 베이스번호→스프라이트). **진화만 별도 도감번호, 이로치·메가·테라는 같은 종의 폼**(전국번호 안 늘림) |
 | 저장 | `save` / `todayKey` / `ymdShift` | localStorage 진행 저장. 키 프리픽스만 data의 `STORE`에서 받음(`STORE + 'dex'` 등) |
 
 엔진계층 상수(과목 무관 — engine.js 단일 소스, 2026-06-17 추출 완료): `SPRITE` / `SHINY_SPRITE` / `DAILY_TARGET`(12) 와 `save()`. (전설 해금은 상수 `LEGEND_UNLOCK`에서 `legendUnlocked()` 함수로 바뀜 — 전설 외 모든 지역 VMAX 클리어 조건.) 이전엔 4개 `data-*.js`에 동일 복제돼 "엔진 한 곳 수정" 원칙을 부분 위반했으나, engine.js로 끌어올려 data는 저장 키 프리픽스 `const STORE`(예 `'pokemath-'`)만 정의한다. 값 변경은 이제 engine.js 한 곳. (`RANKS`·`CATS`는 과목 테마라 data 유지.)
+
+**학습 루프도 engine.js로 통합(2026-06-17).** `answerMC`·`answerInput`·`resolveAnswer`·`renderSplitStep`·`answerSplit`(채점·유형 통계·오답 흐름·분할 스캐폴딩)는 math/eng/kor에 거의 동일 복제돼 있던 것을 engine.js 단일 소스로 끌어올렸다 — **앞으로 채점·오답·복습 메커니즘(예: 간격 반복) 개선은 engine.js 한 곳 + social 어댑터만 손대면 된다(4× → 1×).** 과목별 차이는 data 상수 둘로만 주입한다: `REVIEW_BTN`(오답 휴식 시 복습 버튼 라벨 — 수학 '스쿨'·영어 '단어장'·국어 '학습 노트')·`SPLIT_NUMERIC`(분할 입력칸 숫자 키패드 여부, 수학만 true). **`answerMC`는 인덱스 방식으로 통일**(math의 옛 `data-val` 문자열 보간을 §7 규칙대로 `data-i`+인덱스로 마이그레이션). `nextQuestion`은 과목별 문제 렌더러(서술형·독해·파닉스 등)라 **여전히 data가 정의**한다. **social은 보기-좁히기 흐름**이라 자체 `answer`/`resolve`/`answerSplit`로 오버라이드하며, engine판 학습 루프는 social에선 호출되지 않는다(단 `game.stats` 구조는 4과목 동일이라 통계 기반 개선은 social도 자동 커버). verify의 `KNOWN_DIVERGENT`에서 이 5개를 빼 trio 드리프트를 강제한다(`nextQuestion`·`startRaid`·`startSplit`만 정상 분기로 남김).
 
 핵심 전투 규칙(엔진 고정값):
 - 데미지: 평상시 1, 메가 진화 중 2 (레이드는 단계 학습이라 항상 1).
@@ -141,6 +146,8 @@ python3 -m venv /tmp/pdfvenv && /tmp/pdfvenv/bin/pip install -q pypdf
 ### 5-2. 사실 검수 (단계 3)
 새로 만들거나 고친 문항은 **항상** 교사 에이전트로 사실 검수한다. 영역이 넓으면 둘로 나눠 병렬(예: 사회=지도·역사 / 공공기관). 프롬프트: "초등 4학년 교사로서 **실제 오류만** 지적, 형식 `[영역] 항목: 무엇이 틀렸나 → 수정`." 이번 세션 검출 예: 영어 파닉스 '철자=발음' 오개념(묵음 e·sh/ch), 국어 독해 중심문장 애매 지문 — 둘 다 검수로 잡았다.
 
+**검수 신선도 추적(2026-06-18) — 검수를 재현·추적 가능하게.** 검수는 일회성이라 "고친 뒤 다시 검수했는지"가 추적이 안 됐다. 이제 `verify.mjs`가 과목별 **콘텐츠 영역**(data-`<key>`.js 시작 ~ '게임 상태' 마커, 엔진 제외) 해시를 `factcheck.json`에 검수일과 함께 박제한다. 콘텐츠가 검수 이후 바뀌면 **WARN("콘텐츠가 검수(날짜) 이후 변경됨 — 재검수 후 --bless")** 로 떠 재검수를 상기시킨다(WARN이라 커밋은 안 막음 — 사람 판단). **검수 완료 후 `node verify.mjs --bless`** 로 현재 상태를 검수됨으로 갱신(검수자·메모는 `factcheck.json`에서 직접 편집). 해시는 콘텐츠 영역 통째(과목 단위 — 작은 수정도 그 과목 재검수 권고)라 보수적이다. 더 세밀한 단위(은행별)는 필요 시 후속.
+
 ---
 
 ## 6. 검증 레시피 (자동 — 브라우저 확인 전에 필수)
@@ -150,6 +157,8 @@ python3 -m venv /tmp/pdfvenv && /tmp/pdfvenv/bin/pip install -q pypdf
 또한 **`node headless.mjs`** 로 4과목 **전투 플레이 회귀**를 돌린다(인자 없으면 4과목 전부, `node headless.mjs social`로 한 과목). 최소 DOM 셸 + 즉시 타이머로 인카운터→정답연타→포획, 오답 게이팅(trio=재시도/social=보기좁히기), 레이드, 전설 해금, 볼 등급, **save 라운드트립(STORE 프리픽스)** 을 구동해 throw·미정의 참조·저장 회귀를 잡는다. 엔진 공통 흐름은 일반화하고 답안 입력 방식(math=값/eng·kor·social=인덱스)만 과목 어댑터로 분리했다 — verify가 구조, headless가 동작을 본다.
 
 **자동 게이트(2026-06-17):** 셋을 한 번에 도는 `npm run check`(= verify + smoke×4 + headless)와 **pre-commit 훅**(`hooks/pre-commit`, `core.hooksPath=hooks`)이 있다. 게임 코드(engine/data/*.mjs/*-catch.html/dex.html)가 스테이지되면 커밋 전 자동 실행돼 FAIL이면 차단한다(의존성 0 — npm/node만). 새 클론에선 `npm run prepare`(또는 `git config core.hooksPath hooks`)로 훅을 활성화. 우회는 `git commit --no-verify`.
+
+**서술형 채점 골든셋(2026-06-18, opt-in):** `node grade-golden.mjs`(= `npm run grade-golden`)는 국어 서술형 `/grade`(claude-haiku) 채점의 일관·정확성을 명확한 합격/미흡 예시 8건에 박힌 기대 판정(expect)과 대조한다 — **`GRADE_MODEL` 교체·프롬프트 수정 시 채점 품질 회귀 안전망.** 라이브 LLM이라 비결정적·키 필요 → **`npm run check`/pre-commit 게이트에는 넣지 않는다.** `node server.mjs`(키 포함)를 먼저 띄우고 수동 실행. 서버 미실행/키 없음(폴백)이면 무해하게 SKIP(exit 0), 기대와 불일치가 있으면 exit 1.
 
 ```bash
 # (1) 문법: <script> 추출 → node --check
@@ -166,6 +175,14 @@ python3 -c "import re;open('/tmp/c.js','w').write('\n'.join(re.findall(r'<script
 #     - 모든 문항: text·hint·principle·solution 필드 완비
 #     - steps(분할): 마지막 단계 answer == 문제 answer
 #     - 서술형(write): model이 자기 조건(minLen·must·needObject·needEnding)을 100% 충족
+#     - 정답 정확성 오라클(2026-06-18): 생성기/은행의 답을 '믿지 않고' 텍스트의 산술을 독립 재계산해 대조.
+#         · chkAns: 'NUM op NUM = ?' 문제는 answer 필드를 재계산 대조(보기·steps 없는 입력형도 커버)
+#         · chkEq : 모든 필드(text·hint·solution·principle·steps·traps)의 완전식 'NUM op NUM = NUM'을 전부 재계산
+#                   → 해설/원리의 틀린 등식(아이에게 오개념 학습)까지 잡음. 기존 검사 사각지대.
+#         · 오탐 0 지향: 완전식만 검사, ÷는 정수일 때만(나머지식 '··· '는 스킵). 4과목×2000회 오탐 0 확인.
+#         · ⚠️ 함정: 스모크 harness가 템플릿 리터럴이라 정규식 백슬래시는 이중(\\d·\\s·\\?). 단일이면 무음 no-op.
+#     - ⚠️ roll은 분수로(=(n%37)/37): genQuestion이 roll<0.4 식으로 0~1 비교 → 정수로 넘기면
+#         각 tier의 첫·마지막 분기만 실행되고 중간 확률분기는 한 번도 검증 안 됨(2026-06-18 수정).
 ```
 스모크 추출 팁: 헬퍼(`const ri =`…`const fmtAns`)와 콘텐츠 블록(`const WORDS`/은행 ~ `// ════ 게임 상태`)만 떼어 node로 eval하면 DOM 없이 생성기를 검사할 수 있다. (eval 안의 `const`는 바깥에서 이름으로 못 읽으니, 검사 코드를 같은 파일에 이어 붙여 한 스코프로 실행.)
 
@@ -178,7 +195,10 @@ python3 -c "import re;open('/tmp/c.js','w').write('\n'.join(re.findall(r'<script
 - **입력 답은 단일 토큰**: 엔진이 입력을 `replace(/[\s,]/g,'')`로 공백 제거 후 비교한다. 여러 낱말 답(띄어쓰기·문장)은 **MC로** 낸다.
 - **영어 파닉스는 '안전 단어'만**: 첫 글자=첫소리, 끝 글자=끝소리가 분명한 단어만(묵음 e: grape·cake / sh·ch: fish·watch / 첫소리 불일치: one·umbrella·eye 제외). `PHON_SAFE` 화이트리스트 사용.
 - **AI 채점 = 로컬 서버 경로(구현됨, 2026-06-16) + 객관조건 폴백**: 집 PC의 로컬 `/grade`(`server.mjs`)가 키(env `ANTHROPIC_API_KEY`)를 쥐고 [4국03]+모범답안으로 서술형 실시간 채점. 모델 `claude-haiku-4-5`(env `GRADE_MODEL`로 교체, 예 `claude-opus-4-8`), 구조화 출력 `{pass,feedback}`, 의존성 0(내장 fetch). 국어 `resolveWrite`가 동일 origin `/grade` 호출 → pass면 성공+AI 피드백, 미흡이면 피드백+재제출. **서버 없거나 키 없음·타임아웃·오류면** `{fallback:true}` → 객관 조건(글자수·핵심어·종결·목적어) 자동 확인 + "이만하면 됐어" 자기확인 폴백 + 항상 모범 답안으로 무중단. 하트 차감 없음. (아이 글은 채점 위해 Anthropic API로 전송됨 — 키는 서버 보관, 브라우저 미노출.)
-- **좌절 방지(엔진 제공)**: 첫 오답엔 정답 숨기고 1회 재시도(힌트)→풀이 공개, 하트 소진 시 재도전(HP 유지), 연속 2회 오답 시 자동 힌트.
+- **좌절 방지(엔진 제공)**: 첫 오답엔 정답 숨기고 **같은 유형 변형 1회 재시도**(힌트 동반)→풀이 공개, 하트 소진 시 재도전(HP 유지), 연속 2회 오답 시 자동 힌트.
+- **변형 재시도(2026-06-18, 제안A = desirable difficulty)**: 첫 오답 재시도를 *같은 문제 그대로*가 아니라 **같은 유형(cat)의 새 변형**(새 숫자/보기)으로 낸다 — 같은 MC를 다시 보여주면 오답 보기가 표시돼 소거법으로 풀려 인출이 약해지기 때문. 엔진 `resolveAnswer` firstMiss가 `game.forceCat`(1회성)을 세팅 → `weightedQuestion`이 같은 cat을 우선 출제(24샘플, 못 찾으면 `reviewPriority` 폴백 — 폴백도 그 cat을 선호). 정답은 여전히 미공개+힌트 동반(좌절 방지 유지), 또 틀리면 2차 오답 경로(정답·원리 공개). **trio 전용**(social의 first-miss는 '보기 좁히기'라 동일-문제 게임화 이슈가 없음). 측정: 전 티어 변형 같은-cat 적중 100%.
+- **자기설명 프롬프트(파일럿, 2026-06-18, 제안C = 메타인지)**: 정답 직후 가끔(~20%) `💡 왜 이게 답일까? 머릿속으로 설명해 봐!` **한 줄만** 띄워 self-explanation을 유도. **강제·보상·페이즈 변화 없음**(전투 루프 무중단·테스트 무영향)인 가장 가벼운 형태 — `selfExplainCue()`(engine)가 과목 데이터 플래그 `SELF_EXPLAIN`을 `typeof` 가드로 읽어 **현재 math만** 활성(플래그 없는 과목은 자동 비활성). **확장 경로(미구현)**: 효과가 좋으면 강제 2지선다(이 문제의 핵심 원리 고르기, +보상)로 키울 수 있으나 — 오답 추론 보기 콘텐츠 작업과 전투 리듬·테스트 영향이 커 별도 결정 필요. 파일럿은 그 침습 없이 메타인지 습관만 먼저 심는다.
+- **유창성/자동화(2026-06-18) — 숙달의 종착점 ①**: 정답률만으로는 "느리지만 맞음"과 "자동화됨"을 구분 못 한다. 기초-연산 유형(data `FLUENCY_CATS` — math는 `multBasic`·`divBasic` 등 단일 단계)은 **빠르고 정확**해야 간격 반복 박스를 승급하고, 느린 정답(`FLUENCY_MS`=8초 초과)은 **승급 보류**해 자동화될 때까지 더 자주 출제. 측정: `weightedQuestion`이 출제 시각(`game.qShownAt`), 답안 핸들러가 경과(`game.lastElapsed`) 기록 → `answerWasSlow()`. **무압박**: 화면 타이머·하트 차감·페널티 없음(적응 난이도처럼 무음), 빠른 정답엔 `⚡ 빠르고 정확!` 긍정 피드백만. 다단계 유형(`multAdv`/`divAdv`/`inverse`/`word`/`angle`)·레이드는 느린 게 정상이라 **비대상**. 과목 플래그라 `FLUENCY_CATS` 없는 과목은 자동 비활성(현재 math). (전이/깊이 = 종착점 ②는 콘텐츠 투자라 별도 트랙.)
 - **가중 출제와 새 cat**: `weightedQuestion`은 두 번 뽑아 `game.stats[cat]` 정답률이 낮은 쪽을 우선한다. 새 유형이 일반 MC면 `resolveAnswer`가 stats를 기록해 자동 보정된다. 서술형(`write`)처럼 stats를 안 남기는 유형은 정답률 기본값 1로 취급돼 **약하게 억제**되니, "가끔 등장"이 목적이면 그대로 두고, 더 자주 내려면 `nextQuestion`에서 가중 전에 주입한다.
 - **사실 정확성은 검수로 보증**: 맞춤법·속담·높임말·사회 사실은 추정 금지, 교사 에이전트 검수(§5-2)로 확정.
 
@@ -191,4 +211,51 @@ python3 -c "import re;open('/tmp/c.js','w').write('\n'.join(re.findall(r'<script
 - **이로치(shiny)**: 원작(2세대~) 기반. 단 확률은 후하게(1/28, 미션 완료한 날 1/14). `shiny/<id>.png` 스프라이트. 이로치는 `shinySet`, 일반 색은 `normalSet`로 따로 추적 → **도감 확대 보기에서 둘 다 모으면 일반·이로치 나란히** 표시(컬렉션 보너스). **이로치만 잡아도 도감 등록·완성은 충족**(둘 중 하나면 그 칸 완료). 기존 저장본은 `migrateDex`가 1회 백필.
 - **진화의 돌(🔮)**: **본편 스타일**(포켓몬 GO식 ‘별가루’ 아님). 정답마다 적립하되 **하루 미션 분량(최대 22)까지만** → 진화가 자연스럽게 여러 날에 분산(몰아치기 방지). 내부 변수명은 `dust`.
 - **본편식 도망(`FLEE_ON_MISS`/`wildFled`)**: 전투를 이겨도 **포획은 보장 아님** — 볼이 빗나가면 일반 야생은 볼 등급별 확률로 도망(못 잡고 다시 만나야 함). 한 전투=한 마리 보장을 깨 **수집(=콘텐츠 소모) 속도를 늦춘다.** 단 **학습은 무관**(문제 풀이 좌절 방지 그대로), **귀한 개체는 안 도망**(좌절 방지). 잘 싸워 좋은 볼을 얻을수록 덜 도망 → 실력 보상.
+- **간격 반복(Leitner, 2026-06-17)**: 위 장치들이 *수집*을 여러 날로 분산했다면, 이건 *학습(복습)*을 분산한다. 유형(`cat`)별 복습 박스(`game.review[cat]={box,due,seen}`)를 두고 — 첫 시도 정답이면 박스↑(다음 복습 간격 `[1,2,4,8,16]`일로 연장), 틀리거나 힌트·재시도를 쓰면 박스0(다음 날 복습). `weightedQuestion`이 후보 3개 중 **복습 due 유형을 우선**(그 위에 약한 유형 가산) 출제하므로, 틀린 개념이 며칠 뒤 새 변형으로 다시 등장한다. 맵 배너에 `🔁 복습할 유형 N개` 표시. **engine.js 단일 소스**(trio=`resolveAnswer`, social=`answer()`에서 `updateReview` 1줄씩 훅 — social도 `weightedQuestion`을 쓰므로 출제 편향은 자동). 저장 키 `STORE+'review'` 추가(과목당 11키). `game.stats`(정답률)는 안 닳지만 `game.review`가 망각 곡선을 추적해 보완한다.
+- **복습 미션(2026-06-17, 제안2 = 진단→처방 연결)**: 간격 반복이 *무엇을* 복습할지 정한다면, 이건 그걸 **하루 목표+보상**으로 만들어 자기주도 없이 약점을 다시 풀게 한다. `checkDaily`가 새 날에 '오늘 복습 예정(due)' 유형 수를 `game.daily.reviewGoal`로 스냅샷(당일엔 풀수록 줄기만 함). `updateReview`에서 due였던 유형을 풀면 `markReviewProgress`가 `reviewDone++`, 다 채우면 1회 보상(돌 +5). 맵 배너 `🔁 오늘의 복습 N/M`, 트레이너 카드 조언에도 due 안내. **신규 유형(첫 등장)은 복습 아님**(`wasDue`는 기존 엔트리에만). 12개 정답(볼륨·출석)과 복습 미션(약점·숙달)은 **상호보완 2개 목표**. 전부 engine.js(social도 `weightedQuestion`·`updateReview`·`checkDaily` 공통 경로라 자동). **부모 대시보드(`dashboard.html`)** 도 `review`를 읽어 카드에 **'오늘 복습 필요 영역(🔁)'** 과 정답률 행의 🔁 마킹을 표시 — 부모가 오프라인으로 보충할 거리를 제공(엔진·게이트 무관, 대시보드 단독 수정). social은 `review`가 raw cat이라 대시보드가 `topic` 접두어로 라벨 폴백(`labels[k] || labels[k.split('-')[0]]`).
+- **적응 난이도(2026-06-18, 제안3 = 학습자 기준 난이도)**: 난이도가 *지역(지형)*에 고정이라 잘하는 아이는 지루하고 버거운 아이는 두들겨 맞던 문제를 보완. 최근 `RECENT_WINDOW`(6)문제의 첫 시도 정답률로 **명목 티어를 ±1 미세 조정**(`effectiveTier`): 정답률 ≥0.85→+1(도전), ≤0.4→−1(완화), 그 사이는 유지. **area 티어 범위 `[1, maxTier]`로 클램프**하므로 genQuestion에 **새 티어 값이 안 생긴다**(verify 스모크가 tier 1–5 전부 검증 — 안전). `weightedQuestion`(유일 출제 choke point)에서 적용 → 4게임 자동. 단 **테라(유형 고정)·레이드(단계 학습)는 명목 유지**. `game.recent`는 **세션 간 유지**(2026-06-18, `recentState` 지연 로드 + 저장 키 `STORE+'recent'`): 어제 버거워한 아이는 **새 세션도 낮은 tier에서 시작**한다 — 적응 완화가 *6문제 풀기 전에 그만두던* 아이(특히 수학 회피)에게 한 번도 작동 못 하던 문제를 해결. 잘하면 답안이 쌓이며 6문제 안에 다시 올라간다(자기교정). **무음 조정**(아이에게 "더 어려워졌다" 불안을 주지 않음). 첫 시도 성적은 `updateReview`(공통 choke point)에서 `pushRecent`로 기록 — trio·social 모두 자동.
 - 원작 고증 선호: 게임 요소는 가급적 원작/본편에 맞춘다(이로치=원작 OK, 진화 화폐=본편 ‘진화의 돌’로 정정한 이력).
+
+---
+
+## 9. 문항 적정성 루브릭 (2026-06-18)
+
+> **왜 이 절이 있나:** 그동안 "문제가 적정한가"의 기준이 스모크 코드·§5 프로세스·§7 원칙·교육과정 문서에 **흩어져** 있었다. 정확성·구조는 자동 집행됐지만 난이도 목표·가독성·보기 품질·해설 유효성은 **기준이 암묵적이거나 없었다.** 이 절이 그 단일 정본이다 — **"한 문항이 적정하다 = 아래 9개 차원을 모두 충족한다."**
+>
+> **상태 표기:** ✅집행=자동 게이트(verify/headless)로 강제 · 🧑검수=교사 에이전트가 이 루브릭을 체크리스트로 판정(§5-2) · 📊추세=대시보드가 실측으로 모니터 · ⬜공백=아직 검사 없음(후속).
+> **임계값 표기:** 〔확정〕=현재 적용 중 · 〔제안〕=초안, 최종 수치 확정 필요.
+
+| # | 차원 | 적정 기준 (측정 가능 임계 포함) | 집행 |
+|---|------|------------------------------|------|
+| 1 | **정답 정확성** | 답 = 텍스트 산술의 독립 재계산값. 해설·원리의 모든 완전식이 참. 〔확정〕 | ✅ `chkAns`/`chkEq` |
+| 2 | **구조 무결성** | MC 보기 ≥2·중복 없음·정답 포함, 입력형 답은 단일 토큰(공백 없음), 모든 필드(text·hint·principle·solution) 완비, 분할 마지막 단계 answer=문제 answer. 〔확정〕 | ✅ 스모크 |
+| 3 | **사실 정확성(비산술)** | 맞춤법·속담·높임말·사회 사실에 오류 0. 추정 금지. 〔확정: "오류 없음"〕 | 🧑검수 + `factcheck.json` 신선도 |
+| 4 | **교육과정 정합성** | 각 유형이 공식 성취기준(`[4수/국/사/영]`)에 매핑되고, 표방 단원 범위를 빈칸 없이 커버. 〔확정〕 | 🧑 `curriculum-analysis` 매핑 + 감사(§5-4) |
+| 5 | **난이도 적정성** | tier별 **첫시도 정답률이 목표 band 안**, 그리고 tier 오름차순으로 **단조 비증가(역전 금지)**. band 이탈이 지속(표본 ≥10)이면 부적정. 〔확정 2026-06-18 — §9-1〕 | 📊 `tierStats`/대시보드(역전 ✅, band 이탈 ⬜→후속 자동화) |
+| 6 | **오답 보기 품질** | 정답 1개만·동치 보기 금지, **혼동쌍 금지 목록**(작다/적다, 얇다/얕다 등) 같은 세트 배제, **소거법 차단**(자릿수·단위가 명백히 틀린 터무니없는 보기 금지 — 모든 오답은 그럴듯한 오개념 기반), 정답이 문제/지문에 노출 안 됨. 〔확정〕 | ✅ 일부(중복·정답포함·노출) + 🧑검수(혼동쌍·소거법) |
+| 7 | **학년 어휘·가독성** | 한 문장 ≤ 45자(권장)·60자(상한)〔확정 2026-06-18〕, 4학년 밖 어휘·한자어·추상어 회피, 독해 지문은 학년 권장 길이. | ⬜공백 → 🧑검수로 우선, 문장 길이는 후속 자동화 |
+| 8 | **모호성(정답 유일성)** | 정답이 유일하고 방어 가능한 다른 답이 없음. 〔확정〕 | ✅ MC 부분 + 🧑검수(동치) + 서술형 채점기·골든셋 |
+| 9 | **힌트·해설의 교육적 유효성** | 힌트는 정답을 그대로 주지 않고 다음 단계로 안내, `principle`은 그 유형의 핵심 개념을 오개념 없이 설명. 〔확정〕 | `chkEq`(등식) + 🧑검수(도움 여부·개념 정확성) |
+
+### 9-1. 난이도 목표 band 〔확정 2026-06-18〕
+"바람직한 어려움": 너무 쉬우면 지루, 너무 어려우면 좌절. tier별 **첫시도 정답률** 목표 구간:
+
+| tier | 성격 | 목표 첫시도 정답률 | 이탈 해석 |
+|:--:|------|:--:|------|
+| 1 | 기본 ⭐ (기초 자동화) | **≥ 85%** | 미만 지속 = 기초가 안 잡힘/너무 어려움 |
+| 2 | ⭐⭐ | 75–90% | |
+| 3 | 실력 ⭐⭐ | 65–85% | |
+| 4 | 문장제 | 55–80% | |
+| 5 | 최상위 ⭐⭐⭐ | **45–75%** | 75% 초과 = 너무 쉬움 / 45% 미만 = 좌절 구간 |
+
+- **단조 비증가**: tier가 오를수록 정답률은 같거나 낮아야 한다(높은 tier가 더 쉬우면 라벨 오류 — 대시보드가 ≥15%p 역전을 이미 감지).
+- **절대 floor**: 어떤 tier도 지속적으로 band 하한 아래면(특히 적응 완화 후에도) **콘텐츠가 너무 어려움** → 난이도/스캐폴딩 손질. (역전 감지만으로는 "전 tier 일괄 과난이"를 못 잡으니 band가 필요.)
+- 적응 난이도(`effectiveTier`)는 *학습자별* 보정이고, 이 band는 *콘텐츠 자체*의 적정성 판정이다 — 둘은 별개.
+
+### 9-2. 판정 절차 (이 루브릭을 §5 생애주기에 연결)
+1. **자동 게이트**(`npm run check`): 차원 1·2·8(부분)·9(등식)을 매 커밋 강제.
+2. **교사 에이전트 검수**(§5-2): 차원 3·6·7·8(동치)·9를 **"실제 오류만"이 아니라 이 루브릭 9개 항목을 충족하는가**로 판정. 검수 후 `node verify.mjs --bless`.
+3. **대시보드 모니터**(누적 데이터): 차원 5의 band 이탈·역전을 실측으로 추적 → 이탈 시 콘텐츠 보강(§5-5).
+4. 임계 변경(band·문장 길이·혼동쌍 목록)은 이 절을 **먼저** 갱신해 정본 유지.
+
+> **현재 공백(후속 과제):** ⑦가독성 자동 측정(문장 길이·어휘), ⑤band 이탈 자동 플래그(지금은 역전만), ⑥소거법 차단 자동화. 우선은 🧑검수가 이 루브릭으로 메운다.

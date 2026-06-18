@@ -4,8 +4,7 @@
 // save 라운드트립을 구동해 throw·미정의 참조·통합(teraTier 등)·STORE 저장 회귀를 잡는다.
 //
 // 엔진 공통 흐름은 일반화, 답안 입력 방식만 과목 어댑터(DRIVER)로 분리한다:
-//   - math:           MC=answerMC(el, 값)         · 입력형=answerInput()  · 분할=steps
-//   - english/korean: MC=answerMC(el, 인덱스)      · 입력형=answerInput()  · 분할=steps
+//   - math/english/korean: MC=answerMC(el, 인덱스)  · 입력형=answerInput()  · 분할=steps
 //   - social:         MC=answer(el, 인덱스/opts)   · (개념 MC만)           · 분할=보기 좁히기
 //
 // 사용: node headless.mjs            (4과목 전부)
@@ -18,7 +17,7 @@ const engine = readFileSync('engine.js', 'utf8');
 
 // 과목별 계약 어댑터. opts=현재문제 보기 필드, mcFn=답안 함수, mc=인자(값/인덱스), split=오답 분할 방식.
 const SUBJECTS = {
-  math:    { data: 'data-math.js',    prefix: 'pokemath-', expose: [],             opts: 'choices', mcFn: 'answerMC', mc: 'value', split: 'steps'  },
+  math:    { data: 'data-math.js',    prefix: 'pokemath-', expose: [],             opts: 'choices', mcFn: 'answerMC', mc: 'index', split: 'steps'  },
   english: { data: 'data-english.js', prefix: 'pokeeng-',  expose: [],             opts: 'choices', mcFn: 'answerMC', mc: 'index', split: 'steps'  },
   korean:  { data: 'data-korean.js',  prefix: 'pokekor-',  expose: [],             opts: 'choices', mcFn: 'answerMC', mc: 'index', split: 'steps'  },
   social:  { data: 'data-social.js',  prefix: 'social41-', expose: ['PRINCIPLES'], opts: 'opts',    mcFn: 'answer',   mc: 'index', split: 'narrow' },
@@ -106,6 +105,13 @@ function runSubject(key) {
       ok(!!q.principle && !!q.solution && !!ctx.PRINCIPLES?.[q.cat], 'social: principle·solution·PRINCIPLES 매핑');
   } catch (e) { fail++; console.log('  ❌ 힌트/원리카드 throw:', e.message); }
 
+  // ── 1c) 난이도 보정 통합: 실전 출제→채점이 tierStats를 채우는가 (social _tier 보존 회귀 포함) ──
+  try {
+    const ts = G().tierStats || {};
+    const tot = Object.values(ts).reduce((a, s) => a + (s.t || 0), 0);
+    ok(tot > 0, '난이도보정(통합): 실전 플레이로 _tier 각인→tierStats 누적');
+  } catch (e) { fail++; console.log('  ❌ 난이도 보정 통합 throw:', e.message); }
+
   // ── 2) 오답 흐름 (과목별 분할 방식) ──
   try {
     G().briefed.add('cave'); G().caught = new Set();
@@ -184,9 +190,109 @@ function runSubject(key) {
     G().caught.add(25); G().dust = 5; G().daily = { date: 'x', streak: 1, best: 1, target: 12, count: 3, done: false };
     ctx.save();
     const keys = Object.keys(sb.localStorage._m);
-    ok(keys.length === 10 && keys.every(k => k.startsWith(cfg.prefix)), `save: 10키 전부 ${cfg.prefix} 프리픽스`);
+    ok(keys.length === 13 && keys.every(k => k.startsWith(cfg.prefix)), `save: 13키 전부 ${cfg.prefix} 프리픽스`);
     ok(JSON.parse(sb.localStorage._m[cfg.prefix + 'dex']).includes(25), 'save: 잡은 도감 id 기록·재로드 가능');
+    ok(cfg.prefix + 'review' in sb.localStorage._m, 'save: 간격 반복 스케줄(review) 키 저장');
+    ok(cfg.prefix + 'tierStats' in sb.localStorage._m, 'save: 난이도(tier)별 정답률 키 저장');
+    ok(cfg.prefix + 'recent' in sb.localStorage._m, 'save: 적응 난이도 윈도(recent) 키 저장');
   } catch (e) { fail++; console.log('  ❌ save 라운드트립 throw:', e.message); }
+
+  // ── 7-0) 난이도(tier) 보정: markTier가 _tier·첫시도 기준으로 tier별 정답률 누적 ──
+  try {
+    G().tierStats = {}; G().retryUsed = false;
+    G().currentQ = { _tier: 3 }; ctx.markTier(true);   // tier3 첫시도 정답
+    G().currentQ = { _tier: 3 }; ctx.markTier(false);  // tier3 첫시도 오답
+    ok(G().tierStats[3] && G().tierStats[3].t === 2 && G().tierStats[3].c === 1, '난이도보정: tier별 첫시도 정답률 누적');
+    G().retryUsed = true; G().currentQ = { _tier: 3 }; ctx.markTier(true); // 재시도는 제외
+    ok(G().tierStats[3].t === 2, '난이도보정: 재시도는 집계 제외');
+    G().retryUsed = false; G().currentQ = { cat: 'x' }; ctx.markTier(true); // _tier 없음(레이드 등) 제외
+    ok(Object.keys(G().tierStats).length === 1, '난이도보정: _tier 없으면(레이드) 집계 제외');
+  } catch (e) { fail++; console.log('  ❌ 난이도 보정 throw:', e.message); }
+
+  // ── 7) 간격 반복(Leitner): 스케줄 갱신·출제 우선순위·복습 due 카운트 ──
+  try {
+    G().review = {}; G().stats = {};
+    const T = ctx.todayNum();
+    ctx.updateReview('catA', true);   // 첫 시도 정답 → 박스↑(0→1)·간격 연장(오늘+2)
+    ok(G().review.catA.box === 1 && G().review.catA.due === T + 2, '간격반복: 정답 → 박스↑·간격 연장');
+    ctx.updateReview('catA', false);  // 오답 → 박스0·곧 복습(오늘+1)
+    ok(G().review.catA.box === 0 && G().review.catA.due === T + 1, '간격반복: 오답 → 박스0·곧 복습');
+    ctx.updateReview(null, true);     // cat 없으면(레이드 단계 등) 스케줄 안 함
+    ok(!('null' in G().review), '간격반복: cat 없으면 스케줄 안 함');
+    G().review = { dueNow: { box: 0, due: T - 1 }, later: { box: 2, due: T + 5 } };
+    ok(ctx.reviewPriority('dueNow') > ctx.reviewPriority('later'), '간격반복: 복습 due 유형이 우선순위 높음');
+    ok(ctx.reviewDueCount() === 1, '간격반복: 오늘 복습 due 유형 수');
+  } catch (e) { fail++; console.log('  ❌ 간격 반복 throw:', e.message); }
+
+  // ── 8) 복습 미션: due 유형을 다시 풀면 진척, 모두 풀면 1회 완료 ──
+  try {
+    const T = ctx.todayNum();
+    G().daily = { date: 'x', target: 12, count: 0, done: false, reviewGoal: 2, reviewDone: 0, reviewMissionDone: false };
+    G().review = { r1: { box: 0, due: T - 1 }, r2: { box: 0, due: T } };
+    ctx.updateReview('r1', true);                 // due였음 → 진척 1
+    ok(G().daily.reviewDone === 1, '복습미션: due 유형 복습 → 진척');
+    ctx.updateReview('fresh', true);              // 신규(첫 등장) → 복습 아님, 진척 없음
+    ok(G().daily.reviewDone === 1, '복습미션: 신규 유형은 진척 안 함');
+    ctx.updateReview('r2', false);                // 마지막 due(오답이어도 복습은 했음) → 완료
+    ok(G().daily.reviewDone === 2 && G().daily.reviewMissionDone === true, '복습미션: 모든 due 복습 → 완료 플래그');
+  } catch (e) { fail++; console.log('  ❌ 복습 미션 throw:', e.message); }
+
+  // ── 9) 적응 난이도: 최근 성적으로 명목 티어 ±1 (area 범위 클램프) ──
+  try {
+    G().recent = [];
+    ok(ctx.effectiveTier(3) === 3, '적응난이도: 표본 부족이면 명목 티어');
+    G().recent = [1, 1, 1, 1, 1, 1]; ok(ctx.effectiveTier(3) === 4, '적응난이도: 잘하면 +1');
+    G().recent = [1, 1, 1, 1, 1, 1]; ok(ctx.effectiveTier(5) === 5, '적응난이도: 최대 티어에서 +1 클램프');
+    G().recent = [0, 0, 0, 0, 0, 0]; ok(ctx.effectiveTier(3) === 2, '적응난이도: 어려워하면 -1');
+    G().recent = [0, 0, 0, 0, 0, 0]; ok(ctx.effectiveTier(1) === 1, '적응난이도: 최소 티어에서 -1 클램프');
+    G().recent = [1, 1, 1, 0, 0, 0]; ok(ctx.effectiveTier(3) === 3, '적응난이도: 중간 성적이면 명목 유지');
+    G().recent = undefined; ctx.updateReview('adaptCat', true);
+    ok(Array.isArray(G().recent) && G().recent[G().recent.length - 1] === 1, '적응난이도: 답안이 최근 성적 윈도에 기록');
+    // 세션 간 유지: 어제 버거워한 윈도(0×6)가 localStorage에서 로드돼 새 세션도 낮은 tier에서 시작
+    G().recent = undefined;
+    sb.localStorage.setItem(cfg.prefix + 'recent', JSON.stringify([0, 0, 0, 0, 0, 0]));
+    ok(JSON.stringify(ctx.recentState()) === JSON.stringify([0, 0, 0, 0, 0, 0]), '적응난이도: 새 세션이 저장된 윈도를 로드');
+    ok(ctx.effectiveTier(3) === 2, '적응난이도: 어제 버거워했으면 새 세션도 완화(-1)로 시작');
+  } catch (e) { fail++; console.log('  ❌ 적응 난이도 throw:', e.message); }
+
+  // ── 10) 변형 재시도: forceCat이 있으면 같은 유형 우선 출제 + 1회 소비 ──
+  // (같은 유형 보장은 best-effort: 24샘플 후 reviewPriority 폴백. 여기선 기전·소비를 결정적으로 검증.)
+  try {
+    G().briefed.add('cave'); G().caught = new Set(); ctx.enterArea('cave');
+    G().forceCat = G().currentQ.cat;
+    const wq = ctx.weightedQuestion(ctx.AREAS.cave.tier);
+    ok(wq && typeof wq.cat === 'string', '변형재시도: weightedQuestion 유효 문항 반환');
+    ok(G().forceCat == null, '변형재시도: forceCat 1회 소비(다음은 일반 출제)');
+  } catch (e) { fail++; console.log('  ❌ 변형 재시도 throw:', e.message); }
+
+  // ── 11) 자기설명 프롬프트 파일럿: 과목 플래그(SELF_EXPLAIN)에 따라 유도 문구 ──
+  try {
+    G().currentQ = { cat: 'x', principle: '핵심 원리 설명' };
+    const cue = ctx.selfExplainCue();
+    if (key === 'math') ok(/머릿속으로/.test(cue), '자기설명(math 파일럿): 원리 있는 정답에 유도 문구');
+    else ok(cue === '', `자기설명(${key}): 플래그 없어 유도 안 함`);
+    G().currentQ = { cat: 'x' }; // principle 없음
+    ok(ctx.selfExplainCue() === '', '자기설명: 원리 없는 문항엔 유도 안 함');
+  } catch (e) { fail++; console.log('  ❌ 자기설명 throw:', e.message); }
+
+  // ── 12) 유창성(자동화): 느린 정답은 박스 승급 보류, 비대상 유형은 느려도 승급 (math만) ──
+  if (key === 'math') try {
+    const T = ctx.todayNum();
+    G().enemy = { raid: false };
+    G().review = {}; G().lastElapsed = 0;
+    ctx.updateReview('multBasic', true);                 // 빠른 정답 → 승급
+    ok(G().review.multBasic.box === 1, '유창성: 빠른 기초연산 정답 → 박스 승급');
+    G().review = { multBasic: { box: 2, due: T } }; G().lastElapsed = 99999;
+    ctx.updateReview('multBasic', true);                 // 느린 정답 → 승급 보류(박스 유지)
+    ok(G().review.multBasic.box === 2, '유창성: 느린 기초연산 정답 → 승급 보류');
+    G().review = {}; G().lastElapsed = 99999;
+    ctx.updateReview('inverse', true);                   // 비대상 유형 → 느려도 승급
+    ok(G().review.inverse.box === 1, '유창성: 비대상(다단계) 유형은 느려도 승급');
+    G().lastElapsed = 99999; G().enemy = { raid: true };
+    ok(ctx.answerWasSlow() === false, '유창성: 레이드(단계 학습)는 비적용');
+    G().enemy = { raid: false }; G().retryUsed = false; G().lastElapsed = 0; G().currentQ = { cat: 'multBasic' };
+    ok(/빠르고 정확/.test(ctx.fluencyCue()), '유창성: 빠른 기초연산엔 ⚡ 긍정 피드백');
+  } catch (e) { fail++; console.log('  ❌ 유창성 throw:', e.message); }
 
   return { pass, fail };
 }

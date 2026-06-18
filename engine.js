@@ -9,6 +9,14 @@ const SHINY_SPRITE = SPRITE.replace('/pokemon/', '/pokemon/shiny/');
 const DAILY_TARGET = 12;    // 하루 미션 정답 목표
 // 본편식 도망 — 볼 등급별 '빗나갈 때 도망갈' 확률(일반 야생만 적용). 좋은 볼=잘 싸움 → 덜 도망.
 const FLEE_ON_MISS = { '몬스터볼': 0.55, '슈퍼볼': 0.45, '하이퍼볼': 0.30, '마스터볼': 0 };
+// 간격 반복(Leitner) — 유형(cat)별 복습 박스. 값=박스별 '다음 복습까지 일수'. 틀리거나 약한 유형이
+// 여러 날에 걸쳐 다시 출제되도록 스케줄(여러 날 분산 학습). 첫 시도 정답이면 박스↑(간격↑), 아니면 박스0.
+const REVIEW_INTERVALS = [1, 2, 4, 8, 16];
+// 적응 난이도 — 최근 N문제(첫 시도 정답률)로 명목 티어를 ±1 미세 조정(ZPD). 일반 야생만, 테라/레이드는 명목 유지.
+const RECENT_WINDOW = 6;
+// 유창성(자동화) — 기초-연산 유형(data FLUENCY_CATS)은 이 시간(ms) 안에 맞혀야 '자동화'로 보고 복습 박스 승급.
+// 느린 정답은 승급 보류(자동화될 때까지 더 자주 복습). 무압박: 타이머·페널티·하트 차감 없음, 긍정 ⚡ 피드백만.
+const FLUENCY_MS = 8000;
 
 // 공식 메가/원시 폼 (PokeAPI). 베이스 전국번호 → [{s:스프라이트id, n:한글명}].
 // 메가는 '상태 변신'이라 도감 칸(전국번호)을 안 늘리고, 베이스 종을 잡으면 확대 보기에서 변신 폼으로만 본다.
@@ -38,6 +46,9 @@ function save() {
         localStorage.setItem(STORE + 'evolved', JSON.stringify([...game.evolvedSet]));
         localStorage.setItem(STORE + 'dust', String(game.dust));
         localStorage.setItem(STORE + 'daily', JSON.stringify(game.daily));
+        localStorage.setItem(STORE + 'review', JSON.stringify(reviewState())); // 간격 반복 스케줄(reviewState가 지연 로드 → 클로버 방지)
+        localStorage.setItem(STORE + 'tierStats', JSON.stringify(tierStatsState())); // 난이도별 정답률(지연 로드)
+        localStorage.setItem(STORE + 'recent', JSON.stringify(recentState())); // 적응 난이도 윈도(세션 간 유지)
     } catch (e) {}
 }
 
@@ -153,7 +164,9 @@ function checkDaily() {
         const cont = game.daily && game.daily.date === ymdShift(-1);
         const streak = cont ? (game.daily.streak + 1) : 1;
         const best = Math.max(streak, (game.daily && game.daily.best) || 0);
-        game.daily = { date: t, streak, best, target: DAILY_TARGET, count: 0, done: false };
+        // 복습 미션: 하루 시작 시 '오늘 복습 예정(due)' 유형 수를 목표로 스냅샷 (당일엔 줄기만 함).
+        game.daily = { date: t, streak, best, target: DAILY_TARGET, count: 0, done: false,
+                       reviewGoal: reviewDueCount(), reviewDone: 0, reviewMissionDone: false };
         save();
     }
 }
@@ -432,9 +445,11 @@ function renderTrainer() {
         }
         list.appendChild(row);
     }
-    $('trainerAdvice').innerHTML = weakest && weakest.pct < 80
+    const _dueT = reviewDueCount();
+    const _rev = _dueT ? ` &#x1F501; 오늘 복습할 유형이 <b>${_dueT}개</b> 있어 — 어느 사냥터를 가도 그게 먼저 나와!` : '';
+    $('trainerAdvice').innerHTML = (weakest && weakest.pct < 80
         ? `&#x1F4A1; <b>${weakest.label}</b> 능력치가 ${weakest.pct}%야. <b>${weakest.where}</b>에서 연습하면 강해질 거야!`
-        : `&#x1F31F; 모든 능력치가 튼튼해! 새로운 사냥터와 VMAX 레이드에 도전해 보자!`;
+        : `&#x1F31F; 모든 능력치가 튼튼해! 새로운 사냥터와 VMAX 레이드에 도전해 보자!`) + _rev;
 }
 
 function retryBattle() {
@@ -616,9 +631,13 @@ function updateBattleUI() {
 function updateMapUI() {
     checkDaily();
     const d = game.daily || {};
+    const _rg = d.reviewGoal || 0, _rd = d.reviewDone || 0;
     $('dailyBanner').innerHTML = `🔥 <b>${d.streak || 1}일</b> 연속 출석 · 최고 ${d.best || 1}일 · 🔮 진화의 돌 <b>${game.dust || 0}</b><br>`
         + (d.done ? '🎯 오늘의 미션 완료! 내일도 만나자!'
-                  : `🎯 오늘의 미션: 정답 <b>${d.count || 0}/${d.target || DAILY_TARGET}</b> 맞히기`);
+                  : `🎯 오늘의 미션: 정답 <b>${d.count || 0}/${d.target || DAILY_TARGET}</b> 맞히기`)
+        + (_rg ? ((d.reviewMissionDone || _rd >= _rg)
+                  ? `<br>🔁 오늘의 복습 완료! 👏`
+                  : `<br>🔁 오늘의 복습 <b>${_rd}/${_rg}</b> — 아무 사냥터나 가면 약점부터 나와!`) : '');
     $('trainerRank').textContent = trainerRank() + (hasMegaStone() ? ' 💎' : '');
     $('trainerCatches').textContent = game.caught.size + '마리';
     // 지역 미리보기 스프라이트 (잡은 건 컬러, 못 잡은 건 실루엣)
@@ -650,14 +669,339 @@ function updateMapUI() {
     _lc.setAttribute('data-lockmsg', `${_needAreas.length}개 지역 VMAX 레이드를 모두 깨면 열려요! (${_clearedN}/${_needAreas.length})`);
 }
 
+// 후보 3개를 뽑아 복습 우선순위(reviewPriority: 복습 due 지배 + 약한 유형 가산)가 가장 높은 문제를 낸다.
+// 가끔(20%)은 순수 랜덤으로 다양성을 남긴다. 4게임 공통(social도 이 함수를 호출).
 function weightedQuestion(tier) {
-    const q1 = genQuestion(tier);
-    if (Math.random() < 0.6) {
-        const q2 = genQuestion(tier);
-        const acc = c => { const s = game.stats[c]; return (s && s.t >= 3) ? s.c / s.t : 1; };
-        if (acc(q2.cat) < acc(q1.cat)) return q2;
+    game.qShownAt = Date.now(); // 유창성 측정 시작점(출제 시각) — 응답까지 경과로 자동화 판정
+    // 적응 난이도: 일반 야생만 최근 성적으로 ±1 조정. 테라(유형 고정)·레이드(단계 학습)는 명목 티어 유지.
+    const t = (game.enemy && (game.enemy.tera || game.enemy.raid)) ? tier : effectiveTier(tier);
+    // 변형 재시도: forceCat이 있으면 같은 유형(새 숫자/보기)을 우선 출제하고 1회 소비. 못 찾으면 일반 가중으로 폴백(폴백도 reviewPriority가 그 유형을 선호).
+    const force = game.forceCat; game.forceCat = null;
+    if (force) { for (let i = 0; i < 24; i++) { const q = genQuestion(t); if (q.cat === force) { q._tier = t; return q; } } }
+    const cand = [genQuestion(t), genQuestion(t), genQuestion(t)];
+    if (Math.random() < 0.2) { cand[0]._tier = t; return cand[0]; }
+    let best = cand[0], bs = reviewPriority(best.cat);
+    for (let i = 1; i < cand.length; i++) {
+        const s = reviewPriority(cand[i].cat);
+        if (s > bs) { best = cand[i]; bs = s; }
     }
-    return q1;
+    best._tier = t; // 난이도 보정 리포트용 — 이 문제가 실제 출제된 (effective) tier
+    return best;
+}
+
+// 난이도(tier) 보정 리포트 — tier 라벨이 실측 난이도와 맞는지 추적(부모 대시보드가 역전 감지).
+// game.stats는 cat(유형)별이라 tier 단위 신호가 없었다. weightedQuestion이 각인한 _tier로 첫시도 정답률을 tier별 누적.
+function tierStatsState() {
+    if (!game.tierStats) { try { game.tierStats = JSON.parse(localStorage.getItem(STORE + 'tierStats')) || {}; } catch (e) { game.tierStats = {}; } }
+    return game.tierStats;
+}
+function markTier(correct) {
+    const tr = game.currentQ && game.currentQ._tier;
+    if (!tr || game.retryUsed) return; // 일반 야생(weightedQuestion 출제)·첫 시도만 — 레이드(_tier 없음)·재시도 제외
+    const ts = tierStatsState();
+    const s = ts[tr] || (ts[tr] = { c: 0, t: 0 });
+    s.t++; if (correct) s.c++;
+}
+
+// ── 학습 루프 (math·english·korean 공통 — 2026-06-17 엔진 통합) ──
+// 답안 채점·유형 통계·오답 흐름(재시도→원리/풀이 카드→분할 스캐폴딩). nextQuestion은 과목별 문제 렌더러라 data가 정의한다.
+// social은 보기-좁히기 흐름이라 자체 answer/resolve/answerSplit로 오버라이드 — 이 함수들은 social에선 호출되지 않는다.
+// 과목별 차이는 data 상수로 주입: REVIEW_BTN(복습 버튼 라벨)·SPLIT_NUMERIC(분할 입력 숫자 키패드 여부).
+function answerMC(el, idx) {
+    if (game.phase !== 'question') return;
+    const val = game.currentQ.choices[idx];
+    game.lastAnswer = val;
+    const correct = val === game.currentQ.answer;
+    // 정답 보기 공개는 맞혔거나 재시도까지 쓴 뒤에만 (첫 오답엔 스스로 고칠 기회)
+    if (correct || game.retryUsed) {
+        document.querySelectorAll('.q-option').forEach(o => {
+            if (game.currentQ.choices[o.dataset.i] === game.currentQ.answer) o.classList.add('correct');
+        });
+    }
+    if (!correct) el.classList.add('wrong');
+    game.lastElapsed = Date.now() - (game.qShownAt || Date.now()); // 유창성: 출제→응답 경과(ms)
+    resolveAnswer(correct);
+}
+
+function answerInput() {
+    if (game.phase !== 'question') return;
+    const input = $('qInput');
+    const val = (input.value || '').replace(/[\s,]/g, '');
+    if (!val) { setDialog('답을 입력해 줘!'); return; }
+    game.lastAnswer = val;
+    game.lastElapsed = Date.now() - (game.qShownAt || Date.now()); // 유창성: 출제→응답 경과(ms)
+    resolveAnswer(val.toLowerCase() === String(game.currentQ.answer).toLowerCase());
+}
+
+function resolveAnswer(correct) {
+    game.phase = 'resolving';
+    // 유형별 학습 통계 누적 (트레이너 카드)
+    const statCat = (game.currentQ && game.currentQ.cat) || 'etc';
+    const st = game.stats[statCat] || (game.stats[statCat] = { c: 0, t: 0 });
+    st.t++; if (correct) st.c++;
+    updateReview(game.currentQ && game.currentQ.cat, correct && !game.retryUsed); // 간격 반복: 첫 시도 정답=승급, 그 외=박스0
+    markTier(correct); // 난이도(tier)별 첫시도 정답률 누적 — 라벨 보정 리포트용
+    if (correct) {
+        playSound('correct');
+        const sprite = $('enemySprite');
+        sprite.classList.remove('idle');
+        sprite.classList.add('hit');
+        setTimeout(() => { sprite.classList.remove('hit'); sprite.classList.add('idle'); }, 550);
+
+        game.combo++;
+        game.missStreak = 0;
+        gainProgress();
+
+        // 데미지: 메가 진화 중엔 2 (레이드는 단계 학습이라 항상 1)
+        const wasMega = game.mega;
+        const dmg = (game.mega && !game.enemy.raid) ? 2 : 1;
+        game.enemy.hp = Math.max(0, game.enemy.hp - dmg);
+
+        // 메가 진화 발동 체크 (메가스톤 보유 + 3콤보)
+        let megaMsg = '';
+        if (!game.mega && game.combo >= 3 && hasMegaStone() && game.enemy.hp > 0) {
+            activateMega();
+        } else if (game.combo === 3 && !hasMegaStone()) {
+            megaMsg = ' <span style="font-size:0.85rem; color:#888;">(메가스톤이 있다면 메가 진화했을 텐데... VMAX 레이드를 클리어하자!)</span>';
+        }
+
+        updateBattleUI();
+
+        if (game.enemy.hp <= 0) {
+            setDialog(`효과는 굉장했다! <span class="em">${game.enemy.name}</span>${ga(game.enemy.name)} 비틀거린다... 지금이 기회야!`);
+            readyCatch();
+        } else {
+            const hitMsg = wasMega && dmg === 2
+                ? `<b>메가 펀치!</b> 데미지 2! (남은 HP ${game.enemy.hp})`
+                : `명중! ${game.enemy.name}의 HP가 줄었다! (남은 HP ${game.enemy.hp})`;
+            const seCue = (!game.retryUsed && Math.random() < 0.2) ? selfExplainCue() : '';
+            setDialog(hitMsg + megaMsg + fluencyCue() + seCue);
+            setTimeout(nextQuestion, seCue ? 2200 : 1300); // 자기설명 유도 시 읽을 여유
+        }
+    } else {
+        playSound('wrong');
+        const firstMiss = !game.retryUsed;
+        let megaNote = '';
+
+        if (firstMiss) {
+            // 첫 오답에만 반격 연출 + 하트 차감 (재시도 후 또 틀려도 추가 차감 없음)
+            const enemy = $('enemySprite');
+            enemy.classList.remove('idle');
+            enemy.classList.add('attacking');
+            const player = $('playerSprite');
+            setTimeout(() => { player.classList.add('hit'); playSound('hit'); }, 280);
+            setTimeout(() => {
+                enemy.classList.remove('attacking'); enemy.classList.add('idle');
+                player.classList.remove('hit');
+            }, 700);
+
+            game.hearts--;
+            game.combo = 0;
+            game.missStreak = (game.missStreak || 0) + 1;
+            const megaBroke = game.mega;
+            if (game.mega) endMega();
+            updateBattleUI();
+            megaNote = megaBroke ? ' <b>메가 진화가 풀렸다...</b>' : '';
+        }
+
+        if (game.hearts <= 0) {
+            game.phase = 'rest';
+            setDialog(`정답은 <b>${fmtAns(game.currentQ.answer)}</b>. 후유, 좀 힘들었지? 그런데 ${game.enemy.name}${ga(game.enemy.name)} <b>도망가지 않고 너를 기다리고 있어</b>!`);
+            setTimeout(() => {
+                showPrincipleCard(`
+                    <button class="pixel-btn red" onclick="retryBattle()">&#x1F4AA; 기운 차리고 다시 도전!</button>
+                    <button class="pixel-btn blue" onclick="openSchool()">${REVIEW_BTN}</button>
+                    <button class="pixel-btn" onclick="goMap()">맵으로 돌아가기</button>`,
+                    null,
+                    '괜찮아! 틀린 만큼 강해지는 거야');
+            }, 1300);
+        } else if (firstMiss) {
+            // A'. 같은 유형 '변형' 1회 재시도: 정답은 아직 비밀! 새 숫자/보기로 원리를 다시 인출(힌트 동반).
+            // 같은 문제를 그대로 다시 보여주면(특히 MC는 오답 보기가 표시돼) 소거법으로 풀려 인출이 약해짐 → 변형으로 교체.
+            game.retryUsed = true;
+            game.forceCat = game.currentQ && game.currentQ.cat; // weightedQuestion이 같은 유형 변형을 우선 출제
+            const heartsLeft = game.hearts;
+            const cheer = pick(['괜찮아, 비슷한 문제로 다시!', '아깝다! 비슷한 걸로 한 번 더!', '거의 다 왔어, 비슷한 문제 도전!']);
+            setDialog(`${cheer}${megaNote} (하트 ${heartsLeft}개 남음)`);
+            setTimeout(() => {
+                nextQuestion();        // forceCat 변형 선택 + 과목별 렌더 (이 안에서 retryUsed=false 됨)
+                game.retryUsed = true; // 변형은 1회만 — 또 틀리면 2차 오답(정답·원리 공개)로
+                setDialog(`${cheer} (하트 ${heartsLeft}개 남음)`);
+                showHintLine();        // 변형의 힌트 — 첫 재시도 스캐폴딩 유지
+            }, 1300);
+        } else {
+            // C. 두 번째 오답: 정답 공개 + 원리/풀이 카드 (함정 오답이면 콕 집어 설명)
+            const trap = game.currentQ.traps && game.currentQ.traps[String(game.lastAnswer)];
+            const cheer = pick(['괜찮아, 틀리면서 배우는 거야!', '실수는 두뇌가 자라는 소리래!', '좋은 도전이었어!']);
+            const dlg = trap
+                ? `${cheer} (하트 ${game.hearts}개 남음)`
+                : `${cheer} 정답은 <b>${fmtAns(game.currentQ.answer)}</b>. (하트 ${game.hearts}개 남음)`;
+            setDialog(dlg);
+            // B. 분할 공격: 쪼갤 수 있는 문제면 차근차근 모드 제공
+            const splitBtn = (game.currentQ.steps && !game.enemy.raid)
+                ? `<button class="pixel-btn gold" onclick="startSplit()">&#x1F50D; 분할 공격!</button>` : '';
+            setTimeout(() => {
+                showPrincipleCard(
+                    `${splitBtn}<button class="pixel-btn blue" onclick="nextQuestion()">알겠어, 다시 공격!</button>`,
+                    trap || game.currentQ.principle,
+                    trap ? '함정에 걸렸어! 이건 잘 틀리는 부분이야' : null
+                );
+            }, 1300);
+        }
+    }
+}
+
+function renderSplitStep() {
+    const step = game.splitSteps[game.splitIdx];
+    const n = game.splitSteps.length;
+    setDialog(`&#x1F50D; <b>분할 공격</b> — 한 단계씩 차근차근! (${game.splitIdx + 1}/${n})`);
+    $('hintLine').className = 'hint-line'; $('hintLine').textContent = '';
+    $('questionArea').innerHTML = `<div class="q-card">${step.text}</div>
+        <div class="q-input-row">
+            <input type="text" class="q-input" id="splitInput" inputmode="${SPLIT_NUMERIC ? 'numeric' : ''}" placeholder="${step.placeholder || '답을 쓰세요'}" onkeydown="if(event.key==='Enter')answerSplit()">
+            <button class="pixel-btn red" onclick="answerSplit()">확인!</button>
+        </div>`;
+    $('battleActions').innerHTML = `<button class="pixel-btn gold" onclick="showSplitHint()">힌트</button>`;
+    setTimeout(() => { const i = $('splitInput'); if (i) i.focus(); }, 100);
+}
+
+function answerSplit() {
+    if (game.phase !== 'split') return;
+    const step = game.splitSteps[game.splitIdx];
+    const val = ($('splitInput').value || '').replace(/[\s,]/g, '');
+    if (!val) { setDialog('답을 입력해 줘!'); return; }
+    if (val.toLowerCase() === String(step.answer).toLowerCase()) {
+        playSound('correct');
+        game.splitIdx++;
+        if (game.splitIdx >= game.splitSteps.length) {
+            // 분할 완료 → 적에게 한 방 (학습 보조라 콤보/메가는 없음)
+            const sprite = $('enemySprite'); sprite.classList.remove('idle'); sprite.classList.add('hit');
+            setTimeout(() => { sprite.classList.remove('hit'); sprite.classList.add('idle'); }, 550);
+            game.enemy.hp = Math.max(0, game.enemy.hp - 1);
+            gainProgress();
+            game.phase = 'resolving';
+            let healMsg = '';
+            if (game.hearts < 3) { game.hearts++; healMsg = ' 끝까지 푼 보상으로 <b>하트 1개 회복</b>! ❤️'; }
+            updateBattleUI();
+            setDialog('&#x2728; 차근차근 풀어서 명중! 단계로 나누니 쉽지?' + healMsg);
+            setTimeout(() => {
+                if (game.enemy.hp <= 0) { setDialog(`${game.enemy.name}${ga(game.enemy.name)} 비틀거린다... 지금이 기회야!`); readyCatch(); }
+                else nextQuestion();
+            }, 1300);
+        } else {
+            renderSplitStep();
+        }
+    } else {
+        playSound('wrong');
+        setDialog('거의 다 왔어! 힌트를 보고 다시 해볼까?');
+        showSplitHint();
+    }
 }
 
 function ymdShift(n) { const d = new Date(); d.setDate(d.getDate() + n); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
+
+// ── 간격 반복(Leitner) — 유형별 복습 스케줄 (4게임 공통, 2026-06-17) ──
+// 정렬·비교가 필요해 날짜를 '일 번호'(epoch day) 정수로 다룬다. todayKey는 비패딩 문자열이라 대소 비교 불가.
+function dayNum(d) { return Math.floor(new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() / 86400000); }
+function todayNum() { return dayNum(new Date()); }
+
+// game.review 최초 접근 시 localStorage에서 지연 복원. save()도 이걸 거쳐 기록 → 로드 전 save가 덮어쓰지 않음.
+function reviewState() {
+    if (!game.review) { try { game.review = JSON.parse(localStorage.getItem(STORE + 'review')) || {}; } catch (e) { game.review = {}; } }
+    return game.review;
+}
+
+// 스케줄 갱신 — clean(첫 시도 정답)이면 박스 승급(간격↑), 아니면 박스0(곧 다시 복습). cat 없으면(레이드 단계 등) 무시.
+function updateReview(cat, clean) {
+    if (!cat) return;
+    pushRecent(clean); // 적응 난이도용 최근 성적 윈도(레이드 단계는 cat 없어 제외)
+    const R = reviewState();
+    const existing = R[cat];
+    const wasDue = !!(existing && existing.due <= todayNum()); // 오늘 복습 예정이던 유형인가 (신규 첫 등장은 복습 아님)
+    const r = existing || (R[cat] = { box: 0, due: todayNum() });
+    // 유창성: 기초-연산 유형은 '빠르고 정확'해야 승급. 느린 정답은 승급 보류(박스 유지 → 자동화될 때까지 더 자주).
+    if (!clean) r.box = 0;
+    else if (isFluencyCat(cat) && answerWasSlow()) { /* 느린 정답 — 박스 유지 */ }
+    else r.box = Math.min(r.box + 1, REVIEW_INTERVALS.length - 1);
+    r.due = todayNum() + REVIEW_INTERVALS[r.box];
+    r.seen = todayNum();
+    if (wasDue) markReviewProgress(); // 오늘 due였던 유형을 풀면 복습 미션 진척
+    save(); // 스케줄·미션 진척을 매 답안마다 영속(오답 경로엔 별도 save가 없으므로)
+}
+
+// 복습 미션 — 하루 시작 시 due였던 유형(reviewGoal)을 모두 다시 풀면 1회 보상.
+function markReviewProgress() {
+    const d = game.daily;
+    if (!d || !d.reviewGoal || d.reviewMissionDone) return;
+    d.reviewDone = (d.reviewDone || 0) + 1;
+    if (d.reviewDone >= d.reviewGoal) {
+        d.reviewMissionDone = true;
+        game.dust = (game.dust || 0) + 5;
+        toast('🔁 <b>오늘의 복습 완료!</b><br><span style="font-size:0.85rem;">진화의 돌 +5 🔮 · 약점을 다시 봤어, 최고야!</span>');
+    }
+}
+
+// 출제 우선순위 — 복습 due면 크게 가산(밀린 일수만큼↑), 그 위에 약한 유형(정답률 낮음) 가산.
+function reviewPriority(cat) {
+    if (!cat) return 0;
+    const r = reviewState()[cat];
+    const st = game.stats[cat];
+    const acc = (st && st.t >= 3) ? st.c / st.t : 1;   // 1=강함/정보없음, 0=약함
+    let p = 1 - acc;
+    if (r && r.due <= todayNum()) p += 2 + Math.min(todayNum() - r.due, 14) * 0.1;
+    return p;
+}
+
+// 오늘 복습 due인 유형 수 (맵 배너용).
+function reviewDueCount() {
+    const t = todayNum();
+    return Object.values(reviewState()).filter(r => r && r.due <= t).length;
+}
+
+// ── 적응 난이도 — 최근 성적(첫 시도 정답)으로 명목 티어를 ±1 (4게임 공통, 2026-06-18) ──
+// 최근 RECENT_WINDOW문제 윈도(game.recent). 표본이 차면 잘함→+1·어려워함→-1, area 티어 범위로 클램프.
+// 세션 간 영속(2026-06-18): 어제 버거워했으면 오늘도 낮은 tier에서 시작 → '열 때마다 다시 어려움'을 제거.
+// (수학 회피 대응: 적응 완화가 6문제 전에 그만두던 아이에게 한 번도 작동 못 하던 문제 해결.)
+function recentState() {
+    if (!game.recent) { try { game.recent = JSON.parse(localStorage.getItem(STORE + 'recent')) || []; } catch (e) { game.recent = []; } }
+    return game.recent;
+}
+function pushRecent(clean) {
+    const r = recentState();
+    r.push(clean ? 1 : 0);
+    if (r.length > RECENT_WINDOW) r.shift();
+}
+
+// 자기설명 프롬프트(파일럿, 2026-06-18) — 정답 직후 가끔 "왜?"를 스스로 설명하도록 유도하는 한 줄.
+// 강제·보상·페이즈 변화 없음(전투 루프 무중단). 과목 데이터 플래그 SELF_EXPLAIN로 켠다(현재 math 파일럿).
+// 효과가 좋으면 강제 2지선다(원리 고르기)로 확장. typeof 가드라 플래그 없는 과목은 자동 비활성.
+function selfExplainCue() {
+    if (!(typeof SELF_EXPLAIN !== 'undefined' && SELF_EXPLAIN)) return '';
+    if (!(game.currentQ && game.currentQ.principle)) return '';
+    return '<br><span style="font-size:.85rem;color:#5b8a3a;">💡 왜 이게 답일까? 머릿속으로 한 번 설명해 봐!</span>';
+}
+
+// 유창성(자동화) — 기초-연산 유형만(과목 data FLUENCY_CATS). 플래그 없는 과목은 자동 비대상.
+function isFluencyCat(cat) {
+    return typeof FLUENCY_CATS !== 'undefined' && Array.isArray(FLUENCY_CATS) && FLUENCY_CATS.indexOf(cat) >= 0;
+}
+// 느린 정답인가 — 레이드(단계 학습)는 비적용, qShownAt 없으면 빠른 것으로 간주.
+function answerWasSlow() {
+    if (game.enemy && game.enemy.raid) return false;
+    return (game.lastElapsed || 0) > FLUENCY_MS;
+}
+// 빠르고 정확한 기초-연산 정답에 주는 긍정 한 줄(무압박 보상).
+function fluencyCue() {
+    if (game.retryUsed || !(game.currentQ && isFluencyCat(game.currentQ.cat)) || answerWasSlow()) return '';
+    return ' <span style="font-size:.85rem;color:#c77;">⚡ 빠르고 정확!</span>';
+}
+
+function effectiveTier(tier) {
+    const r = recentState();
+    if (r.length < RECENT_WINDOW) return tier; // 표본 부족 → 명목 티어
+    const acc = r.reduce((a, b) => a + b, 0) / r.length;
+    const maxT = Math.max(...Object.values(AREAS).map(a => a.tier));
+    if (acc >= 0.85) return Math.min(tier + 1, maxT); // 잘함 → 한 단계 도전
+    if (acc <= 0.4) return Math.max(tier - 1, 1);      // 어려워함 → 한 단계 완화
+    return tier;
+}

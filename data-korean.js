@@ -112,7 +112,7 @@ const SYN = [
     { w:'말하다', a:'이야기하다', d:['듣다','웃다','달리다'] },
     { w:'참다', a:'견디다', d:['포기하다','울다','웃다'] },
     { w:'깨끗하다', a:'말끔하다', d:['지저분하다','복잡하다','시끄럽다'] },
-    { w:'갑자기', a:'별안간', d:['천천히','가끔','드디어'] },
+    { w:'춥다', a:'쌀쌀하다', d:['덥다','따뜻하다','뜨겁다'] },
     { w:'바라다', a:'원하다', d:['미루다','잊다','버리다'] },
     { w:'빠르다', a:'날쌔다', d:['느리다','무겁다','둔하다'] },
     { w:'고치다', a:'수리하다', d:['망가뜨리다','버리다','감추다'] },
@@ -401,7 +401,7 @@ const PROVERB = [
     { p:'세 살 버릇 여든까지 간다', m:'어릴 때 든 버릇은 늙어서도 고치기 어렵다' },
     { p:'빈 수레가 요란하다', m:'잘 알지 못하는 사람이 더 시끄럽게 떠든다' },
     { p:'가는 말이 고와야 오는 말이 곱다', m:'내가 남에게 좋게 말해야 남도 나에게 좋게 한다' },
-    { p:'공든 탑이 무너지랴', m:'정성을 다한 일은 헛되지 않는다' },
+    { p:'열 번 찍어 안 넘어가는 나무 없다', m:'꾸준히 노력하면 어려운 일도 이룰 수 있다' },
     { p:'호랑이도 제 말 하면 온다', m:'마침 이야기하던 사람이 나타난다' },
     { p:'낮말은 새가 듣고 밤말은 쥐가 듣는다', m:'아무도 없는 데서 한 말도 남에게 전해지니 말조심해야 한다' },
     { p:'콩 심은 데 콩 나고 팥 심은 데 팥 난다', m:'원인에 맞는 결과가 생긴다' },
@@ -477,13 +477,13 @@ const READING = [
       detail:{ q:'책을 읽으면 풍부해진다고 한 것은?', a:'상상력', d:['키','시력'] } },
     { p:['꾸준한 운동은 건강에 좋습니다.','운동을 하면 몸이 튼튼해집니다.','기분도 한결 좋아집니다.'], c:0,
       detail:{ q:'운동을 하면 좋아진다고 글에 나온 것은?', a:'기분', d:['성적','시력'] } },
-    { p:['강낭콩은 알맞은 조건이 갖춰지면 잘 자랍니다.','따뜻한 곳에 두고 물을 주면 며칠 뒤에 싹이 틉니다.','시간이 지나면 줄기가 길어지고 잎도 넓어집니다.'], c:0,
+    { p:['강낭콩은 기르기 쉬운 식물입니다.','따뜻한 곳에 물을 주면 며칠 만에 싹이 틉니다.','싹이 난 뒤에는 줄기가 쑥쑥 자라 잎도 넓어집니다.'], c:0,
       detail:{ q:'강낭콩에 물을 주면 며칠 뒤에 트는 것은?', a:'싹', d:['꽃','열매'] } },
     { p:['친구와 사이좋게 지내려면 노력이 필요합니다.','고운 말을 쓰고 서로 양보해야 합니다.','약속을 잘 지키는 것도 중요합니다.'], c:0,
       detail:{ q:'친구와 사이좋게 지내는 방법으로 글에 나온 것은?', a:'고운 말 쓰기', d:['큰 소리로 다투기','약속 어기기'] } },
     { p:['물은 소중한 자원이라 아껴 써야 합니다.','양치할 때는 컵을 사용합시다.','쓰지 않는 수도는 꼭 잠급시다.'], c:0,
       detail:{ q:'물을 아끼는 방법으로 알맞은 것은?', a:'양치할 때 컵 사용하기', d:['수도를 계속 틀어 놓기','물을 함부로 쓰기'] } },
-    { p:['가을이 되면 단풍이 곱게 물듭니다.','나뭇잎은 빨강과 노랑으로 변합니다.','산과 들이 알록달록 가을 옷으로 갈아입습니다.'], c:0,
+    { p:['가을이 되면 나뭇잎이 곱게 물듭니다.','날씨가 추워지면 잎이 빨강과 노랑으로 바뀝니다.','그래서 산과 들이 알록달록해집니다.'], c:0,
       detail:{ q:'가을에 나뭇잎이 변하는 색으로 글에 나온 것은?', a:'빨강과 노랑', d:['파랑과 보라','검정과 하양'] } },
     { p:['손을 깨끗이 씻으면 병을 예방할 수 있습니다.','밖에서 돌아오면 손을 씻어야 합니다.','비누로 꼼꼼히 씻는 것이 좋습니다.'], c:0,
       detail:{ q:'병을 예방하려면 어떻게 해야 한다고 했나요?', a:'손을 깨끗이 씻는다', d:['손을 씻지 않는다','물로만 살짝 헹군다'] } }
@@ -906,30 +906,6 @@ function nextQuestion() {
 
 
 
-function answerMC(el, idx) {
-    if (game.phase !== 'question') return;
-    const val = game.currentQ.choices[idx];
-    game.lastAnswer = val;
-    const correct = val === game.currentQ.answer;
-    // 정답 보기 공개는 맞혔거나 재시도까지 쓴 뒤에만 (첫 오답엔 스스로 고칠 기회)
-    if (correct || game.retryUsed) {
-        document.querySelectorAll('.q-option').forEach(o => {
-            if (game.currentQ.choices[o.dataset.i] === game.currentQ.answer) o.classList.add('correct');
-        });
-    }
-    if (!correct) el.classList.add('wrong');
-    resolveAnswer(correct);
-}
-
-function answerInput() {
-    if (game.phase !== 'question') return;
-    const input = $('qInput');
-    const val = (input.value || '').replace(/[\s,]/g, '');
-    if (!val) { setDialog('답을 입력해 줘!'); return; }
-    game.lastAnswer = val;
-    resolveAnswer(val.toLowerCase() === String(game.currentQ.answer).toLowerCase());
-}
-
 // ════ 서술형(논술) 처리 — 조건 자동 확인 + 자기확인 폴백, 하트 차감 없음 ════
 // 서술형 AI 채점 — 동일 origin 로컬 /grade 호출. 서버 없거나 폴백 신호면 null → 객관조건 폴백.
 async function gradeWriteAI(q, val) {
@@ -1029,173 +1005,10 @@ function writeContinue() {
     }
 }
 
-// ════ 정답 처리 ════
-function resolveAnswer(correct) {
-    game.phase = 'resolving';
-    // 유형별 학습 통계 누적 (트레이너 카드)
-    const statCat = (game.currentQ && game.currentQ.cat) || 'etc';
-    const st = game.stats[statCat] || (game.stats[statCat] = { c: 0, t: 0 });
-    st.t++; if (correct) st.c++;
-    if (correct) {
-        playSound('correct');
-        const sprite = $('enemySprite');
-        sprite.classList.remove('idle');
-        sprite.classList.add('hit');
-        setTimeout(() => { sprite.classList.remove('hit'); sprite.classList.add('idle'); }, 550);
-
-        game.combo++;
-        game.missStreak = 0;
-        gainProgress();
-
-        // 데미지: 메가 진화 중엔 2 (레이드는 단계 학습이라 항상 1)
-        const wasMega = game.mega;
-        const dmg = (game.mega && !game.enemy.raid) ? 2 : 1;
-        game.enemy.hp = Math.max(0, game.enemy.hp - dmg);
-
-        // 메가 진화 발동 체크 (메가스톤 보유 + 3콤보)
-        let megaMsg = '';
-        if (!game.mega && game.combo >= 3 && hasMegaStone() && game.enemy.hp > 0) {
-            activateMega();
-        } else if (game.combo === 3 && !hasMegaStone()) {
-            megaMsg = ' <span style="font-size:0.85rem; color:#888;">(메가스톤이 있다면 메가 진화했을 텐데... VMAX 레이드를 클리어하자!)</span>';
-        }
-
-        updateBattleUI();
-
-        if (game.enemy.hp <= 0) {
-            setDialog(`효과는 굉장했다! <span class="em">${game.enemy.name}</span>${ga(game.enemy.name)} 비틀거린다... 지금이 기회야!`);
-            readyCatch();
-        } else {
-            const hitMsg = wasMega && dmg === 2
-                ? `<b>메가 펀치!</b> 데미지 2! (남은 HP ${game.enemy.hp})`
-                : `명중! ${game.enemy.name}의 HP가 줄었다! (남은 HP ${game.enemy.hp})`;
-            setDialog(hitMsg + megaMsg);
-            setTimeout(nextQuestion, 1300);
-        }
-    } else {
-        playSound('wrong');
-        const firstMiss = !game.retryUsed;
-        let megaNote = '';
-
-        if (firstMiss) {
-            // 첫 오답에만 반격 연출 + 하트 차감 (재시도 후 또 틀려도 추가 차감 없음)
-            const enemy = $('enemySprite');
-            enemy.classList.remove('idle');
-            enemy.classList.add('attacking');
-            const player = $('playerSprite');
-            setTimeout(() => { player.classList.add('hit'); playSound('hit'); }, 280);
-            setTimeout(() => {
-                enemy.classList.remove('attacking'); enemy.classList.add('idle');
-                player.classList.remove('hit');
-            }, 700);
-
-            game.hearts--;
-            game.combo = 0;
-            game.missStreak = (game.missStreak || 0) + 1;
-            const megaBroke = game.mega;
-            if (game.mega) endMega();
-            updateBattleUI();
-            megaNote = megaBroke ? ' <b>메가 진화가 풀렸다...</b>' : '';
-        }
-
-        if (game.hearts <= 0) {
-            game.phase = 'rest';
-            setDialog(`정답은 <b>${fmtAns(game.currentQ.answer)}</b>. 후유, 좀 힘들었지? 그런데 ${game.enemy.name}${ga(game.enemy.name)} <b>도망가지 않고 너를 기다리고 있어</b>!`);
-            setTimeout(() => {
-                showPrincipleCard(`
-                    <button class="pixel-btn red" onclick="retryBattle()">&#x1F4AA; 기운 차리고 다시 도전!</button>
-                    <button class="pixel-btn blue" onclick="openSchool()">&#x1F4D2; 학습 노트 보기</button>
-                    <button class="pixel-btn" onclick="goMap()">맵으로 돌아가기</button>`,
-                    null,
-                    '괜찮아! 틀린 만큼 강해지는 거야');
-            }, 1300);
-        } else if (firstMiss) {
-            // A'. 같은 문제 1회 재시도: 정답은 아직 비밀! 힌트와 함께 스스로 고칠 기회
-            game.retryUsed = true;
-            const cheer = pick(['괜찮아, 한 번 더 생각해 보자!', '아깝다! 다시 도전!', '거의 다 왔어, 한 번만 더!']);
-            setDialog(`${cheer} 같은 문제 <b>재도전</b>!${megaNote} (하트 ${game.hearts}개 남음)`);
-            setTimeout(() => {
-                game.phase = 'question';
-                showHintLine();
-                const input = $('qInput');
-                if (input) { input.value = ''; input.focus(); }
-            }, 1300);
-        } else {
-            // C. 두 번째 오답: 정답 공개 + 원리/풀이 카드 (함정 오답이면 콕 집어 설명)
-            const trap = game.currentQ.traps && game.currentQ.traps[String(game.lastAnswer)];
-            const cheer = pick(['괜찮아, 틀리면서 배우는 거야!', '실수는 두뇌가 자라는 소리래!', '좋은 도전이었어!']);
-            const dlg = trap
-                ? `${cheer} (하트 ${game.hearts}개 남음)`
-                : `${cheer} 정답은 <b>${fmtAns(game.currentQ.answer)}</b>. (하트 ${game.hearts}개 남음)`;
-            setDialog(dlg);
-            // B. 분할 공격: 쪼갤 수 있는 문제면 차근차근 모드 제공
-            const splitBtn = (game.currentQ.steps && !game.enemy.raid)
-                ? `<button class="pixel-btn gold" onclick="startSplit()">&#x1F50D; 분할 공격!</button>` : '';
-            setTimeout(() => {
-                showPrincipleCard(
-                    `${splitBtn}<button class="pixel-btn blue" onclick="nextQuestion()">알겠어, 다시 공격!</button>`,
-                    trap || game.currentQ.principle,
-                    trap ? '함정에 걸렸어! 이건 잘 틀리는 부분이야' : null
-                );
-            }, 1300);
-        }
-    }
-}
-
-// ════ 원리 카드 (오답 직후 = 배움의 골든타임) ════
-
-
-// ════ 재도전: 하트가 다 닳아도 포켓몬은 기다려 준다 (좌절 방지) ════
-
-
-// ════ B. 분할 공격: 한 문제를 단계별로 차근차근 (스캐폴딩) ════
-
-function renderSplitStep() {
-    const step = game.splitSteps[game.splitIdx];
-    const n = game.splitSteps.length;
-    setDialog(`&#x1F50D; <b>분할 공격</b> — 한 단계씩 차근차근! (${game.splitIdx + 1}/${n})`);
-    $('hintLine').className = 'hint-line'; $('hintLine').textContent = '';
-    $('questionArea').innerHTML = `<div class="q-card">${step.text}</div>
-        <div class="q-input-row">
-            <input type="text" class="q-input" id="splitInput" placeholder="${step.placeholder || '답을 쓰세요'}" onkeydown="if(event.key==='Enter')answerSplit()">
-            <button class="pixel-btn red" onclick="answerSplit()">확인!</button>
-        </div>`;
-    $('battleActions').innerHTML = `<button class="pixel-btn gold" onclick="showSplitHint()">힌트</button>`;
-    setTimeout(() => { const i = $('splitInput'); if (i) i.focus(); }, 100);
-}
-
-function answerSplit() {
-    if (game.phase !== 'split') return;
-    const step = game.splitSteps[game.splitIdx];
-    const val = ($('splitInput').value || '').replace(/[\s,]/g, '');
-    if (!val) { setDialog('답을 입력해 줘!'); return; }
-    if (val.toLowerCase() === String(step.answer).toLowerCase()) {
-        playSound('correct');
-        game.splitIdx++;
-        if (game.splitIdx >= game.splitSteps.length) {
-            // 분할 완료 → 적에게 한 방 (학습 보조라 콤보/메가는 없음)
-            const sprite = $('enemySprite'); sprite.classList.remove('idle'); sprite.classList.add('hit');
-            setTimeout(() => { sprite.classList.remove('hit'); sprite.classList.add('idle'); }, 550);
-            game.enemy.hp = Math.max(0, game.enemy.hp - 1);
-            gainProgress();
-            game.phase = 'resolving';
-            let healMsg = '';
-            if (game.hearts < 3) { game.hearts++; healMsg = ' 끝까지 푼 보상으로 <b>하트 1개 회복</b>! ❤️'; }
-            updateBattleUI();
-            setDialog('&#x2728; 차근차근 풀어서 명중! 단계로 나누니 쉽지?' + healMsg);
-            setTimeout(() => {
-                if (game.enemy.hp <= 0) { setDialog(`${game.enemy.name}${ga(game.enemy.name)} 비틀거린다... 지금이 기회야!`); readyCatch(); }
-                else nextQuestion();
-            }, 1300);
-        } else {
-            renderSplitStep();
-        }
-    } else {
-        playSound('wrong');
-        setDialog('거의 다 왔어! 힌트를 보고 다시 해볼까?');
-        showSplitHint();
-    }
-}
+// ════ 학습 루프(answerMC·answerInput·resolveAnswer·renderSplitStep·answerSplit)는 engine.js 공통 ════
+// 과목별 차이만 상수로 주입: 복습 버튼 라벨 / 분할 입력 숫자 키패드 여부.
+const REVIEW_BTN = '&#x1F4D2; 학습 노트 보기';
+const SPLIT_NUMERIC = false;
 
 // ════ 포획 ════
 
