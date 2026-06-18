@@ -295,9 +295,27 @@ for (const g of GAMES) {
       function bad(m){ if(__BAD__.length<8) __BAD__.push(m); }
       function leak(m){ if(__LEAK__.length<6 && __LEAK__.indexOf(m)<0) __LEAK__.push(m); }
       function noTag(s){ return String(s).replace(/<[^>]+>/g,''); }
+      // ── 정답 정확성 오라클(독립 재계산) ──
+      // 생성기/은행이 만든 답을 '믿지 않고' 텍스트의 산술을 직접 재계산해 대조한다.
+      // 오탐 0 지향: 완전한 'NUM op NUM = NUM'(또는 '= ?')만 검사, ÷ 비정수(나머지식)는 스킵.
+      function _num(s){ return Number(String(s).replace(/,/g,'')); }
+      function _ev(a,op,b){ return op==='×'?a*b : op==='÷'?((b!==0&&a%b===0)?a/b:null) : op==='+'?a+b : (a-b); }
+      function chkEq(blob, who){            // 텍스트 속 모든 완전식을 재계산해 대조
+        var re=/(\\d[\\d,]*)\\s*([×÷+−-])\\s*(\\d[\\d,]*)\\s*=\\s*(\\d[\\d,]*)/g, m;
+        while((m=re.exec(blob))){ var v=_ev(_num(m[1]),m[2],_num(m[3])); if(v===null) continue;
+          if(v!==_num(m[4])) bad(who+' 수식오류: '+m[1]+m[2]+m[3]+'='+m[4]+' (실제 '+v+')'); }
+      }
+      function chkAns(text, answer, who){   // 'NUM op NUM = ?' 문제는 answer 필드를 독립 재계산해 대조
+        if(answer==null) return; var a2=_num(answer); if(isNaN(a2)) return;
+        var m=/(\\d[\\d,]*)\\s*([×÷+−-])\\s*(\\d[\\d,]*)\\s*=\\s*\\?/.exec(text); if(!m) return;
+        var v=_ev(_num(m[1]),m[2],_num(m[3])); if(v===null) return;
+        if(v!==a2) bad(who+' 정답오라클: "'+m[1]+m[2]+m[3]+'=?" 답='+answer+' (실제 '+v+')');
+      }
       if (typeof genQuestion === 'function') {
         for (var n=0;n<2000;n++){
-          var tier=1+(n%5), roll=n%37, q;
+          // roll은 genQuestion이 0~1 분수로 비교(<0.4 등)하므로 분수로 넘긴다.
+          // (정수면 0과 ≥1뿐이라 각 tier의 중간 확률분기가 한 번도 실행 안 됨 — 커버리지 구멍)
+          var tier=1+(n%5), roll=(n%37)/37, q;
           try { q = genQuestion(tier, roll); } catch(e){ bad('genQuestion(t'+tier+',r'+roll+') throw: '+e.message); continue; }
           if (!q || typeof q!=='object'){ bad('t'+tier+' r'+roll+': 반환 없음'); continue; }
           if (!q.text || typeof q.text!=='string'){ bad('t'+tier+' r'+roll+': text 없음'); }
@@ -314,6 +332,14 @@ for (const g of GAMES) {
             if (last && last.answer!=null && q.answer!=null && String(last.answer)!==String(q.answer))
               bad('분할 마지막단계 answer('+last.answer+')≠문제 answer('+q.answer+')');
           }
+          // 정답 정확성: 텍스트의 산술을 독립 재계산해 answer/해설과 대조
+          var who='t'+tier+' r'+roll;
+          chkAns(noTag(q.text||''), q.answer, who);
+          chkEq(noTag([q.text,q.hint,q.solution,q.principle].filter(Boolean).join(' || ')), who);
+          if (Array.isArray(q.steps)) for (var si=0; si<q.steps.length; si++){ var st=q.steps[si];
+            chkAns(noTag(st.text||''), st.answer, who+' step'+si);
+            chkEq(noTag([st.text,st.hint,st.solution].filter(Boolean).join(' || ')), who+' step'+si); }
+          if (q.traps) for (var tk in q.traps) chkEq(noTag(String(q.traps[tk])), who+' trap');
         }
       } else if (typeof drawQuestion === 'function') {
         // social: 개념 5지선다(drawQuestion(area) → {q,choices,expl,cat}). choices[0]=정답(출제 시 셔플).
@@ -329,6 +355,7 @@ for (const g of GAMES) {
           if (!q.cat) bad(a+': cat 없음');
           else if (typeof PRINCIPLES!=='undefined' && !PRINCIPLES[q.cat]) bad(a+': cat '+q.cat+' 원리카드 매핑 없음');
           if (q.q && q.choices && noTag(q.q).indexOf(String(q.choices[0]))>=0) leak(a+' 정답 노출: "'+q.choices[0]+'" ∈ 문제 "'+noTag(q.q).slice(0,28)+'"');
+          chkEq(noTag([q.q,q.expl].filter(Boolean).join(' || ')), a); // 사회 지문/해설 속 완전식 검산(연도·수치)
         }
       } else { __ERR__ = 'genQuestion/drawQuestion 없음'; return; }
     })();

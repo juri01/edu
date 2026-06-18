@@ -170,6 +170,14 @@ python3 -c "import re;open('/tmp/c.js','w').write('\n'.join(re.findall(r'<script
 #     - 모든 문항: text·hint·principle·solution 필드 완비
 #     - steps(분할): 마지막 단계 answer == 문제 answer
 #     - 서술형(write): model이 자기 조건(minLen·must·needObject·needEnding)을 100% 충족
+#     - 정답 정확성 오라클(2026-06-18): 생성기/은행의 답을 '믿지 않고' 텍스트의 산술을 독립 재계산해 대조.
+#         · chkAns: 'NUM op NUM = ?' 문제는 answer 필드를 재계산 대조(보기·steps 없는 입력형도 커버)
+#         · chkEq : 모든 필드(text·hint·solution·principle·steps·traps)의 완전식 'NUM op NUM = NUM'을 전부 재계산
+#                   → 해설/원리의 틀린 등식(아이에게 오개념 학습)까지 잡음. 기존 검사 사각지대.
+#         · 오탐 0 지향: 완전식만 검사, ÷는 정수일 때만(나머지식 '··· '는 스킵). 4과목×2000회 오탐 0 확인.
+#         · ⚠️ 함정: 스모크 harness가 템플릿 리터럴이라 정규식 백슬래시는 이중(\\d·\\s·\\?). 단일이면 무음 no-op.
+#     - ⚠️ roll은 분수로(=(n%37)/37): genQuestion이 roll<0.4 식으로 0~1 비교 → 정수로 넘기면
+#         각 tier의 첫·마지막 분기만 실행되고 중간 확률분기는 한 번도 검증 안 됨(2026-06-18 수정).
 ```
 스모크 추출 팁: 헬퍼(`const ri =`…`const fmtAns`)와 콘텐츠 블록(`const WORDS`/은행 ~ `// ════ 게임 상태`)만 떼어 node로 eval하면 DOM 없이 생성기를 검사할 수 있다. (eval 안의 `const`는 바깥에서 이름으로 못 읽으니, 검사 코드를 같은 파일에 이어 붙여 한 스코프로 실행.)
 
