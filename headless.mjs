@@ -229,6 +229,16 @@ function runSubject(key) {
     ok(Array.isArray(G().recent) && G().recent[G().recent.length - 1] === 1, '적응난이도: 답안이 최근 성적 윈도에 기록');
   } catch (e) { fail++; console.log('  ❌ 적응 난이도 throw:', e.message); }
 
+  // ── 10) 변형 재시도: forceCat이 있으면 같은 유형 우선 출제 + 1회 소비 ──
+  // (같은 유형 보장은 best-effort: 24샘플 후 reviewPriority 폴백. 여기선 기전·소비를 결정적으로 검증.)
+  try {
+    G().briefed.add('cave'); G().caught = new Set(); ctx.enterArea('cave');
+    G().forceCat = G().currentQ.cat;
+    const wq = ctx.weightedQuestion(ctx.AREAS.cave.tier);
+    ok(wq && typeof wq.cat === 'string', '변형재시도: weightedQuestion 유효 문항 반환');
+    ok(G().forceCat == null, '변형재시도: forceCat 1회 소비(다음은 일반 출제)');
+  } catch (e) { fail++; console.log('  ❌ 변형 재시도 throw:', e.message); }
+
   return { pass, fail };
 }
 

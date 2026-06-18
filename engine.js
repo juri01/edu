@@ -669,6 +669,9 @@ function updateMapUI() {
 function weightedQuestion(tier) {
     // 적응 난이도: 일반 야생만 최근 성적으로 ±1 조정. 테라(유형 고정)·레이드(단계 학습)는 명목 티어 유지.
     const t = (game.enemy && (game.enemy.tera || game.enemy.raid)) ? tier : effectiveTier(tier);
+    // 변형 재시도: forceCat이 있으면 같은 유형(새 숫자/보기)을 우선 출제하고 1회 소비. 못 찾으면 일반 가중으로 폴백(폴백도 reviewPriority가 그 유형을 선호).
+    const force = game.forceCat; game.forceCat = null;
+    if (force) { for (let i = 0; i < 24; i++) { const q = genQuestion(t); if (q.cat === force) return q; } }
     const cand = [genQuestion(t), genQuestion(t), genQuestion(t)];
     if (Math.random() < 0.2) return cand[0];
     let best = cand[0], bs = reviewPriority(best.cat);
@@ -788,15 +791,18 @@ function resolveAnswer(correct) {
                     '괜찮아! 틀린 만큼 강해지는 거야');
             }, 1300);
         } else if (firstMiss) {
-            // A'. 같은 문제 1회 재시도: 정답은 아직 비밀! 힌트와 함께 스스로 고칠 기회
+            // A'. 같은 유형 '변형' 1회 재시도: 정답은 아직 비밀! 새 숫자/보기로 원리를 다시 인출(힌트 동반).
+            // 같은 문제를 그대로 다시 보여주면(특히 MC는 오답 보기가 표시돼) 소거법으로 풀려 인출이 약해짐 → 변형으로 교체.
             game.retryUsed = true;
-            const cheer = pick(['괜찮아, 한 번 더 생각해 보자!', '아깝다! 다시 도전!', '거의 다 왔어, 한 번만 더!']);
-            setDialog(`${cheer} 같은 문제 <b>재도전</b>!${megaNote} (하트 ${game.hearts}개 남음)`);
+            game.forceCat = game.currentQ && game.currentQ.cat; // weightedQuestion이 같은 유형 변형을 우선 출제
+            const heartsLeft = game.hearts;
+            const cheer = pick(['괜찮아, 비슷한 문제로 다시!', '아깝다! 비슷한 걸로 한 번 더!', '거의 다 왔어, 비슷한 문제 도전!']);
+            setDialog(`${cheer}${megaNote} (하트 ${heartsLeft}개 남음)`);
             setTimeout(() => {
-                game.phase = 'question';
-                showHintLine();
-                const input = $('qInput');
-                if (input) { input.value = ''; input.focus(); }
+                nextQuestion();        // forceCat 변형 선택 + 과목별 렌더 (이 안에서 retryUsed=false 됨)
+                game.retryUsed = true; // 변형은 1회만 — 또 틀리면 2차 오답(정답·원리 공개)로
+                setDialog(`${cheer} (하트 ${heartsLeft}개 남음)`);
+                showHintLine();        // 변형의 힌트 — 첫 재시도 스캐폴딩 유지
             }, 1300);
         } else {
             // C. 두 번째 오답: 정답 공개 + 원리/풀이 카드 (함정 오답이면 콕 집어 설명)
