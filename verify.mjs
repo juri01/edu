@@ -11,13 +11,15 @@
 //       node verify.mjs --quiet    (요약만)
 // 종료코드: FAIL 있으면 1, 아니면 0.
 
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { createHash } from 'node:crypto';
 import vm from 'node:vm';
 
 const ROOT = dirname(fileURLToPath(import.meta.url));
 const QUIET = process.argv.includes('--quiet');
+const BLESS = process.argv.includes('--bless'); // 사실 검수(§5-2) 완료 후 현재 콘텐츠를 '검수됨'으로 박제
 
 // ── 게임 정의 ──────────────────────────────────────────────
 // 기준 게임(canonical)은 math — 엔진 드리프트를 이것 대비로 본다.
@@ -371,6 +373,50 @@ for (const g of GAMES) {
     }
   } catch (e) {
     add('SKIP', 'smoke', `${g.key}: 콘텐츠 eval 불가 — ${e.message.split('\n')[0]}`);
+  }
+}
+
+// ═══════════════════════════════════════════════════════════
+// 검사 7: 사실 검수 신선도 (WARN — 콘텐츠가 검수 이후 변경됨)
+//   §5-2 사실 검수는 일회성·비재현이라 "고친 뒤 재검수했는지" 추적이 안 됐다.
+//   과목별 '콘텐츠 영역'(문제 생성기·은행, 게임상태 마커 이전) 해시를 factcheck.json에
+//   검수일과 함께 박제 → 해시가 바뀌면 재검수 필요 신호. WARN(커밋 차단 안 함, 사람 판단).
+//   검수 완료 후: node verify.mjs --bless 로 현재 상태를 '검수됨'으로 갱신.
+// ═══════════════════════════════════════════════════════════
+{
+  const FACTCHECK_FILE = join(ROOT, 'factcheck.json');
+  // 콘텐츠 영역 = data-<key>.js 시작 ~ '게임 상태' 마커(social은 game 선언) 직전. 엔진은 제외(엔진 변경은 검수 무관).
+  const contentSliceOf = (key, src) => {
+    const cut = src.search(key === 'social' ? /(?:const|let|var)\s+game\s*=/ : /════ 게임 상태/);
+    return cut > 0 ? src.slice(0, cut) : src;
+  };
+  const cur = {};
+  for (const g of GAMES) {
+    let src; try { src = readFileSync(join(ROOT, `data-${g.key}.js`), 'utf8'); }
+    catch { add('SKIP', 'factcheck', `${g.key}: data-${g.key}.js 없음`); continue; }
+    cur[g.key] = createHash('sha256').update(contentSliceOf(g.key, src)).digest('hex').slice(0, 16);
+  }
+  let manifest = {};
+  try { manifest = JSON.parse(readFileSync(FACTCHECK_FILE, 'utf8')); } catch {}
+
+  if (BLESS) {
+    const today = new Date().toISOString().slice(0, 10);
+    const out = { _doc: '사실 검수(§5-2) 박제. 콘텐츠 해시가 바뀌면 verify가 재검수 WARN. 검수 후 `node verify.mjs --bless`로 갱신.', subjects: {} };
+    for (const g of GAMES) if (cur[g.key]) {
+      const prev = manifest.subjects?.[g.key] || {};
+      out.subjects[g.key] = { sha: cur[g.key], verifiedAt: today, by: prev.by || '사람검수', note: prev.note || '' };
+    }
+    writeFileSync(FACTCHECK_FILE, JSON.stringify(out, null, 2) + '\n');
+    console.log(`✅ factcheck.json 갱신 (${today}) — ${Object.keys(out.subjects).length}개 과목 콘텐츠를 검수됨으로 박제`);
+    process.exit(0);
+  }
+
+  for (const g of GAMES) {
+    if (!cur[g.key]) continue;
+    const rec = manifest.subjects?.[g.key];
+    if (!rec) add('WARN', 'factcheck', `${g.key}: 검수 기록 없음 — §5-2 사실 검수 후 'node verify.mjs --bless'`);
+    else if (rec.sha !== cur[g.key]) add('WARN', 'factcheck', `${g.key}: 콘텐츠가 검수(${rec.verifiedAt}) 이후 변경됨 — 재검수 후 'node verify.mjs --bless'`);
+    else if (!QUIET) add('OK', 'factcheck', `${g.key}: 사실 검수 최신 (${rec.verifiedAt})`);
   }
 }
 
