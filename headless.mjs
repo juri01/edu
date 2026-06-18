@@ -190,10 +190,11 @@ function runSubject(key) {
     G().caught.add(25); G().dust = 5; G().daily = { date: 'x', streak: 1, best: 1, target: 12, count: 3, done: false };
     ctx.save();
     const keys = Object.keys(sb.localStorage._m);
-    ok(keys.length === 12 && keys.every(k => k.startsWith(cfg.prefix)), `save: 12키 전부 ${cfg.prefix} 프리픽스`);
+    ok(keys.length === 13 && keys.every(k => k.startsWith(cfg.prefix)), `save: 13키 전부 ${cfg.prefix} 프리픽스`);
     ok(JSON.parse(sb.localStorage._m[cfg.prefix + 'dex']).includes(25), 'save: 잡은 도감 id 기록·재로드 가능');
     ok(cfg.prefix + 'review' in sb.localStorage._m, 'save: 간격 반복 스케줄(review) 키 저장');
     ok(cfg.prefix + 'tierStats' in sb.localStorage._m, 'save: 난이도(tier)별 정답률 키 저장');
+    ok(cfg.prefix + 'recent' in sb.localStorage._m, 'save: 적응 난이도 윈도(recent) 키 저장');
   } catch (e) { fail++; console.log('  ❌ save 라운드트립 throw:', e.message); }
 
   // ── 7-0) 난이도(tier) 보정: markTier가 _tier·첫시도 기준으로 tier별 정답률 누적 ──
@@ -247,6 +248,11 @@ function runSubject(key) {
     G().recent = [1, 1, 1, 0, 0, 0]; ok(ctx.effectiveTier(3) === 3, '적응난이도: 중간 성적이면 명목 유지');
     G().recent = undefined; ctx.updateReview('adaptCat', true);
     ok(Array.isArray(G().recent) && G().recent[G().recent.length - 1] === 1, '적응난이도: 답안이 최근 성적 윈도에 기록');
+    // 세션 간 유지: 어제 버거워한 윈도(0×6)가 localStorage에서 로드돼 새 세션도 낮은 tier에서 시작
+    G().recent = undefined;
+    sb.localStorage.setItem(cfg.prefix + 'recent', JSON.stringify([0, 0, 0, 0, 0, 0]));
+    ok(JSON.stringify(ctx.recentState()) === JSON.stringify([0, 0, 0, 0, 0, 0]), '적응난이도: 새 세션이 저장된 윈도를 로드');
+    ok(ctx.effectiveTier(3) === 2, '적응난이도: 어제 버거워했으면 새 세션도 완화(-1)로 시작');
   } catch (e) { fail++; console.log('  ❌ 적응 난이도 throw:', e.message); }
 
   // ── 10) 변형 재시도: forceCat이 있으면 같은 유형 우선 출제 + 1회 소비 ──

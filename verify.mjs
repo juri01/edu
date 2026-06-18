@@ -52,8 +52,8 @@ const ENGINE_FUNCS = [
   'renderDex','dexTotal','save','todayKey','ymdShift',
   // 간격 반복(Leitner, 2026-06-17) — engine.js 단일 소스.
   'dayNum','todayNum','reviewState','updateReview','reviewPriority','reviewDueCount','markReviewProgress',
-  // 적응 난이도(2026-06-18) — engine.js 단일 소스.
-  'pushRecent','effectiveTier',
+  // 적응 난이도(2026-06-18) — engine.js 단일 소스. recentState=세션 간 유지(지연 로드).
+  'pushRecent','effectiveTier','recentState',
   // 자기설명 프롬프트 파일럿(2026-06-18) — 과목 플래그 SELF_EXPLAIN로 켬.
   'selfExplainCue',
   // 유창성(자동화, 2026-06-18) — 과목 FLUENCY_CATS로 대상 지정.

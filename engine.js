@@ -48,6 +48,7 @@ function save() {
         localStorage.setItem(STORE + 'daily', JSON.stringify(game.daily));
         localStorage.setItem(STORE + 'review', JSON.stringify(reviewState())); // 간격 반복 스케줄(reviewState가 지연 로드 → 클로버 방지)
         localStorage.setItem(STORE + 'tierStats', JSON.stringify(tierStatsState())); // 난이도별 정답률(지연 로드)
+        localStorage.setItem(STORE + 'recent', JSON.stringify(recentState())); // 적응 난이도 윈도(세션 간 유지)
     } catch (e) {}
 }
 
@@ -958,11 +959,17 @@ function reviewDueCount() {
 }
 
 // ── 적응 난이도 — 최근 성적(첫 시도 정답)으로 명목 티어를 ±1 (4게임 공통, 2026-06-18) ──
-// 세션 한정 윈도(game.recent, 영속 안 함). 표본이 차면 잘함→+1·어려워함→-1, area 티어 범위로 클램프.
+// 최근 RECENT_WINDOW문제 윈도(game.recent). 표본이 차면 잘함→+1·어려워함→-1, area 티어 범위로 클램프.
+// 세션 간 영속(2026-06-18): 어제 버거워했으면 오늘도 낮은 tier에서 시작 → '열 때마다 다시 어려움'을 제거.
+// (수학 회피 대응: 적응 완화가 6문제 전에 그만두던 아이에게 한 번도 작동 못 하던 문제 해결.)
+function recentState() {
+    if (!game.recent) { try { game.recent = JSON.parse(localStorage.getItem(STORE + 'recent')) || []; } catch (e) { game.recent = []; } }
+    return game.recent;
+}
 function pushRecent(clean) {
-    if (!game.recent) game.recent = [];
-    game.recent.push(clean ? 1 : 0);
-    if (game.recent.length > RECENT_WINDOW) game.recent.shift();
+    const r = recentState();
+    r.push(clean ? 1 : 0);
+    if (r.length > RECENT_WINDOW) r.shift();
 }
 
 // 자기설명 프롬프트(파일럿, 2026-06-18) — 정답 직후 가끔 "왜?"를 스스로 설명하도록 유도하는 한 줄.
@@ -990,7 +997,7 @@ function fluencyCue() {
 }
 
 function effectiveTier(tier) {
-    const r = game.recent || [];
+    const r = recentState();
     if (r.length < RECENT_WINDOW) return tier; // 표본 부족 → 명목 티어
     const acc = r.reduce((a, b) => a + b, 0) / r.length;
     const maxT = Math.max(...Object.values(AREAS).map(a => a.tier));
