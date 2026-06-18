@@ -290,7 +290,7 @@ for (const g of GAMES) {
     window: {}, console: { log(){}, warn(){}, error(){} },
     setTimeout: () => 0, clearTimeout: () => {}, setInterval: () => 0,
     localStorage: { getItem: () => null, setItem(){}, removeItem(){} },
-    __ERR__: null, __BAD__: [], __LEAK__: [],
+    __ERR__: null, __BAD__: [], __LEAK__: [], __LONG__: [], __MAG__: [],
     // 'steps 마지막=정답'은 계산 스캐폴드(math/english) 규칙. 국어 문장조립/사회는 분할 메커니즘이 달라 제외.
     __ENFORCE_STEPS__: g.key === 'math' || g.key === 'english',
   };
@@ -314,6 +314,20 @@ for (const g of GAMES) {
         var m=/(\\d[\\d,]*)\\s*([×÷+−-])\\s*(\\d[\\d,]*)\\s*=\\s*\\?/.exec(text); if(!m) return;
         var v=_ev(_num(m[1]),m[2],_num(m[3])); if(v===null) return;
         if(v!==a2) bad(who+' 정답오라클: "'+m[1]+m[2]+m[3]+'=?" 답='+answer+' (실제 '+v+')');
+      }
+      // ── 가독성(§9 ⑦): 한 문장 ≤60자 ── 블록태그(br·/p·/li)는 문장 경계로, 인라인 태그는 제거 후 마침표/물음표로 분리.
+      function _segs(raw){ return String(raw).replace(/<br\\s*\\/?>|<\\/(p|li|div|h\\d)>/gi,'\\n').replace(/<[^>]+>/g,'').split(/[\\n.!?]/).map(function(s){return s.trim();}).filter(Boolean); }
+      function chkLong(raw, who){ var ss=_segs(raw); for(var i=0;i<ss.length;i++){ if(ss[i].length>60 && __LONG__.length<8) __LONG__.push(who+': '+ss[i].length+'자 "'+ss[i].slice(0,26)+'…"'); } }
+      // ── 숫자형 자릿수-소거(§9 ⑥): 보기가 모두 숫자인데 정답과 '배율'이 크게(≈10배=0 빠뜨림/더붙임) 차이나면 소거됨.
+      // 자릿수 차이가 아니라 배율로 본다(900 vs 1200처럼 1000 경계를 걸친 정상 오답은 1.3배라 통과).
+      function _isNum(s){ return /^\\d+$/.test(String(s).replace(/,/g,'')); }
+      function chkMag(answer, choices, who){
+        if(answer==null || !Array.isArray(choices) || choices.length<2) return;
+        if(!_isNum(answer) || !choices.every(_isNum)) return;
+        var a=_num(answer); if(a<=0) return;
+        for(var i=0;i<choices.length;i++){ var c=_num(choices[i]); if(c<=0) continue;
+          var ratio = a>c ? a/c : c/a;
+          if(ratio>=8 && __MAG__.length<8){ __MAG__.push(who+': 보기 '+choices[i]+'가 정답('+answer+')의 약 '+(Math.round(ratio*10)/10)+'배 — 소거 가능'); break; } }
       }
       if (typeof genQuestion === 'function') {
         for (var n=0;n<2000;n++){
@@ -344,7 +358,13 @@ for (const g of GAMES) {
             chkAns(noTag(st.text||''), st.answer, who+' step'+si);
             chkEq(noTag([st.text,st.hint,st.solution].filter(Boolean).join(' || ')), who+' step'+si); }
           if (q.traps) for (var tk in q.traps) chkEq(noTag(String(q.traps[tk])), who+' trap');
+          chkLong(q.text||'', who);
+          if (Array.isArray(q.steps)) for (var sj=0; sj<q.steps.length; sj++) chkLong(q.steps[sj].text||'', who+' step'+sj);
+          chkMag(q.answer, q.choices, who);
         }
+        // 국어 독해 지문(genReading)·서술형(genWrite)은 genQuestion 경로 밖이라 따로 가독성 검사
+        if (typeof genReading === 'function') for (var rn=0; rn<300; rn++){ var rq; try{ rq=genReading(); }catch(e){ continue; } if(rq&&rq.text) chkLong(rq.text,'genReading'); }
+        if (typeof genWrite === 'function') for (var wt=3; wt<=5; wt++) for (var wn=0; wn<80; wn++){ var wq; try{ wq=genWrite(wt); }catch(e){ continue; } if(wq&&wq.text) chkLong(wq.text,'genWrite t'+wt); }
       } else if (typeof drawQuestion === 'function') {
         // social: 개념 5지선다(drawQuestion(area) → {q,choices,expl,cat}). choices[0]=정답(출제 시 셔플).
         var areas=['map','his','gov','legend'];
@@ -360,6 +380,7 @@ for (const g of GAMES) {
           else if (typeof PRINCIPLES!=='undefined' && !PRINCIPLES[q.cat]) bad(a+': cat '+q.cat+' 원리카드 매핑 없음');
           if (q.q && q.choices && noTag(q.q).indexOf(String(q.choices[0]))>=0) leak(a+' 정답 노출: "'+q.choices[0]+'" ∈ 문제 "'+noTag(q.q).slice(0,28)+'"');
           chkEq(noTag([q.q,q.expl].filter(Boolean).join(' || ')), a); // 사회 지문/해설 속 완전식 검산(연도·수치)
+          chkLong(q.q||'', a); chkMag(q.answer, q.choices, a);
         }
       } else { __ERR__ = 'genQuestion/drawQuestion 없음'; return; }
     })();
@@ -372,6 +393,8 @@ for (const g of GAMES) {
       if (sandbox.__BAD__.length) for (const b of sandbox.__BAD__) add('FAIL', 'smoke', `${g.key}: ${b}`);
       else add('OK', 'smoke', `${g.key}: 출제 생성기 2000회 무결 ✅`);
       for (const l of (sandbox.__LEAK__ || [])) add('WARN', 'smoke', `${g.key}: ${l} (정답이 문제에 노출 — 검토)`);
+      for (const l of (sandbox.__LONG__ || [])) add('WARN', 'smoke', `${g.key}: 가독성 ${l} (60자 초과 — §9⑦)`);
+      for (const l of (sandbox.__MAG__ || [])) add('WARN', 'smoke', `${g.key}: 자릿수소거 ${l} (§9⑥)`);
     }
   } catch (e) {
     add('SKIP', 'smoke', `${g.key}: 콘텐츠 eval 불가 — ${e.message.split('\n')[0]}`);
