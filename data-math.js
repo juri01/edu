@@ -725,6 +725,7 @@ function nextQuestion() {
 // 과목별 차이만 상수로 주입: 복습 버튼 라벨 / 분할 입력 숫자 키패드 여부.
 const REVIEW_BTN = '&#x1F3EB; 스쿨에서 복습하기';
 const SPLIT_NUMERIC = true;
+const SELF_EXPLAIN = true; // 자기설명 프롬프트 파일럿 — math만(효과 보고 타 과목 확대). engine selfExplainCue가 읽음.
 
 // ════ 포획 ════
 

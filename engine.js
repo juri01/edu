@@ -750,8 +750,9 @@ function resolveAnswer(correct) {
             const hitMsg = wasMega && dmg === 2
                 ? `<b>메가 펀치!</b> 데미지 2! (남은 HP ${game.enemy.hp})`
                 : `명중! ${game.enemy.name}의 HP가 줄었다! (남은 HP ${game.enemy.hp})`;
-            setDialog(hitMsg + megaMsg);
-            setTimeout(nextQuestion, 1300);
+            const cue = (!game.retryUsed && Math.random() < 0.2) ? selfExplainCue() : '';
+            setDialog(hitMsg + megaMsg + cue);
+            setTimeout(nextQuestion, cue ? 2200 : 1300); // 자기설명 유도 시 읽을 여유
         }
     } else {
         playSound('wrong');
@@ -936,6 +937,15 @@ function pushRecent(clean) {
     if (!game.recent) game.recent = [];
     game.recent.push(clean ? 1 : 0);
     if (game.recent.length > RECENT_WINDOW) game.recent.shift();
+}
+
+// 자기설명 프롬프트(파일럿, 2026-06-18) — 정답 직후 가끔 "왜?"를 스스로 설명하도록 유도하는 한 줄.
+// 강제·보상·페이즈 변화 없음(전투 루프 무중단). 과목 데이터 플래그 SELF_EXPLAIN로 켠다(현재 math 파일럿).
+// 효과가 좋으면 강제 2지선다(원리 고르기)로 확장. typeof 가드라 플래그 없는 과목은 자동 비활성.
+function selfExplainCue() {
+    if (!(typeof SELF_EXPLAIN !== 'undefined' && SELF_EXPLAIN)) return '';
+    if (!(game.currentQ && game.currentQ.principle)) return '';
+    return '<br><span style="font-size:.85rem;color:#5b8a3a;">💡 왜 이게 답일까? 머릿속으로 한 번 설명해 봐!</span>';
 }
 
 function effectiveTier(tier) {

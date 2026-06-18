@@ -239,6 +239,16 @@ function runSubject(key) {
     ok(G().forceCat == null, '변형재시도: forceCat 1회 소비(다음은 일반 출제)');
   } catch (e) { fail++; console.log('  ❌ 변형 재시도 throw:', e.message); }
 
+  // ── 11) 자기설명 프롬프트 파일럿: 과목 플래그(SELF_EXPLAIN)에 따라 유도 문구 ──
+  try {
+    G().currentQ = { cat: 'x', principle: '핵심 원리 설명' };
+    const cue = ctx.selfExplainCue();
+    if (key === 'math') ok(/머릿속으로/.test(cue), '자기설명(math 파일럿): 원리 있는 정답에 유도 문구');
+    else ok(cue === '', `자기설명(${key}): 플래그 없어 유도 안 함`);
+    G().currentQ = { cat: 'x' }; // principle 없음
+    ok(ctx.selfExplainCue() === '', '자기설명: 원리 없는 문항엔 유도 안 함');
+  } catch (e) { fail++; console.log('  ❌ 자기설명 throw:', e.message); }
+
   return { pass, fail };
 }
 

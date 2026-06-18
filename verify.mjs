@@ -52,6 +52,8 @@ const ENGINE_FUNCS = [
   'dayNum','todayNum','reviewState','updateReview','reviewPriority','reviewDueCount','markReviewProgress',
   // 적응 난이도(2026-06-18) — engine.js 단일 소스.
   'pushRecent','effectiveTier',
+  // 자기설명 프롬프트 파일럿(2026-06-18) — 과목 플래그 SELF_EXPLAIN로 켬.
+  'selfExplainCue',
 ];
 
 // ── 결과 수집 ──────────────────────────────────────────────
