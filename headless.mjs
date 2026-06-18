@@ -105,6 +105,13 @@ function runSubject(key) {
       ok(!!q.principle && !!q.solution && !!ctx.PRINCIPLES?.[q.cat], 'social: principle·solution·PRINCIPLES 매핑');
   } catch (e) { fail++; console.log('  ❌ 힌트/원리카드 throw:', e.message); }
 
+  // ── 1c) 난이도 보정 통합: 실전 출제→채점이 tierStats를 채우는가 (social _tier 보존 회귀 포함) ──
+  try {
+    const ts = G().tierStats || {};
+    const tot = Object.values(ts).reduce((a, s) => a + (s.t || 0), 0);
+    ok(tot > 0, '난이도보정(통합): 실전 플레이로 _tier 각인→tierStats 누적');
+  } catch (e) { fail++; console.log('  ❌ 난이도 보정 통합 throw:', e.message); }
+
   // ── 2) 오답 흐름 (과목별 분할 방식) ──
   try {
     G().briefed.add('cave'); G().caught = new Set();
@@ -183,10 +190,23 @@ function runSubject(key) {
     G().caught.add(25); G().dust = 5; G().daily = { date: 'x', streak: 1, best: 1, target: 12, count: 3, done: false };
     ctx.save();
     const keys = Object.keys(sb.localStorage._m);
-    ok(keys.length === 11 && keys.every(k => k.startsWith(cfg.prefix)), `save: 11키 전부 ${cfg.prefix} 프리픽스`);
+    ok(keys.length === 12 && keys.every(k => k.startsWith(cfg.prefix)), `save: 12키 전부 ${cfg.prefix} 프리픽스`);
     ok(JSON.parse(sb.localStorage._m[cfg.prefix + 'dex']).includes(25), 'save: 잡은 도감 id 기록·재로드 가능');
     ok(cfg.prefix + 'review' in sb.localStorage._m, 'save: 간격 반복 스케줄(review) 키 저장');
+    ok(cfg.prefix + 'tierStats' in sb.localStorage._m, 'save: 난이도(tier)별 정답률 키 저장');
   } catch (e) { fail++; console.log('  ❌ save 라운드트립 throw:', e.message); }
+
+  // ── 7-0) 난이도(tier) 보정: markTier가 _tier·첫시도 기준으로 tier별 정답률 누적 ──
+  try {
+    G().tierStats = {}; G().retryUsed = false;
+    G().currentQ = { _tier: 3 }; ctx.markTier(true);   // tier3 첫시도 정답
+    G().currentQ = { _tier: 3 }; ctx.markTier(false);  // tier3 첫시도 오답
+    ok(G().tierStats[3] && G().tierStats[3].t === 2 && G().tierStats[3].c === 1, '난이도보정: tier별 첫시도 정답률 누적');
+    G().retryUsed = true; G().currentQ = { _tier: 3 }; ctx.markTier(true); // 재시도는 제외
+    ok(G().tierStats[3].t === 2, '난이도보정: 재시도는 집계 제외');
+    G().retryUsed = false; G().currentQ = { cat: 'x' }; ctx.markTier(true); // _tier 없음(레이드 등) 제외
+    ok(Object.keys(G().tierStats).length === 1, '난이도보정: _tier 없으면(레이드) 집계 제외');
+  } catch (e) { fail++; console.log('  ❌ 난이도 보정 throw:', e.message); }
 
   // ── 7) 간격 반복(Leitner): 스케줄 갱신·출제 우선순위·복습 due 카운트 ──
   try {

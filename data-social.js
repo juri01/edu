@@ -276,7 +276,7 @@ function startRaid(key) {
 function prepQ(item) {
     const opts = shuffle([...item.choices]);
     const pr = PRINCIPLES[item.cat] || {};
-    return { q: item.text, answer: item.answer, opts, expl: item.expl, cat: item.cat,
+    return { q: item.text, answer: item.answer, opts, expl: item.expl, cat: item.cat, _tier: item._tier,
         hint: pr.hint || '문제를 천천히 다시 읽어 봐요.', principle: pr.principle || '', solution: pr.solution || '' };
 }
 
@@ -314,6 +314,7 @@ function answer(el, i) {
     if (!correct) el.classList.add('wrong');
     bumpStat(correct);
     updateReview(game.currentQ && game.currentQ.cat, correct && !game.retryUsed); // 간격 반복(engine 공통) — social은 자체 채점 경로라 여기서 훅
+    markTier(correct); // 난이도(tier)별 정답률(engine 공통) — social도 자체 경로라 여기서 훅
     resolve(correct);
 }
 

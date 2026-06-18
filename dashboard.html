@@ -104,6 +104,7 @@ function card(g) {
     const daily = get(g.prefix, 'daily', 'null') || {};
     const stats = get(g.prefix, 'stats', '{}');
     const review = get(g.prefix, 'review', '{}');   // 간격 반복: 유형별 {box, due, seen}
+    const tierStats = get(g.prefix, 'tierStats', '{}'); // 난이도(tier)별 첫시도 정답률 {tier:{c,t}}
     const tN = todayNum();
     const shiny = get(g.prefix, 'shiny', '[]').length;
     const evolved = get(g.prefix, 'evolved', '[]').length;
@@ -125,6 +126,23 @@ function card(g) {
         return { k, label: lbl(labels, k), c, t, pct, due: !!(rv && rv.due <= tN) };
     }).filter(r => r.t > 0).sort((a, b) => a.pct - b.pct);
     const overall = totalT ? Math.round(totalC / totalT * 100) : 0;
+
+    // 난이도(tier)별 첫시도 정답률 — tier 라벨이 실측 난이도와 맞는지(제작자 보정 신호)
+    const tiers = Object.keys(tierStats).map(Number).sort((a, b) => a - b)
+        .map(tn => { const s = tierStats[tn] || {}; const t = s.t || 0, c = s.c || 0; return { tn, t, c, pct: t ? Math.round(c / t * 100) : 0 }; })
+        .filter(x => x.t > 0);
+    // 역전 감지: 더 높은 난이도가 낮은 난이도보다 정답률이 뚜렷이(≥15%p) 높으면(둘 다 표본≥5) 라벨 점검 신호
+    let calib = '';
+    outer: for (let i = 0; i < tiers.length; i++) for (let j = i + 1; j < tiers.length; j++) {
+        const lo = tiers[i], hi = tiers[j];
+        if (lo.t >= 5 && hi.t >= 5 && hi.pct - lo.pct >= 15) { calib = `⚠️ 난이도 라벨 점검: ⭐${hi.tn}(${hi.pct}%)가 ⭐${lo.tn}(${lo.pct}%)보다 쉬워요`; break outer; }
+    }
+    const tierBlock = tiers.length ? `
+        <div class="acc-title">난이도별 정답률 (라벨 보정 · 첫 시도)</div>
+        <div class="acc-row" style="flex-wrap:wrap;gap:6px;">
+            ${tiers.map(x => `<span style="font-size:.78rem;background:#f6f8f3;border:1.5px solid var(--line);border-radius:8px;padding:2px 8px;font-weight:700;">⭐${x.tn} <b style="color:${barColor(x.pct)}">${x.pct}%</b> <span style="color:#99a;font-weight:400;">(${x.c}/${x.t})</span></span>`).join('')}
+        </div>
+        ${calib ? `<div class="note" style="color:#b26a00;font-weight:700;">${calib}</div>` : ''}` : '';
 
     // 오늘 복습이 필요한(due) 영역 — 부모가 오프라인으로 보충할 거리
     const dueLabels = [...new Set(Object.keys(review).filter(k => review[k] && review[k].due <= tN).map(k => lbl(labels, k)))];
@@ -157,6 +175,7 @@ function card(g) {
         </div>
         <div class="acc-title">단원·영역별 이해도 (정답률, 낮은 순)</div>
         ${accRows}
+        ${tierBlock}
     </div>`;
 }
 function gameFile(key){ return { math:'pokemon-math-catch.html', social:'social-4-1-catch.html', english:'english-4-catch.html', korean:'korean-4-catch.html' }[key]; }

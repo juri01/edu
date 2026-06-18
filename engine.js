@@ -47,6 +47,7 @@ function save() {
         localStorage.setItem(STORE + 'dust', String(game.dust));
         localStorage.setItem(STORE + 'daily', JSON.stringify(game.daily));
         localStorage.setItem(STORE + 'review', JSON.stringify(reviewState())); // 간격 반복 스케줄(reviewState가 지연 로드 → 클로버 방지)
+        localStorage.setItem(STORE + 'tierStats', JSON.stringify(tierStatsState())); // 난이도별 정답률(지연 로드)
     } catch (e) {}
 }
 
@@ -675,15 +676,30 @@ function weightedQuestion(tier) {
     const t = (game.enemy && (game.enemy.tera || game.enemy.raid)) ? tier : effectiveTier(tier);
     // 변형 재시도: forceCat이 있으면 같은 유형(새 숫자/보기)을 우선 출제하고 1회 소비. 못 찾으면 일반 가중으로 폴백(폴백도 reviewPriority가 그 유형을 선호).
     const force = game.forceCat; game.forceCat = null;
-    if (force) { for (let i = 0; i < 24; i++) { const q = genQuestion(t); if (q.cat === force) return q; } }
+    if (force) { for (let i = 0; i < 24; i++) { const q = genQuestion(t); if (q.cat === force) { q._tier = t; return q; } } }
     const cand = [genQuestion(t), genQuestion(t), genQuestion(t)];
-    if (Math.random() < 0.2) return cand[0];
+    if (Math.random() < 0.2) { cand[0]._tier = t; return cand[0]; }
     let best = cand[0], bs = reviewPriority(best.cat);
     for (let i = 1; i < cand.length; i++) {
         const s = reviewPriority(cand[i].cat);
         if (s > bs) { best = cand[i]; bs = s; }
     }
+    best._tier = t; // 난이도 보정 리포트용 — 이 문제가 실제 출제된 (effective) tier
     return best;
+}
+
+// 난이도(tier) 보정 리포트 — tier 라벨이 실측 난이도와 맞는지 추적(부모 대시보드가 역전 감지).
+// game.stats는 cat(유형)별이라 tier 단위 신호가 없었다. weightedQuestion이 각인한 _tier로 첫시도 정답률을 tier별 누적.
+function tierStatsState() {
+    if (!game.tierStats) { try { game.tierStats = JSON.parse(localStorage.getItem(STORE + 'tierStats')) || {}; } catch (e) { game.tierStats = {}; } }
+    return game.tierStats;
+}
+function markTier(correct) {
+    const tr = game.currentQ && game.currentQ._tier;
+    if (!tr || game.retryUsed) return; // 일반 야생(weightedQuestion 출제)·첫 시도만 — 레이드(_tier 없음)·재시도 제외
+    const ts = tierStatsState();
+    const s = ts[tr] || (ts[tr] = { c: 0, t: 0 });
+    s.t++; if (correct) s.c++;
 }
 
 // ── 학습 루프 (math·english·korean 공통 — 2026-06-17 엔진 통합) ──
@@ -723,6 +739,7 @@ function resolveAnswer(correct) {
     const st = game.stats[statCat] || (game.stats[statCat] = { c: 0, t: 0 });
     st.t++; if (correct) st.c++;
     updateReview(game.currentQ && game.currentQ.cat, correct && !game.retryUsed); // 간격 반복: 첫 시도 정답=승급, 그 외=박스0
+    markTier(correct); // 난이도(tier)별 첫시도 정답률 누적 — 라벨 보정 리포트용
     if (correct) {
         playSound('correct');
         const sprite = $('enemySprite');

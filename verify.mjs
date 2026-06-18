@@ -58,6 +58,8 @@ const ENGINE_FUNCS = [
   'selfExplainCue',
   // 유창성(자동화, 2026-06-18) — 과목 FLUENCY_CATS로 대상 지정.
   'isFluencyCat','answerWasSlow','fluencyCue',
+  // 난이도(tier) 보정 리포트(2026-06-18) — tier별 첫시도 정답률 누적, engine.js 단일 소스.
+  'tierStatsState','markTier',
 ];
 
 // ── 결과 수집 ──────────────────────────────────────────────
