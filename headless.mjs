@@ -323,6 +323,19 @@ function runSubject(key) {
     delete ctx.AREAS.__u1; delete ctx.AREAS.__u2;
   } catch (e) { fail++; console.log('  ❌ P1 단원 맵 throw:', e.message); }
 
+  // ── 15) P1 tierStats 단원별 재정의: 단원 지역은 '단원명 난이도'로 키잉(난이도가 단원마다 다른 의미) ──
+  try {
+    ctx.AREAS.__um = { unit:'곱셈과 나눗셈', pool:[], gen:()=>({}), diffMax:5 };
+    G().tierStats = {}; G().retryUsed = false; G().area = '__um'; G().currentQ = { _tier: 3 };
+    ctx.markTier(true);
+    ok(G().tierStats['곱셈과 나눗셈 3'] && G().tierStats['곱셈과 나눗셈 3'].t === 1, 'P1: 단원 지역은 단원별 난이도로 tierStats 누적');
+    // 단원 아닌 경우(area.unit 없음)는 기존처럼 숫자 키(대시보드 호환)
+    G().tierStats = {}; G().area = '__none'; G().currentQ = { _tier: 2 };
+    ctx.markTier(true);
+    ok(G().tierStats['2'] && G().tierStats['2'].t === 1, 'P1: 단원 아니면 기존 난이도 숫자 키 유지');
+    delete ctx.AREAS.__um;
+  } catch (e) { fail++; console.log('  ❌ P1 tierStats 단원별 throw:', e.message); }
+
   // ── 12) 유창성(자동화): 느린 정답은 박스 승급 보류, 비대상 유형은 느려도 승급 (math만) ──
   if (key === 'math') try {
     const T = ctx.todayNum();
