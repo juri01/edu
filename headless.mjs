@@ -292,6 +292,21 @@ function runSubject(key) {
     ok(G().greeted === true, '환영: 재진입은 greeted 유지(반복 환영 없음)');
   } catch (e) { fail++; console.log('  ❌ 환영 인사 throw:', e.message); }
 
+  // ── 13) P1 단원 모델 디스패치(이중 모드): area.gen으로 출제 + 단원 내 난이도(diffMax) 클램프 ──
+  // 합성 단원 지역을 주입해 새 경로만 검증(실제 4게임 AREAS엔 gen/diffMax 없어 기존 경로 그대로).
+  try {
+    ctx.AREAS.__unit = { name:'유닛테스트', gen: (d) => ({ type:'mc', cat:'utest', text:'u'+d, answer:'1', choices:['1','2'] }), diffMax: 3 };
+    G().area = '__unit'; G().enemy = {}; G().forceCat = null; G().recent = [];
+    const uq = ctx.weightedQuestion(2);
+    ok(uq && uq.cat === 'utest', 'P1: 단원 지역은 area.gen으로 출제(디스패치)');
+    G().recent = [1, 1, 1, 1, 1, 1];
+    ok(ctx.effectiveTier(2) === 3, 'P1: 단원 내 잘하면 +1');
+    ok(ctx.effectiveTier(3) === 3, 'P1: 단원 내 난이도 diffMax(3) 상한 클램프');
+    G().recent = [0, 0, 0, 0, 0, 0];
+    ok(ctx.effectiveTier(2) === 1, 'P1: 단원 내 어려워하면 -1');
+    delete ctx.AREAS.__unit;
+  } catch (e) { fail++; console.log('  ❌ P1 단원 디스패치 throw:', e.message); }
+
   // ── 12) 유창성(자동화): 느린 정답은 박스 승급 보류, 비대상 유형은 느려도 승급 (math만) ──
   if (key === 'math') try {
     const T = ctx.todayNum();
