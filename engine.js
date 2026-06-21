@@ -642,6 +642,8 @@ function updateMapUI() {
                   : `<br>🔁 오늘의 복습 <b>${_rd}/${_rg}</b> — 아무 사냥터나 가면 약점부터 나와!`) : '');
     $('trainerRank').textContent = trainerRank() + (hasMegaStone() ? ' 💎' : '');
     $('trainerCatches').textContent = game.caught.size + '마리';
+    // 단원 모델(P1, 이중 모드): 지역에 semester가 있으면 동적 2단 맵(학기→단원). 없으면 아래 기존 하드코딩 미리보기.
+    if (Object.values(AREAS).some(a => a.semester)) { renderUnitMap(); return; }
     // 지역 미리보기 스프라이트 (잡은 건 컬러, 못 잡은 건 실루엣)
     for (const [key, area] of Object.entries(AREAS)) {
         const el = $('preview' + key.charAt(0).toUpperCase() + key.slice(1));
@@ -670,6 +672,21 @@ function updateMapUI() {
     _lc.classList.toggle('locked', _clearedN < _needAreas.length);
     _lc.setAttribute('data-lockmsg', `${_needAreas.length}개 지역 VMAX 레이드를 모두 깨면 열려요! (${_clearedN}/${_needAreas.length})`);
 }
+
+// 단원 모델(P1) 2단 맵: 학기(semester) 탭 → 그 학기 단원 카드. #unitMap 컨테이너에 동적 렌더.
+// (전설 카드의 학기별 처리는 슬라이스3에서 추가.) 새 모델 게임만 호출됨.
+function renderUnitMap() {
+    const sems = [...new Set(Object.values(AREAS).map(a => a.semester).filter(Boolean))].sort();
+    if (!game.curSemester || sems.indexOf(game.curSemester) < 0) game.curSemester = sems[0];
+    const cont = $('unitMap'); if (!cont) return;
+    const tabs = sems.map(s => `<button class="sem-tab${s === game.curSemester ? ' active' : ''}" onclick="selectSemester('${s}')">${s}</button>`).join('');
+    const cards = Object.entries(AREAS).filter(([k, a]) => a.semester === game.curSemester).map(([k, a]) => {
+        const got = a.pool.filter(p => game.caught.has(p.id)).length;
+        return `<button class="unit-card" onclick="enterArea('${k}')"><div class="unit-name">${a.name || a.unit}</div><div class="unit-prog">${got}/${a.pool.length}마리</div></button>`;
+    }).join('');
+    cont.innerHTML = `<div class="sem-tabs">${tabs}</div><div class="unit-grid">${cards}</div>`;
+}
+function selectSemester(s) { game.curSemester = s; renderUnitMap(); }
 
 // 후보 3개를 뽑아 복습 우선순위(reviewPriority: 복습 due 지배 + 약한 유형 가산)가 가장 높은 문제를 낸다.
 // 가끔(20%)은 순수 랜덤으로 다양성을 남긴다. 4게임 공통(social도 이 함수를 호출).
