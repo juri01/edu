@@ -721,8 +721,12 @@ function tierStatsState() {
 function markTier(correct) {
     const tr = game.currentQ && game.currentQ._tier;
     if (!tr || game.retryUsed) return; // 일반 야생(weightedQuestion 출제)·첫 시도만 — 레이드(_tier 없음)·재시도 제외
+    // 단원 모델(P1): 난이도(diff)가 단원마다 의미가 달라(각도 3 ≠ 곱셈 3) '단원명 난이도'로 키잉.
+    // 단원 아닌 게임(area.unit 없음)은 기존처럼 난이도만 → tierStats 숫자 키 유지(대시보드 호환).
+    const _area = (typeof AREAS !== 'undefined') && AREAS[game.area];
+    const key = (_area && _area.unit) ? (_area.unit + ' ' + tr) : String(tr);
     const ts = tierStatsState();
-    const s = ts[tr] || (ts[tr] = { c: 0, t: 0 });
+    const s = ts[key] || (ts[key] = { c: 0, t: 0 });
     s.t++; if (correct) s.c++;
 }
 
