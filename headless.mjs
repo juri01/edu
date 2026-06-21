@@ -307,6 +307,22 @@ function runSubject(key) {
     delete ctx.AREAS.__unit;
   } catch (e) { fail++; console.log('  ❌ P1 단원 디스패치 throw:', e.message); }
 
+  // ── 14) P1 단원 모델 2단 맵: 학기 탭 + 그 학기 단원 카드, 학기 전환 ──
+  // 합성 semester 지역 주입해 새 경로만 검증(실제 AREAS엔 semester 없어 기존 하드코딩 맵 그대로).
+  try {
+    ctx.AREAS.__u1 = { semester:'4-1', unit:'단원A', name:'단원A숲', pool:[{id:1,name:'a'}], gen:()=>({}), diffMax:5 };
+    ctx.AREAS.__u2 = { semester:'4-2', unit:'단원B', name:'단원B굴', pool:[{id:2,name:'b'}], gen:()=>({}), diffMax:5 };
+    G().curSemester = null; G().caught = new Set();
+    ctx.renderUnitMap();
+    const html = els.unitMap.innerHTML;
+    ok(/sem-tab/.test(html) && /unit-card/.test(html), 'P1맵: 학기 탭 + 단원 카드 렌더');
+    ok(G().curSemester === '4-1', 'P1맵: 기본 학기 = 첫 학기(4-1)');
+    ok(/단원A숲/.test(html) && !/단원B굴/.test(html), 'P1맵: 현재 학기(4-1) 단원만 표시');
+    ctx.selectSemester('4-2');
+    ok(/단원B굴/.test(els.unitMap.innerHTML) && !/단원A숲/.test(els.unitMap.innerHTML), 'P1맵: 학기 전환 → 4-2 단원 표시');
+    delete ctx.AREAS.__u1; delete ctx.AREAS.__u2;
+  } catch (e) { fail++; console.log('  ❌ P1 단원 맵 throw:', e.message); }
+
   // ── 12) 유창성(자동화): 느린 정답은 박스 승급 보류, 비대상 유형은 느려도 승급 (math만) ──
   if (key === 'math') try {
     const T = ctx.todayNum();
