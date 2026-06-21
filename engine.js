@@ -675,12 +675,16 @@ function updateMapUI() {
 // 가끔(20%)은 순수 랜덤으로 다양성을 남긴다. 4게임 공통(social도 이 함수를 호출).
 function weightedQuestion(tier) {
     game.qShownAt = Date.now(); // 유창성 측정 시작점(출제 시각) — 응답까지 경과로 자동화 판정
+    // 단원 모델(P1, 이중 모드): 현재 지역에 자기 생성기(area.gen)가 있으면 그걸로 단원 문제를 내고,
+    // 없으면 기존 과목 공통 genQuestion(난이도 tier). 새 모델로 이주한 게임만 area.gen을 가지므로 나머지는 무변.
+    const _area = (typeof AREAS !== 'undefined') && AREAS[game.area];
+    const genQ = (_area && _area.gen) ? _area.gen : genQuestion;
     // 적응 난이도: 일반 야생만 최근 성적으로 ±1 조정. 테라(유형 고정)·레이드(단계 학습)는 명목 티어 유지.
     const t = (game.enemy && (game.enemy.tera || game.enemy.raid)) ? tier : effectiveTier(tier);
     // 변형 재시도: forceCat이 있으면 같은 유형(새 숫자/보기)을 우선 출제하고 1회 소비. 못 찾으면 일반 가중으로 폴백(폴백도 reviewPriority가 그 유형을 선호).
     const force = game.forceCat; game.forceCat = null;
-    if (force) { for (let i = 0; i < 24; i++) { const q = genQuestion(t); if (q.cat === force) { q._tier = t; return q; } } }
-    const cand = [genQuestion(t), genQuestion(t), genQuestion(t)];
+    if (force) { for (let i = 0; i < 24; i++) { const q = genQ(t); if (q.cat === force) { q._tier = t; return q; } } }
+    const cand = [genQ(t), genQ(t), genQ(t)];
     if (Math.random() < 0.2) { cand[0]._tier = t; return cand[0]; }
     let best = cand[0], bs = reviewPriority(best.cat);
     for (let i = 1; i < cand.length; i++) {
@@ -1018,7 +1022,10 @@ function effectiveTier(tier) {
     const r = recentState();
     if (r.length < RECENT_WINDOW) return tier; // 표본 부족 → 명목 티어
     const acc = r.reduce((a, b) => a + b, 0) / r.length;
-    const maxT = Math.max(...Object.values(AREAS).map(a => a.tier));
+    // 단원 모델(P1): 현재 지역에 diffMax가 있으면 그 단원 내부 난이도 상한으로 클램프(단원 내 적응 난이도),
+    // 없으면 기존처럼 전 지역 최대 tier로 클램프. → 새 모델 게임만 단원 내 조정, 나머지 무변.
+    const _area = (typeof AREAS !== 'undefined') && AREAS[game.area];
+    const maxT = (_area && _area.diffMax) ? _area.diffMax : Math.max(...Object.values(AREAS).map(a => a.tier));
     if (acc >= 0.85) return Math.min(tier + 1, maxT); // 잘함 → 한 단계 도전
     if (acc <= 0.4) return Math.max(tier - 1, 1);      // 어려워함 → 한 단계 완화
     return tier;
