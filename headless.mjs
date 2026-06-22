@@ -48,7 +48,7 @@ function buildContext(cfg) {
   sb.globalThis = sb; sb.self = sb;
   const ctx = vm.createContext(sb);
   // const(game/AREAS/PRINCIPLES)은 전역객체 프로퍼티가 아니므로 노출 라인 추가(함수선언은 자동 전역).
-  const expose = ['game', 'AREAS', 'RAIDS', ...cfg.expose].map(n => `globalThis.${n}=${n};`).join('');
+  const expose = ['game', 'AREAS', 'RAIDS', 'TERA_CANDIDATES', 'BRIEFINGS', ...cfg.expose].map(n => `globalThis.${n}=${n};`).join('');
   vm.runInContext(`${engine}\n${data}\n;${expose}`, ctx, { filename: `${cfg.data}#bundle` });
   return { ctx, sb, doc, els };
 }
@@ -157,7 +157,9 @@ function runSubject(key) {
   // ── 4) 전설 해금 게이팅 (전설 외 모든 지역 VMAX 클리어해야 열림 — 전설 있는 게임만) ──
   if (!hasLegend) skip('전설: 이 게임엔 전설 지역 없음(단원 모델 등) — 건너뜀');
   else try {
-    const need = NONLEG;
+    // 단원 모델은 전설이 학기별 → 그 전설(LEGK)의 학기 단원만 해금 조건. tier 모델은 semester 없어 전 지역(기존과 동일).
+    const _lsem = ctx.AREAS[LEGK].semester;
+    const need = NONLEG.filter(k => !ctx.AREAS[k].legend && (!_lsem || ctx.AREAS[k].semester === _lsem));
     G().vmaxCleared = new Set(); G().phase = 'idle'; ctx.enterArea(LEGK);
     ok(G().phase === 'idle', `전설: 지역 미클리어면 입장 차단 (0/${need.length})`);
     need.slice(0, -1).forEach(k => G().vmaxCleared.add(k)); // 한 곳만 남김
@@ -168,6 +170,25 @@ function runSubject(key) {
     ctx.enterArea(LEGK);
     ok(G().phase === 'question' && G().area === LEGK, `전설: 모든 지역(${need.length}) 클리어 시 입장·출제`);
   } catch (e) { fail++; console.log('  ❌ 전설 throw:', e.message); }
+
+  // ── 4-1) 구조 불변 (P5): 새 단원·지역 추가 시 배선 누락(브리핑·테라·레이드)을 자동 검출 ──
+  try {
+    const A = ctx.AREAS, TC = ctx.TERA_CANDIDATES || {}, BF = ctx.BRIEFINGS || {}, RD = ctx.RAIDS || {};
+    let sOK = true, sMsg = '';
+    for (const k of Object.keys(A)) {
+      const a = A[k];
+      if (a.semester && typeof a.gen !== 'function') { sOK = false; sMsg = 'gen 없음: ' + k; break; }
+      if (a.semester && !a.diffMax) { sOK = false; sMsg = 'diffMax 없음: ' + k; break; }
+      if (!(k in BF)) { sOK = false; sMsg = 'BRIEFINGS 누락(브리핑 undefined): ' + k; break; }
+      if (!(k in TC)) { sOK = false; sMsg = 'TERA_CANDIDATES 누락(테라 출현 시 크래시): ' + k; break; }
+      const dm = a.diffMax || 5;
+      if (!TC[k].every(d => d >= 1 && d <= dm)) { sOK = false; sMsg = 'TERA 난이도 범위 밖: ' + k; break; }
+    }
+    ok(sOK, '구조 불변: 모든 지역에 gen·diffMax·BRIEFINGS·TERA 배선' + (sOK ? '' : ' — ' + sMsg));
+    let rOK = true, rMsg = '';
+    for (const k of Object.keys(RD)) if (!(k in A)) { rOK = false; rMsg = k; break; }
+    ok(rOK, '구조 불변: 모든 RAIDS 키가 실제 지역' + (rOK ? '' : ' — 유령 레이드: ' + rMsg));
+  } catch (e) { fail++; console.log('  ❌ 구조 불변 throw: ' + e.message); }
 
   // ── 5) 몬스터볼 등급 (전투 단위 A안) + 빗나감 pity ──
   try {
@@ -331,7 +352,7 @@ function runSubject(key) {
     G().curSemester = null; G().caught = new Set();
     ctx.renderUnitMap();
     const html = els.unitMap.innerHTML;
-    ok(/sem-tab/.test(html) && /unit-card/.test(html), 'P1맵: 학기 탭 + 단원 카드 렌더');
+    ok(/sem-tab/.test(html) && /area-card/.test(html), 'P1맵: 학기 탭 + 단원 카드 렌더');
     ok(G().curSemester === '4-1', 'P1맵: 기본 학기 = 첫 학기(4-1)');
     ok(/단원A숲/.test(html) && !/단원B굴/.test(html), 'P1맵: 현재 학기(4-1) 단원만 표시');
     ctx.selectSemester('4-2');

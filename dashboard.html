@@ -88,8 +88,19 @@ const GAMES = [
 ];
 // stats의 내부 키 → 한글 영역 이름 (각 게임의 CATS와 일치시켜 유지. 매핑에 없으면 키 그대로 표시)
 const LABELS = {
-    math:    { multBasic:'곱셈 기초', multAdv:'곱셈 고급', divBasic:'나눗셈 기초', divAdv:'몫과 나머지', inverse:'역산·검산', word:'문장제', angle:'각도' },
-    social:  { map:'지도 읽기', his:'지역의 역사', gov:'공공기관·참여' },
+    math: { // 단원 모델(P2): 단원별 cat. 구 tier cat도 호환 유지.
+        multBasic:'곱셈 기초', multAdv:'곱셈 고급', divBasic:'나눗셈 기초', divAdv:'몫과 나머지', inverse:'역산·검산', word:'문장제', angle:'각도',
+        numUnit:'큰 수 개념', numRead:'수 읽기·쓰기', numPlace:'자릿값', numSeq:'뛰어세기·비교', numMake:'수 만들기',
+        moveType:'이동 종류', moveProp:'이동 성질', moveRot:'돌리기', moveFlip:'뒤집기', moveCombo:'복합 이동',
+        ruleSeq:'수 배열 규칙', ruleCorr:'대응 관계', ruleShape:'도형 규칙', ruleGen:'규칙 활용',
+        barRead:'그래프 읽기', barSum:'자료 합계', barScale:'눈금 읽기',
+        fracIdea:'분수 개념', fracAdd:'분수 덧셈', fracSub:'분수 뺄셈', fracFill:'분수 빈칸',
+        triSide:'변 분류', triAngle:'각 분류', triSum:'내각의 합', triIso:'이등변삼각형',
+        decIdea:'소수 개념', decAdd:'소수 덧셈', decSub:'소수 뺄셈', decCount:'소수 자릿값',
+        quadDef:'사각형 분류', quadPerp:'수직과 평행', quadAngle:'사각형 각', quadPeri:'둘레',
+        lineRead:'꺾은선 읽기', lineChange:'변화량', lineTrend:'변화 구간', linePredict:'변화 예측',
+        polyName:'다각형 이름', polyDef:'정다각형·대각선', polyPeri:'다각형 둘레', polyAngle:'다각형 각' },
+    social:  { map:'지도와 위치', his:'지역의 역사', gov:'공공기관·참여', rural:'촌락과 도시', econ:'생산과 교환', society:'사회 변화' },
     english: { alpha:'알파벳', phonics:'파닉스', vocab:'단어', spell:'스펠링', talk:'회화', sent:'문장', listen:'듣기' },
     korean:  { word:'낱말', spell:'맞춤법', honor:'높임말·문장', sent:'문장 규칙', idiom:'속담·관용어', read:'독해(읽기)' },
 };
@@ -138,22 +149,36 @@ function card(g) {
     }).filter(r => r.t > 0).sort((a, b) => a.pct - b.pct);
     const overall = totalT ? Math.round(totalC / totalT * 100) : 0;
 
-    // 난이도(tier)별 첫시도 정답률 — tier 라벨이 실측 난이도와 맞는지(제작자 보정 신호)
-    const tiers = Object.keys(tierStats).map(Number).sort((a, b) => a - b)
-        .map(tn => { const s = tierStats[tn] || {}; const t = s.t || 0, c = s.c || 0; return { tn, t, c, pct: t ? Math.round(c / t * 100) : 0 }; })
-        .filter(x => x.t > 0);
-    // 역전 감지: 더 높은 난이도가 낮은 난이도보다 정답률이 뚜렷이(≥15%p) 높으면(둘 다 표본≥5) 라벨 점검 신호
-    let calib = '';
-    outer: for (let i = 0; i < tiers.length; i++) for (let j = i + 1; j < tiers.length; j++) {
-        const lo = tiers[i], hi = tiers[j];
-        if (lo.t >= 5 && hi.t >= 5 && hi.pct - lo.pct >= 15) { calib = `⚠️ 난이도 라벨 점검: ⭐${hi.tn}(${hi.pct}%)가 ⭐${lo.tn}(${lo.pct}%)보다 쉬워요`; break outer; }
+    // tierStats 키: 숫자(tier 게임 eng/kor) 또는 "단원명 난이도"(단원 게임 math/social).
+    const tStatKeys = Object.keys(tierStats);
+    const unitMode = tStatKeys.some(k => isNaN(Number(k)));
+    let tierBlock = '';
+    if (unitMode) {
+        // 단원명으로 묶어 단원별 정답률 (키 = "단원명 난이도" → 뒤 숫자 제거)
+        const byU = {};
+        for (const k of tStatKeys) { const s = tierStats[k] || {}; if (!(s.t > 0)) continue;
+            const u = k.replace(/\s+\d+$/, ''); const o = byU[u] || (byU[u] = { c: 0, t: 0 }); o.c += s.c || 0; o.t += s.t || 0; }
+        const units = Object.entries(byU).map(([u, s]) => ({ u, c: s.c, t: s.t, pct: s.t ? Math.round(s.c / s.t * 100) : 0 })).sort((a, b) => a.pct - b.pct);
+        tierBlock = units.length ? `
+            <div class="acc-title">단원별 정답률 (첫 시도)</div>
+            ${units.map(x => `<div class="acc-row"><div class="acc-name">${esc(x.u)}</div><div class="bar"><i style="width:${x.pct}%;background:${barColor(x.pct)}"></i></div><div class="acc-val">${x.pct}% (${x.c}/${x.t})</div></div>`).join('')}` : '';
+    } else {
+        // 난이도(tier)별 첫시도 정답률 — tier 라벨이 실측 난이도와 맞는지(제작자 보정 신호)
+        const tiers = tStatKeys.map(Number).sort((a, b) => a - b)
+            .map(tn => { const s = tierStats[tn] || {}; const t = s.t || 0, c = s.c || 0; return { tn, t, c, pct: t ? Math.round(c / t * 100) : 0 }; })
+            .filter(x => x.t > 0);
+        let calib = '';
+        outer: for (let i = 0; i < tiers.length; i++) for (let j = i + 1; j < tiers.length; j++) {
+            const lo = tiers[i], hi = tiers[j];
+            if (lo.t >= 5 && hi.t >= 5 && hi.pct - lo.pct >= 15) { calib = `⚠️ 난이도 라벨 점검: ⭐${hi.tn}(${hi.pct}%)가 ⭐${lo.tn}(${lo.pct}%)보다 쉬워요`; break outer; }
+        }
+        tierBlock = tiers.length ? `
+            <div class="acc-title">난이도별 정답률 (라벨 보정 · 첫 시도)</div>
+            <div class="acc-row" style="flex-wrap:wrap;gap:6px;">
+                ${tiers.map(x => `<span style="font-size:.78rem;background:#f6f8f3;border:1.5px solid var(--line);border-radius:8px;padding:2px 8px;font-weight:700;">⭐${x.tn} <b style="color:${barColor(x.pct)}">${x.pct}%</b> <span style="color:#99a;font-weight:400;">(${x.c}/${x.t})</span></span>`).join('')}
+            </div>
+            ${calib ? `<div class="note" style="color:#b26a00;font-weight:700;">${calib}</div>` : ''}` : '';
     }
-    const tierBlock = tiers.length ? `
-        <div class="acc-title">난이도별 정답률 (라벨 보정 · 첫 시도)</div>
-        <div class="acc-row" style="flex-wrap:wrap;gap:6px;">
-            ${tiers.map(x => `<span style="font-size:.78rem;background:#f6f8f3;border:1.5px solid var(--line);border-radius:8px;padding:2px 8px;font-weight:700;">⭐${x.tn} <b style="color:${barColor(x.pct)}">${x.pct}%</b> <span style="color:#99a;font-weight:400;">(${x.c}/${x.t})</span></span>`).join('')}
-        </div>
-        ${calib ? `<div class="note" style="color:#b26a00;font-weight:700;">${calib}</div>` : ''}` : '';
 
     // 오늘 복습이 필요한(due) 영역 — 부모가 오프라인으로 보충할 거리
     const dueLabels = [...new Set(Object.keys(review).filter(k => review[k] && review[k].due <= tN).map(k => lbl(labels, k)))];

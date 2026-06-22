@@ -206,7 +206,7 @@ function ensureAudio() {
 }
 
 function enterArea(key) {
-    if (key === 'legend' && !legendUnlocked()) { playSound('wrong'); return; }
+    if ((key === 'legend' || (AREAS[key] && AREAS[key].legend)) && !legendUnlocked(key)) { playSound('wrong'); return; }
     if (!game.briefed.has(key)) { showBriefing(key); return; }
     if (raidAvailable(key)) { startRaid(key); return; }
     startEncounter(key);
@@ -287,12 +287,15 @@ function playSound(kind) {
 }
 
 function raidAvailable(key) {
-    return AREAS[key].pool.every(p => game.caught.has(p.id)) && !game.vmaxCleared.has(key);
+    // RAIDS[key]가 있어야 레이드 가능 — 없으면(레이드 미배정 단원) 일반 인카운터로. 완성 단원 진입 시 startRaid 크래시 방지.
+    return !!(typeof RAIDS !== 'undefined' && RAIDS[key]) && AREAS[key].pool.every(p => game.caught.has(p.id)) && !game.vmaxCleared.has(key);
 }
 
-// 전설 영역 해금 — 전설 외 모든 지역의 VMAX 레이드를 클리어해야 열린다(엔드게임 보상).
-function legendUnlocked() {
-    return Object.keys(AREAS).filter(k => k !== 'legend').every(k => game.vmaxCleared.has(k));
+// 전설 영역 해금 — 그 전설의 (학기) 단원 VMAX를 모두 클리어해야 열린다. 단원 모델은 학기별, tier 모델(semester 없음)은 전 지역.
+function legendUnlocked(legendKey) {
+    legendKey = legendKey || 'legend';
+    const la = AREAS[legendKey], sem = la && la.semester;
+    return Object.keys(AREAS).filter(k => k !== legendKey && !AREAS[k].legend && (!sem || AREAS[k].semester === sem)).every(k => game.vmaxCleared.has(k));
 }
 
 function readyCatch() {
@@ -510,6 +513,13 @@ function showSplitHint() {
     const h = $('hintLine'); h.textContent = '💡 ' + (game.splitSteps[game.splitIdx].hint || ''); h.classList.add('show');
 }
 
+// 테라 타입 라벨: 단원 모델에선 난이도(diff)의 의미가 단원마다 달라(큰 수 3=자릿값 ≠ 곱셈 3=몫·나머지),
+// 과목 data가 teraLabel(diff, areaKey)를 정의하면 그걸 쓰고, 없으면 기존 TERA_TYPES[숫자]로 폴백(무변).
+function teraTypeName(tier, areaKey) {
+    if (typeof teraLabel === 'function') { const l = teraLabel(tier, areaKey); if (l) return l; }
+    return (typeof TERA_TYPES !== 'undefined' && TERA_TYPES[tier]) || ('난이도 ' + tier);
+}
+
 function startEncounter(key) {
     game.area = key;
     const area = AREAS[key];
@@ -523,10 +533,11 @@ function startEncounter(key) {
     const teraTier = isTera ? pick(TERA_CANDIDATES[key]) : null;
     const shinyRate = (game.daily && game.daily.done) ? (1 / 14) : (1 / 28);
     const isShiny = !isTera && Math.random() < shinyRate; // 테라/이로치는 동시 출현 안 함
+    const hp = area.hits + (isTera ? 1 : 0); // 등급 텍스처: 테라(결정화된 특별 개체)는 HP +1 → 한 문제 더 풀어야 잡힘
     game.enemy = {
         id: mon.id, name: mon.name,
         lv: ri(area.lv[0], area.lv[1]) + (isTera ? 5 : 0),
-        maxHp: area.hits, hp: area.hits,
+        maxHp: hp, hp: hp,
         tera: isTera, teraTier, shiny: isShiny
     };
     game.hearts = 3;
@@ -549,7 +560,7 @@ function startEncounter(key) {
 
     $('teraJewel').style.display = isTera ? 'block' : 'none';
     if (isTera) {
-        setDialog(`<span class="em">테라스탈한 ${mon.name}</span>${ga(mon.name)} 나타났다! 몸이 결정화되어 <b>${TERA_TYPES[teraTier]} 타입</b>이 됐어! 이번 배틀의 문제는 모두 이 유형이야!`);
+        setDialog(`<span class="em">테라스탈한 ${mon.name}</span>${ga(mon.name)} 나타났다! 몸이 결정화되어 <b>${teraTypeName(teraTier, key)} 타입</b>이 됐어! 이번 배틀의 문제는 모두 이 유형이야!`);
         playSound('tera');
     } else if (isShiny) {
         setDialog(`✨ 어? 색이 다른 <span class="em">${mon.name}</span>(Lv.${game.enemy.lv})${ga(mon.name)} 나타났다! <b>이로치</b>(색이 다른 포켓몬)야 — 아주 귀해!`);
@@ -680,11 +691,31 @@ function renderUnitMap() {
     if (!game.curSemester || sems.indexOf(game.curSemester) < 0) game.curSemester = sems[0];
     const cont = $('unitMap'); if (!cont) return;
     const tabs = sems.map(s => `<button class="sem-tab${s === game.curSemester ? ' active' : ''}" onclick="selectSemester('${s}')">${s}</button>`).join('');
+    // 과거처럼 '한 줄에 한 개씩' 풍부한 카드(area-card 재사용): 아이콘 · 이름+진행도 · 포켓몬 미리보기 · 레이드/전설 배지.
+    const ICON = { 'bg-grass': '🌿', 'bg-cave': '⛰️', 'bg-dragon': '🐉', 'bg-dojo': '🥋', 'bg-legend': '✨' };
+    const areaCls = bg => 'area-' + String(bg || 'bg-grass').replace('bg-', '');
+    const preview = a => a.pool.slice(0, 3).map(p =>
+        `<img class="pixel-sprite" src="${SPRITE}${p.id}.png" style="${game.caught.has(p.id) ? '' : 'filter:brightness(0) opacity(0.4);'}" alt="">`).join('');
     const cards = Object.entries(AREAS).filter(([k, a]) => a.semester === game.curSemester).map(([k, a]) => {
-        const got = a.pool.filter(p => game.caught.has(p.id)).length;
-        return `<button class="unit-card" onclick="enterArea('${k}')"><div class="unit-name">${a.name || a.unit}</div><div class="unit-prog">${got}/${a.pool.length}마리</div></button>`;
+        let cls = `area-card ${areaCls(a.bg)}`, attrs = '', desc, badge = '';
+        if (a.legend) { // 학기별 전설 카드 (그 학기 단원 VMAX를 다 깨면 해금)
+            const open = legendUnlocked(k);
+            const need = Object.keys(AREAS).filter(x => AREAS[x].semester === a.semester && !AREAS[x].legend);
+            const done = need.filter(x => game.vmaxCleared.has(x)).length;
+            desc = `${a.semester} 종합 · 전설 포켓몬!`;
+            if (!open) { cls += ' locked'; attrs = ` data-lockmsg="${a.semester} 단원 VMAX ${done}/${need.length} 깨면 열림"`; }
+        } else {
+            const got = a.pool.filter(p => game.caught.has(p.id)).length;
+            desc = `${got}/${a.pool.length}마리 수집`;
+            badge = raidAvailable(k) ? ' <span class="vmax-badge">⚡VMAX 레이드!</span>'
+                : game.vmaxCleared.has(k) ? ' <span class="vmax-badge">VMAX ✓</span>' : '';
+        }
+        return `<div class="${cls}"${attrs} onclick="enterArea('${k}')">`
+            + `<div class="area-icon">${ICON[a.bg] || '📘'}</div>`
+            + `<div><div class="area-name">${a.name || a.unit}${badge}</div><div class="area-desc">${desc}</div></div>`
+            + `<div class="area-preview">${preview(a)}</div></div>`;
     }).join('');
-    cont.innerHTML = `<div class="sem-tabs">${tabs}</div><div class="unit-grid">${cards}</div>`;
+    cont.innerHTML = `<div class="sem-tabs">${tabs}</div>${cards}`;
 }
 function selectSemester(s) { game.curSemester = s; renderUnitMap(); }
 
