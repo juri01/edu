@@ -293,7 +293,7 @@ function genSemesterMix(sem, diff) {
 }
 
 const UNIT_LABEL = { map: '지도와 위치', his: '지역의 역사', gov: '공공기관·주민참여', rural: '촌락과 도시', econ: '생산과 교환', society: '사회 변화와 문화 다양성' };
-// engine showBriefing 계약: BRIEFINGS[key] (영역 = 난이도 tier)
+// engine showBriefing 계약: BRIEFINGS[key] (단원 모델 — 키 = 단원/전설 지역)
 const BRIEFINGS = {
   's41-map': '🗺 <b>지도와 우리 지역</b><br>&#x2460; <b>방위표</b>=방향, <b>범례</b>=기호 뜻, <b>축척</b>=줄인 정도, <b>등고선</b>=높낮이!<br>&#x2461; 방위표 없으면 위쪽이 북쪽! 광역시는 6곳!',
   's41-his': '🏛 <b>우리 지역의 역사</b><br>&#x2460; <b>문화유산</b>=조상이 남긴 소중한 것! 형태 있으면 <b>유형</b>, 없으면 <b>무형</b>!<br>&#x2461; <b>답사</b>는 직접 찾아가 조사 — 망가뜨리면 안 돼요!',
