@@ -48,7 +48,7 @@ function buildContext(cfg) {
   sb.globalThis = sb; sb.self = sb;
   const ctx = vm.createContext(sb);
   // const(game/AREAS/PRINCIPLES)은 전역객체 프로퍼티가 아니므로 노출 라인 추가(함수선언은 자동 전역).
-  const expose = ['game', 'AREAS', ...cfg.expose].map(n => `globalThis.${n}=${n};`).join('');
+  const expose = ['game', 'AREAS', 'RAIDS', ...cfg.expose].map(n => `globalThis.${n}=${n};`).join('');
   vm.runInContext(`${engine}\n${data}\n;${expose}`, ctx, { filename: `${cfg.data}#bundle` });
   return { ctx, sb, doc, els };
 }
@@ -80,11 +80,18 @@ function runSubject(key) {
   const ok = (c, m) => { c ? pass++ : fail++; console.log((c ? '  ✅ ' : '  ❌ ') + m); };
   const skip = (m) => console.log('  ⏭️  ' + m);
 
+  // 지역 키를 동적으로 선택(단원 모델 전환 대비 — 하드코딩 제거). 현재 4게임은 grass/cave/dragon/angle/legend.
+  const _akeys = Object.keys(ctx.AREAS);
+  const LEGK = _akeys.find(k => k === 'legend' || ctx.AREAS[k].legend) || _akeys[_akeys.length - 1]; // 전설 지역
+  const NONLEG = _akeys.filter(k => k !== LEGK);
+  const A0 = NONLEG[0], A1 = NONLEG[1] || NONLEG[0];                          // 첫째·둘째 일반 지역
+  const RAIDK = NONLEG.find(k => ctx.RAIDS && ctx.RAIDS[k]) || NONLEG[0];     // 레이드 보유 지역
+
   // ── 1) 일반 인카운터: 정답 연타 → 포획 → 도감 등록 ──
   try {
-    G().briefed.add('grass');
+    G().briefed.add(A0);
     const before = G().caught.size;
-    ctx.enterArea('grass');
+    ctx.enterArea(A0);
     ok(G().phase === 'question' && !!G().currentQ, '인카운터 시작·문제 출제 (phase=question)');
     let guard = 0;
     while (G().phase === 'question' && guard++ < 40) doAnswer(env, cfg, true);
@@ -96,7 +103,7 @@ function runSubject(key) {
 
   // ── 1b) 힌트/원리카드 필드 (좌절 방지 — 엔진 showHintLine + 과목 콘텐츠) ──
   try {
-    G().briefed.add('grass'); G().caught = new Set(); ctx.enterArea('grass');
+    G().briefed.add(A0); G().caught = new Set(); ctx.enterArea(A0);
     const q = G().currentQ;
     ok(!!q.hint, 'currentQ에 hint 충전');
     ctx.showHintLine();
@@ -114,8 +121,8 @@ function runSubject(key) {
 
   // ── 2) 오답 흐름 (과목별 분할 방식) ──
   try {
-    G().briefed.add('cave'); G().caught = new Set();
-    ctx.enterArea('cave');
+    G().briefed.add(A1); G().caught = new Set();
+    ctx.enterArea(A1);
     const startHearts = G().hearts, enemyHpBefore = G().enemy.hp;
     doAnswer(env, cfg, false); // 첫 오답
     if (cfg.split === 'narrow') {
@@ -134,10 +141,10 @@ function runSubject(key) {
 
   // ── 3) VMAX 레이드: 풀 컴플리트 → 가용 → 정답 연타 클리어 ──
   try {
-    for (const p of ctx.AREAS.dragon.pool) G().caught.add(p.id);
-    G().vmaxCleared.delete('dragon'); G().briefed.add('dragon');
-    ok(ctx.raidAvailable('dragon'), '레이드 가용 (dragon 풀 컴플리트)');
-    ctx.startRaid('dragon');
+    for (const p of ctx.AREAS[RAIDK].pool) G().caught.add(p.id);
+    G().vmaxCleared.delete(RAIDK); G().briefed.add(RAIDK);
+    ok(ctx.raidAvailable(RAIDK), '레이드 가용 (풀 컴플리트)');
+    ctx.startRaid(RAIDK);
     ok(G().enemy.raid === true && G().phase === 'question', '레이드 시작 (다단계 문제)');
     let guard = 0;
     while (G().phase === 'question' && guard++ < 20) doAnswer(env, cfg, true);
@@ -146,16 +153,16 @@ function runSubject(key) {
 
   // ── 4) 전설 해금 게이팅 (전설 외 모든 지역 VMAX 클리어해야 열림) ──
   try {
-    const need = Object.keys(ctx.AREAS).filter(k => k !== 'legend');
-    G().vmaxCleared = new Set(); G().phase = 'idle'; ctx.enterArea('legend');
+    const need = NONLEG;
+    G().vmaxCleared = new Set(); G().phase = 'idle'; ctx.enterArea(LEGK);
     ok(G().phase === 'idle', `전설: 지역 미클리어면 입장 차단 (0/${need.length})`);
     need.slice(0, -1).forEach(k => G().vmaxCleared.add(k)); // 한 곳만 남김
-    G().phase = 'idle'; ctx.enterArea('legend');
+    G().phase = 'idle'; ctx.enterArea(LEGK);
     ok(G().phase === 'idle', `전설: 일부만 클리어해도 차단 (${need.length - 1}/${need.length})`);
     need.forEach(k => G().vmaxCleared.add(k)); // 전부 클리어
-    G().briefed.add('legend');
-    ctx.enterArea('legend');
-    ok(G().phase === 'question' && G().area === 'legend', `전설: 모든 지역(${need.length}) 클리어 시 입장·출제`);
+    G().briefed.add(LEGK);
+    ctx.enterArea(LEGK);
+    ok(G().phase === 'question' && G().area === LEGK, `전설: 모든 지역(${need.length}) 클리어 시 입장·출제`);
   } catch (e) { fail++; console.log('  ❌ 전설 throw:', e.message); }
 
   // ── 5) 몬스터볼 등급 (전투 단위 A안) + 빗나감 pity ──
@@ -258,9 +265,9 @@ function runSubject(key) {
   // ── 10) 변형 재시도: forceCat이 있으면 같은 유형 우선 출제 + 1회 소비 ──
   // (같은 유형 보장은 best-effort: 24샘플 후 reviewPriority 폴백. 여기선 기전·소비를 결정적으로 검증.)
   try {
-    G().briefed.add('cave'); G().caught = new Set(); ctx.enterArea('cave');
+    G().briefed.add(A1); G().caught = new Set(); ctx.enterArea(A1);
     G().forceCat = G().currentQ.cat;
-    const wq = ctx.weightedQuestion(ctx.AREAS.cave.tier);
+    const wq = ctx.weightedQuestion(ctx.AREAS[A1].tier);
     ok(wq && typeof wq.cat === 'string', '변형재시도: weightedQuestion 유효 문항 반환');
     ok(G().forceCat == null, '변형재시도: forceCat 1회 소비(다음은 일반 출제)');
   } catch (e) { fail++; console.log('  ❌ 변형 재시도 throw:', e.message); }
