@@ -52,8 +52,8 @@
 | `genQuestion(tier, roll)` | **과목별 문제 생성기** — 가장 중요한 차별점 | MC/입력형, `cat`(유형), `steps`(분할), 해설 포함 |
 | `EVOLVE` | 진화 체인 `{도감id:{to, name, cost}}` | 과목 캐릭터에 맞게 |
 | `RAIDS` | 레이드 보스 `{영역key:{id, name}}` | 전설/준전설 포켓몬 |
-| `TERA_TYPES` | 테라스탈 속성 = **과목 학습 영역** (예 수학 `{1:'기초 연산', ...}`) | 과목 커리큘럼 반영 |
-| `TERA_CANDIDATES` | 영역별 출제 테라 속성 `{grass:[1,2], ...}` | |
+| `TERA_TYPES` | 테라스탈 속성 = **과목 학습 영역** (예 수학 `{1:'기초 연산', ...}`) | 과목 커리큘럼 반영. **단원 모델(P2)**: diff의 의미가 단원마다 달라(큰 수 3=자릿값 ≠ 곱셈 3=몫·나머지) 과목이 `teraLabel(diff, areaKey)` 훅을 정의하면 engine `teraTypeName`이 그걸 우선 사용, 없으면 TERA_TYPES 폴백 |
+| `TERA_CANDIDATES` | 영역별 출제 테라 속성 `{grass:[1,2], ...}` (단원 모델은 `{m41-num:[3,4], ...}`) | |
 | `genRaidScenario` | 레이드 시나리오(다단계 문제) | |
 | `STORE` | localStorage 저장 키 프리픽스 (예 `'pokemath-'`) | **4게임 서로 달라야 함**(진행 분리). engine.js의 `save`/로드가 사용. verify가 충돌 검사 |
 

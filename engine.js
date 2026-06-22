@@ -510,6 +510,13 @@ function showSplitHint() {
     const h = $('hintLine'); h.textContent = '💡 ' + (game.splitSteps[game.splitIdx].hint || ''); h.classList.add('show');
 }
 
+// 테라 타입 라벨: 단원 모델에선 난이도(diff)의 의미가 단원마다 달라(큰 수 3=자릿값 ≠ 곱셈 3=몫·나머지),
+// 과목 data가 teraLabel(diff, areaKey)를 정의하면 그걸 쓰고, 없으면 기존 TERA_TYPES[숫자]로 폴백(무변).
+function teraTypeName(tier, areaKey) {
+    if (typeof teraLabel === 'function') { const l = teraLabel(tier, areaKey); if (l) return l; }
+    return (typeof TERA_TYPES !== 'undefined' && TERA_TYPES[tier]) || ('난이도 ' + tier);
+}
+
 function startEncounter(key) {
     game.area = key;
     const area = AREAS[key];
@@ -549,7 +556,7 @@ function startEncounter(key) {
 
     $('teraJewel').style.display = isTera ? 'block' : 'none';
     if (isTera) {
-        setDialog(`<span class="em">테라스탈한 ${mon.name}</span>${ga(mon.name)} 나타났다! 몸이 결정화되어 <b>${TERA_TYPES[teraTier]} 타입</b>이 됐어! 이번 배틀의 문제는 모두 이 유형이야!`);
+        setDialog(`<span class="em">테라스탈한 ${mon.name}</span>${ga(mon.name)} 나타났다! 몸이 결정화되어 <b>${teraTypeName(teraTier, key)} 타입</b>이 됐어! 이번 배틀의 문제는 모두 이 유형이야!`);
         playSound('tera');
     } else if (isShiny) {
         setDialog(`✨ 어? 색이 다른 <span class="em">${mon.name}</span>(Lv.${game.enemy.lv})${ga(mon.name)} 나타났다! <b>이로치</b>(색이 다른 포켓몬)야 — 아주 귀해!`);

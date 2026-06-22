@@ -8,6 +8,13 @@ const STORE = 'pokemath-';  // 저장 키 프리픽스 (engine.js의 save/load�
 // 현재 4-1의 2단원만 가동(곱셈나눗셈·각도). 나머지 단원·전설·레이드는 P2/4c. 포켓몬은 기존 풀의 부분집합(도감 보존).
 // gen은 아래에 정의된 genMul/genAngle(함수선언이라 hoist됨). tier=단원 진입 시 기본 난이도(effectiveTier가 1~diffMax로 조정).
 const AREAS = {
+    'm41-num': {
+        semester: '4-1', unit: '큰 수', name: '큰 수의 탑', bg: 'bg-cave',
+        hits: 2, lv: [5, 16], tier: 2, diffMax: 5, gen: genLarge,
+        pool: [
+            { id: 1, name: '이상해씨' }, { id: 4, name: '파이리' }, { id: 7, name: '꼬부기' }, { id: 52, name: '나옹' },
+            { id: 59, name: '윈디' }, { id: 95, name: '롱스톤' }, { id: 130, name: '갸라도스' }, { id: 142, name: '프테라' } ]
+    },
     'm41-mul': {
         semester: '4-1', unit: '곱셈과 나눗셈', name: '곱셈·나눗셈 골짜기', bg: 'bg-grass',
         hits: 2, lv: [3, 18], tier: 2, diffMax: 5, gen: genMul,
@@ -426,6 +433,144 @@ function genQuestion(tier, roll) {
 function genMul(diff) { return genQuestion(Math.max(1, Math.min((diff | 0) || 1, 4))); }
 function genAngle(diff) { return genQuestion(5); }
 
+// ── 큰 수 단원(m41-num, 1단원) 생성기 — [4수01-01~03] 자릿값·읽기·뛰어세기·비교·수만들기 ──
+// 단원 내 난이도 diff 1~5: ①만·억·조 개념 ②수 읽기/쓰기 ③자릿값 ④뛰어세기/크기비교 ⑤수 만들기(심화).
+// 한글 수 읽기는 만 단위(0~99,999,999)까지. 만 묶음이 정확히 1(=만/일만 모호)인 표기는 생성에서 회피.
+const KDIGIT = ['', '일', '이', '삼', '사', '오', '육', '칠', '팔', '구'];
+const PLACE_NAME = { '1': '일의 자리', '10': '십의 자리', '100': '백의 자리', '1000': '천의 자리',
+                     '10000': '만의 자리', '100000': '십만의 자리', '1000000': '백만의 자리', '10000000': '천만의 자리' };
+function korGroup(n) { // 0~9999 한 묶음 → 한글 (천·백·십 자리의 1은 생략, 일의 자리 1은 '일')
+    if (n === 0) return '';
+    const th = Math.floor(n / 1000), h = Math.floor(n / 100) % 10, t = Math.floor(n / 10) % 10, o = n % 10;
+    let s = '';
+    if (th) s += (th === 1 ? '' : KDIGIT[th]) + '천';
+    if (h)  s += (h === 1 ? '' : KDIGIT[h]) + '백';
+    if (t)  s += (t === 1 ? '' : KDIGIT[t]) + '십';
+    if (o)  s += KDIGIT[o];
+    return s;
+}
+function korNum(n) { // 만 단위까지 한글 (만 묶음 + 나머지 네 자리)
+    if (n === 0) return '영';
+    const man = Math.floor(n / 10000), ones = n % 10000;
+    let s = '';
+    if (man) s += korGroup(man) + '만';
+    if (ones) s += (man ? ' ' : '') + korGroup(ones);
+    return s;
+}
+// 만 묶음 2~999(=만~백만대) + 나머지 0~9999 → 내부 0이 자연스레 섞인 5~7자리 수. man=1 모호표기 회피.
+function bigNum() { return ri(2, 999) * 10000 + ri(0, 9999); }
+// 한 자리 숫자(0 제외, 첫 자리는 1~9)를 바꿔 만든 '닮은 다른 수' — 한글 읽기 오답 보기용(korNum은 단사라 항상 다른 문자열).
+function perturbNum(n) {
+    const s = String(n).split('');
+    const i = ri(0, s.length - 1);
+    let nd; do { nd = String(ri(0, 9)); } while (nd === s[i] || (i === 0 && nd === '0'));
+    s[i] = nd;
+    return Number(s.join(''));
+}
+const _desc = arr => [...arr].sort((a, b) => b - a);
+const _asc = arr => [...arr].sort((a, b) => a - b);
+function smallestArrange(arr) { // 가장 작은 수 배열 (0은 맨 앞 금지)
+    const a = _asc(arr);
+    if (a[0] === 0) { const i = a.findIndex(x => x !== 0); [a[0], a[i]] = [a[i], a[0]]; }
+    return a;
+}
+
+function genLarge(diff) {
+    const d = Math.max(1, Math.min((diff | 0) || 1, 5));
+    if (d === 1) {
+        // 만·억·조 단위 개념 (input)
+        const v = ri(1, 4);
+        if (v === 1) return { type: 'input', cat: 'numUnit', text: `1000이 10개이면 얼마일까?`, answer: '10000', placeholder: '수를 쓰세요',
+            solution: `1000이 10개 → <b>10000</b> (만)`, hint: `1000을 10번 모으면? 1000이 10개야.`,
+            principle: `<b>1000이 10개</b>이면 <b>10000</b>, 곧 <b>만</b>이야! 네 자리 다음으로 나오는 다섯 자리 수의 시작이지.` };
+        if (v === 2) return { type: 'input', cat: 'numUnit', text: `10000은 1000이 몇 개 모인 수일까?`, answer: '10', placeholder: '개수를 쓰세요',
+            solution: `10000 = 1000이 <b>10</b>개`, hint: `1000, 2000, … 10000까지 몇 번 뛰지?`,
+            principle: `<b>10000(만)은 1000이 10개</b> 모인 수야! 1000씩 10번 뛰면 만에 닿아.` };
+        if (v === 3) return { type: 'input', cat: 'numUnit', text: `10000이 10개이면 얼마일까?`, answer: '100000', placeholder: '수를 쓰세요',
+            solution: `10000이 10개 → <b>100000</b> (십만)`, hint: `만이 10개면 십만이야.`,
+            principle: `만이 10개이면 <b>십만</b>! 자리가 하나 올라갈 때마다 0이 하나씩 늘어나.` };
+        return { type: 'input', cat: 'numUnit', text: `1억(100000000)에는 0이 모두 몇 개 있을까?`, answer: '8', placeholder: '개수를 쓰세요',
+            solution: `100000000 → 0이 <b>8</b>개`, hint: `1 뒤에 0을 세어 봐: 100000000.`,
+            principle: `<b>1억은 0이 8개</b>(100000000), <b>1조는 0이 12개</b>! 만(0이 4개)에서 네 개씩 늘어나.` };
+    }
+    if (d === 2) {
+        // 수 읽기/쓰기
+        if (Math.random() < 0.5) {
+            // 숫자 → 한글 (MC, 한글 보기) — 닮은 수의 읽기를 오답으로
+            const n = bigNum(), correct = korNum(n), wrongs = new Set();
+            let guard = 0;
+            while (wrongs.size < 3 && guard++ < 60) { const w = korNum(perturbNum(n)); if (w !== correct) wrongs.add(w); }
+            return { type: 'mc', cat: 'numRead', text: `${fmt(n)}을(를) 바르게 읽은 것은?`, answer: correct,
+                choices: shuffle([correct, ...wrongs]),
+                hint: `뒤에서 네 자리씩 끊어 봐! 만 단위 묶음을 먼저 읽어.`,
+                principle: `큰 수는 <b>뒤에서 네 자리씩</b> 끊어 읽어! 만 자리 묶음을 읽고 '만'을 붙인 뒤, 나머지 네 자리를 이어 읽어.` };
+        }
+        // 한글 → 숫자 (input) — 빈 자리 0 채우기
+        const n = bigNum();
+        return { type: 'input', cat: 'numRead', text: `'${korNum(n)}'을(를) 숫자로 쓰면?`, answer: String(n), placeholder: '숫자로 쓰세요',
+            solution: `${korNum(n)} → <b>${fmt(n)}</b>`, hint: `빈 자리는 0으로 채워! 만 단위부터 차례로.`,
+            principle: `한글을 숫자로 옮길 땐 <b>빈 자리에 0</b>을 꼭 채워! '삼만 이백'은 30200 — 천의 자리가 비었으니 0을 넣어야 해.` };
+    }
+    if (d === 3) {
+        // 자릿값: 한 자리 숫자가 나타내는 값 (그 수에서 유일하게 등장하는 숫자만 출제 → 모호성 0)
+        let n, digits, pos = -1, dig, guard = 0;
+        do {
+            n = bigNum(); digits = String(n).split('').map(Number);
+            const uniq = [];
+            for (let i = 0; i < digits.length; i++)
+                if (digits[i] !== 0 && digits.filter(x => x === digits[i]).length === 1) uniq.push(i);
+            if (uniq.length) { pos = pick(uniq); dig = digits[pos]; } else pos = -1;
+        } while (pos < 0 && guard++ < 40);
+        if (pos < 0) { n = 50703; digits = [5, 0, 7, 0, 3]; pos = 0; dig = 5; }
+        const place = Math.pow(10, digits.length - 1 - pos), val = dig * place;
+        const placeName = PLACE_NAME[String(place)] || (fmt(place) + '의 자리');
+        return { type: 'input', cat: 'numPlace', text: `${fmt(n)}에서 숫자 ${dig}이(가) 나타내는 값은?`, answer: String(val), placeholder: '값을 쓰세요',
+            solution: `${dig}은(는) ${placeName} → <b>${fmt(val)}</b>`,
+            hint: `${dig}이(가) 어느 자리에 있는지 보고, 그 자리의 값으로 읽어!`,
+            principle: `같은 숫자라도 <b>자리에 따라 나타내는 값이 달라</b>! ${dig}이(가) ${placeName}에 있으면 ${fmt(val)}을(를) 뜻해. 뒤의 빈 자리는 0으로.` };
+    }
+    if (d === 4) {
+        if (Math.random() < 0.5) {
+            // 뛰어 세기 (input)
+            const step = pick([1000, 10000, 100000]), start = ri(10, 90) * step;
+            const a0 = start, a1 = start + step, a3 = start + 3 * step, ans = start + 2 * step;
+            return { type: 'input', cat: 'numSeq', text: `${fmt(step)}씩 뛰어 세기: ${fmt(a0)}, ${fmt(a1)}, ?, ${fmt(a3)} … ?에 알맞은 수는?`, answer: String(ans), placeholder: '수를 쓰세요',
+                solution: `${fmt(a1)}에서 ${fmt(step)} 더 뛰면 → <b>${fmt(ans)}</b>`, hint: `바로 앞 수 ${fmt(a1)}에 ${fmt(step)}을(를) 더해 봐.`,
+                principle: `뛰어 세기는 <b>일정한 수만큼 더하기</b>! 한 칸 뛸 때마다 ${fmt(step)}씩 커져. 어느 자리가 바뀌는지 보면 규칙이 보여.` };
+        }
+        // 크기 비교 (MC, 부등호)
+        let a, b; do { a = bigNum(); b = bigNum(); } while (a === b);
+        return { type: 'mc', cat: 'numSeq', text: `${fmt(a)} ◯ ${fmt(b)} … ◯에 알맞은 부등호는?`, answer: a > b ? '>' : '<', choices: ['>', '<', '='],
+            hint: `자리 수가 같으면 가장 높은 자리부터 한 자리씩 비교!`,
+            principle: `큰 수 비교는 <b>자리 수가 많은 쪽이 큰 수</b>! 자리 수가 같으면 가장 높은 자리부터 차례로 비교해.` };
+    }
+    // d === 5: 숫자 카드로 수 만들기 (심화)
+    const k = ri(4, 5), pool = shuffle([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]).slice(0, k);
+    const big = Number(_desc(pool).join('')), small = Number(smallestArrange(pool).join('')), cards = pool.join(', ');
+    const v = ri(1, 3);
+    if (v === 1) return { type: 'input', cat: 'numMake', text: `숫자 카드 ${cards} 를 모두 한 번씩 써서 만들 수 있는 가장 큰 수는?`, answer: String(big), placeholder: '수를 쓰세요',
+        solution: `큰 숫자를 높은 자리부터! → <b>${fmt(big)}</b>`, hint: `가장 큰 숫자를 가장 높은 자리에 놓아.`,
+        principle: `가장 큰 수는 <b>큰 숫자를 높은 자리부터</b> 차례로! 자리가 높을수록 그 숫자의 값이 커지니까.` };
+    if (v === 2) {
+        const naive = Number(_asc(pool).join('')); // 0을 맨 앞에 둔 잘못된 배열(트랩)
+        const obj = { type: 'input', cat: 'numMake', text: `숫자 카드 ${cards} 를 모두 한 번씩 써서 만들 수 있는 가장 작은 수는?`, answer: String(small), placeholder: '수를 쓰세요',
+            solution: `작은 숫자를 앞에! 단 <b>0은 맨 앞 금지</b> → <b>${fmt(small)}</b>`, hint: `작은 숫자를 앞에! 하지만 0은 맨 앞에 올 수 없어.`,
+            principle: `가장 작은 수는 <b>작은 숫자를 높은 자리부터</b>! 단 <b>0은 맨 앞에 못 와</b> — 0이 아닌 가장 작은 수를 맨 앞에 두고 그 뒤에 0을 놓아.` };
+        if (pool.includes(0)) obj.traps = { [String(naive)]: `<b>0을 맨 앞에 두면 안 돼!</b> 0으로 시작하면 자리 수가 줄어들어. 0이 아닌 가장 작은 숫자를 맨 앞에 두자 → ${fmt(small)}` };
+        return obj;
+    }
+    const dd = big - small;
+    return { type: 'input', cat: 'numMake', text: `숫자 카드 ${cards} 로 만든 가장 큰 수와 가장 작은 수의 차는?`, answer: String(dd), placeholder: '차를 쓰세요',
+        steps: [
+            { text: `①단계 — 가장 큰 수는?`, answer: String(big), placeholder: '수를 쓰세요', hint: `큰 숫자를 높은 자리부터!` },
+            { text: `②단계 — 가장 작은 수는? (0은 맨 앞 금지!)`, answer: String(small), placeholder: '수를 쓰세요', hint: `작은 숫자를 앞에, 단 0은 맨 앞 금지.` },
+            { text: `③단계 — 차를 구하자! ${fmt(big)} − ${fmt(small)} 는?`, answer: String(dd), placeholder: '차를 쓰세요', hint: `${fmt(big)} − ${fmt(small)} = ?` }
+        ],
+        solution: `가장 큰 수 ${fmt(big)}, 가장 작은 수 ${fmt(small)} → ${fmt(big)} − ${fmt(small)} = <b>${fmt(dd)}</b>`,
+        hint: `가장 큰 수와 가장 작은 수를 먼저 만들고 빼!`,
+        principle: `먼저 <b>가장 큰 수</b>와 <b>가장 작은 수</b>를 만든 뒤 <b>빼기</b>! 큰 수 단원과 뺄셈을 잇는 문제야.` };
+}
+
 // ════ 게임 상태 ════
 const game = {
     caught: new Set(JSON.parse(localStorage.getItem(STORE + 'dex') || '[]')),
@@ -487,6 +632,19 @@ const RAIDS = {
 
 // ════ 작전 브리핑 (지역 첫 입장 시 1회) ════
 const BRIEFINGS = {
+    // 단원 모델(P1/P2) — 지역 키가 단원이라 단원별 작전 브리핑.
+    'm41-num': `&#x2460; 큰 수는 <b>뒤에서 네 자리씩</b> 끊어 읽기! (만·억·조)<br>
+                &#x2461; 같은 숫자라도 <b>자리에 따라 값이 달라</b>! 빈 자리는 0으로 채워!<br>
+                &#x2462; 뛰어 세기는 <b>일정한 수만큼 더하기</b>!<br>
+                &#x2463; 수 만들기 — 큰 수는 큰 숫자를 앞에, 작은 수는 <b>0을 맨 앞에 두지 않기</b>!`,
+    'm41-mul': `&#x2460; 곱셈은 <b>일 → 십 → 백</b> 자리 순서로! 받아올림 조심!<br>
+                &#x2461; 몇십을 곱할 땐 <b>(몇)을 곱하고 0 붙이기</b>! 0을 빠뜨리면 10배 작아져!<br>
+                &#x2462; 두 자리 수는 <b>쪼개서 곱하기</b>! 36 = 30 + 6<br>
+                &#x2463; <b>나머지 &lt; 나누는 수</b>! 검산: 나누는 수 × 몫 + 나머지 = 나눠지는 수`,
+    'm41-ang': `&#x2460; 각도기는 <b>중심을 꼭짓점에</b>, 밑금을 한 변에!<br>
+                &#x2461; <b>0°에서 시작한 쪽 눈금</b>을 따라 읽기!<br>
+                &#x2462; 90°보다 작으면 <b>예각</b>, 딱 90°는 <b>직각</b>, 크면 <b>둔각</b>!<br>
+                &#x2463; 삼각형 세 각의 합은 언제나 <b>180°</b>!`,
     grass: `&#x2460; 곱셈은 <b>일 → 십 → 백</b> 자리 순서로! 받아올림 조심!<br>
             &#x2461; 나눗셈은 반대로 <b>높은 자리부터</b> 나눠!`,
     cave: `&#x2460; 몇십을 곱할 땐 <b>(몇)을 곱하고 0 붙이기</b>! 0을 빠뜨리면 10배 작아져!<br>
@@ -510,9 +668,11 @@ const BRIEFINGS = {
 
 
 function openSchool() {
-    // 방금 틀린 문제 유형에 맞는 워크시트로 (각도면 2단원, 그 외는 3단원)
+    // 방금 틀린 문제 유형에 맞는 워크시트로 (큰 수면 1단원, 각도면 2단원, 그 외는 3단원)
     const cat = game.currentQ && game.currentQ.cat;
-    const file = cat === 'angle' ? 'math-4-1-unit2-angle.html' : 'math-4-1-unit3-mult-div.html';
+    const file = cat === 'angle' ? 'math-4-1-unit2-angle.html'
+        : (cat && cat.indexOf('num') === 0) ? 'math-4-1-unit1-large-numbers.html'
+        : 'math-4-1-unit3-mult-div.html';
     window.open(file, '_blank');
 }
 
@@ -657,7 +817,15 @@ function genRaidScenario() {
 const TERA_TYPES = { 1: '기초 연산', 2: '곱셈·나눗셈', 3: '몫과 나머지', 4: '문장제', 5: '각도' };
 // 테라 타입은 지역 난이도를 넘지 않게 (초보 지역에 각도·심화가 튀어나오지 않도록)
 // 단원 모델: 테라는 그 단원 안의 (보통 더 높은) 난이도로 고정 출제. m41-mul=곱셈·나눗셈 난이도 2~4, m41-ang=각도(diff5=각도 라벨).
-const TERA_CANDIDATES = { 'm41-mul': [2, 3, 4], 'm41-ang': [5] };
+const TERA_CANDIDATES = { 'm41-num': [3, 4], 'm41-mul': [2, 3, 4], 'm41-ang': [5] };
+
+// 테라 타입 라벨(단원 모델): genQuestion tier에 매인 TERA_TYPES는 곱셈·각도엔 맞지만 큰 수엔 안 맞아
+// 단원별로 그 단원 안 난이도의 의미를 라벨링. engine teraTypeName이 이 함수를 우선 사용(없는 과목은 TERA_TYPES 폴백).
+function teraLabel(diff, areaKey) {
+    const a = (typeof AREAS !== 'undefined') && AREAS[areaKey];
+    if (a && a.unit === '큰 수') return ({ 3: '자릿값', 4: '뛰어 세기·비교' })[diff] || '큰 수';
+    return (TERA_TYPES && TERA_TYPES[diff]) || '문제';
+}
 
 // 약한 유형 가중 출제: 두 번 뽑아 정답률 낮은 유형을 우선 (60% 확률로 적용)
 
@@ -683,7 +851,7 @@ function nextQuestion() {
         const step = game.enemy.maxHp - game.enemy.hp + 1;
         setDialog(`<b>[단계 ${step}/${game.enemy.maxHp}]</b> 차근차근 풀어서 VMAX를 쓰러뜨리자!`);
     } else if (game.enemy.tera) {
-        setDialog(`✦ 테라 타입 <b>${TERA_TYPES[game.enemy.teraTier]}</b>! ${game.enemy.name}에게 수학 공격!`);
+        setDialog(`✦ 테라 타입 <b>${teraTypeName(game.enemy.teraTier, game.area)}</b>! ${game.enemy.name}에게 수학 공격!`);
     } else {
         setDialog(`${game.enemy.name}에게 수학 공격!`);
     }
@@ -746,6 +914,11 @@ const GREET_FRIENDS = true; // 환영 인사 파일럿 — math만(수학 회피
 
 // ════ 트레이너 카드 (유형별 학습 리포트) ════
 const CATS = [
+    ['numUnit',   '큰 수 개념',   '🔢 큰 수의 탑'],
+    ['numRead',   '수 읽기·쓰기', '🔢 큰 수의 탑'],
+    ['numPlace',  '자릿값',       '🔢 큰 수의 탑'],
+    ['numSeq',    '뛰어세기·비교','🔢 큰 수의 탑'],
+    ['numMake',   '수 만들기',    '🔢 큰 수의 탑'],
     ['multBasic', '곱셈 기초',   '🌿 풀숲 · ⛰ 동굴'],
     ['multAdv',   '곱셈 고급',   '🐉 용의 둥지'],
     ['divBasic',  '나눗셈 기초', '🌿 풀숲 · ⛰ 동굴'],

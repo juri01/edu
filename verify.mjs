@@ -64,6 +64,8 @@ const ENGINE_FUNCS = [
   'isFluencyCat','answerWasSlow','fluencyCue',
   // 난이도(tier) 보정 리포트(2026-06-18) — tier별 첫시도 정답률 누적, engine.js 단일 소스.
   'tierStatsState','markTier',
+  // 테라 타입 라벨 단원화(P2, 2026-06-22) — 과목 teraLabel 훅 우선, 없으면 TERA_TYPES 폴백. engine.js 단일 소스.
+  'teraTypeName',
 ];
 
 // ── 결과 수집 ──────────────────────────────────────────────
