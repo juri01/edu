@@ -79,6 +79,13 @@ const AREAS = {
         pool: [
             { id: 123, name: '스라크' }, { id: 125, name: '에레브' }, { id: 127, name: '쁘사이저' }, { id: 128, name: '켄타로스' },
             { id: 131, name: '라프라스' }, { id: 135, name: '쥬피썬더' }, { id: 136, name: '부스터' }, { id: 139, name: '암스타' } ]
+    },
+    'm42-line': {
+        semester: '4-2', unit: '꺾은선그래프', name: '꺾은선 언덕', bg: 'bg-grass',
+        hits: 2, lv: [16, 26], tier: 2, diffMax: 5, gen: genLine,
+        pool: [
+            { id: 141, name: '투구푸스' }, { id: 157, name: '블레이범' }, { id: 160, name: '장크로다일' }, { id: 162, name: '다꼬리' },
+            { id: 166, name: '레디안' }, { id: 167, name: '페이검' }, { id: 168, name: '아리아도스' }, { id: 169, name: '크로뱃' } ]
     }
 };
 
@@ -591,6 +598,59 @@ function genMove(diff) {
     const m = pick(['좌우', '상하']);
     return { type: 'mc', cat: 'moveCombo', text: `도형을 <b>${m}로 두 번</b> 뒤집으면 처음과 비교해 어떻게 될까?`, answer: '처음과 똑같다', choices: shuffle(['처음과 똑같다', m === '좌우' ? '좌우가 바뀐다' : '상하가 바뀐다', '90° 돌아간다']),
         hint: `한 번 뒤집고 또 뒤집으면 원래대로 돌아와!`, principle: `같은 뒤집기를 <b>두 번</b> 하면 <b>처음과 똑같아져</b>! 거울에 비친 걸 다시 거울에 비추면 원래 모습이 되는 것과 같아.` };
+}
+
+// ── 꺾은선그래프 단원(m42-line, 4-2) 생성기 — [4수04-02] 자료를 꺾은선그래프로 나타내고 해석 ──
+// 시간에 따른 변화. 특징/변화량/가장 큰 변화 구간/최고·최저/예측. 변화량은 단일 연산식으로 검산.
+const LINESETS = [
+    { topic: '월별 낮 최고 기온', label: i => `${i + 1}월`, unit: '℃' },
+    { topic: '요일별 도서관 방문자 수', label: i => ['월', '화', '수', '목', '금'][i] + '요일', unit: '명' },
+    { topic: '날짜별 강낭콩 싹의 키', label: i => `${i + 1}일`, unit: 'cm' }
+];
+function lineSeries(n) {
+    const set = pick(LINESETS), labels = [], vals = [];
+    for (let i = 0; i < n; i++) { labels.push(set.label(i)); let v; do { v = ri(5, 30); } while (i > 0 && v === vals[i - 1]); vals.push(v); }
+    return { set, labels, vals };
+}
+function lineTable(s) { return s.labels.map((l, i) => `${l} ${s.vals[i]}${s.set.unit}`).join(', '); }
+function genLine(diff) {
+    const d = Math.max(1, Math.min((diff | 0) || 1, 5));
+    if (d === 1) {
+        // 꺾은선그래프 특징 (MC)
+        if (Math.random() < 0.5)
+            return { type: 'mc', cat: 'lineRead', text: `시간에 따른 <b>변화</b>를 나타내기에 가장 좋은 그래프는?`, answer: '꺾은선그래프', choices: shuffle(['꺾은선그래프', '막대그래프']),
+                hint: `'변화'를 선으로 이어 보여 주는 그래프야.`, principle: `<b>꺾은선그래프</b>는 시간에 따라 <b>변화하는 모습</b>(오르내림)을 한눈에 보여 줘! 막대그래프는 항목별 많고 적음을 비교할 때 좋아.` };
+        return { type: 'mc', cat: 'lineRead', text: `꺾은선이 <b>오른쪽 위로</b> 올라가면 값은 어떻게 변한 걸까?`, answer: '늘어난다', choices: shuffle(['늘어난다', '줄어든다']),
+            hint: `선이 위로 향하면?`, principle: `꺾은선이 <b>위로 올라가면 늘어나고, 아래로 내려가면 줄어들어</b>! 기울기가 가파를수록 변화가 큰 거야.` };
+    }
+    if (d === 2) {
+        // 두 시점 사이 변화량 (input)
+        const s = lineSeries(5), i = ri(0, 3), v0 = s.vals[i], v1 = s.vals[i + 1], hi = Math.max(v0, v1), lo = Math.min(v0, v1);
+        return { type: 'input', cat: 'lineChange', text: `${s.set.topic}에서 ${s.labels[i]} <b>${v0}${s.set.unit}</b>, ${s.labels[i + 1]} <b>${v1}${s.set.unit}</b>예요. 두 때 사이에 몇 ${s.set.unit} 변했을까?`, answer: String(hi - lo), placeholder: `${s.set.unit}`,
+            solution: `${hi} − ${lo} = <b>${hi - lo}</b>${s.set.unit} (${v1 > v0 ? '늘어남' : '줄어듦'})`, hint: `큰 값에서 작은 값을 빼! ${hi} − ${lo}`,
+            principle: `변화량은 <b>두 값의 차</b>! 큰 값 ${hi}에서 작은 값 ${lo}를 빼면 ${hi - lo}${s.set.unit} 변했어. 선이 ${v1 > v0 ? '올라갔으니 늘어난' : '내려갔으니 줄어든'} 거야.` };
+    }
+    if (d === 3) {
+        // 가장 많이 변한 구간 (MC) — 인접 변화량 최대(유일)
+        let s, diffs, mi;
+        do { s = lineSeries(5); diffs = []; for (let i = 0; i < 4; i++) diffs.push(Math.abs(s.vals[i + 1] - s.vals[i])); const mx = Math.max(...diffs); mi = diffs.indexOf(mx); } while (diffs.filter(x => x === Math.max(...diffs)).length > 1);
+        const segs = []; for (let i = 0; i < 4; i++) segs.push(`${s.labels[i]}→${s.labels[i + 1]}`);
+        return { type: 'mc', cat: 'lineTrend', text: `${s.set.topic}: ${lineTable(s)}. <b>변화가 가장 큰</b> 구간은?`, answer: segs[mi], choices: shuffle(segs),
+            hint: `이웃한 두 값의 차가 가장 큰 곳! 선이 가장 가파른 구간이야.`, principle: `꺾은선에서 <b>선이 가장 가파른(기울어진) 구간</b>이 변화가 가장 큰 곳! 이웃한 두 값의 차를 각각 구해 비교해.` };
+    }
+    if (d === 4) {
+        // 최고/최저 시점 (MC) — 유일한 최대/최소
+        let s, idx; const most = Math.random() < 0.5;
+        do { s = lineSeries(5); const target = most ? Math.max(...s.vals) : Math.min(...s.vals); idx = s.vals.indexOf(target); } while (s.vals.filter(v => v === (most ? Math.max(...s.vals) : Math.min(...s.vals))).length > 1);
+        return { type: 'mc', cat: 'lineRead', text: `${s.set.topic}: ${lineTable(s)}. 값이 <b>가장 ${most ? '높은' : '낮은'}</b> 때는?`, answer: s.labels[idx], choices: shuffle(s.labels.slice()),
+            hint: `${most ? '가장 큰' : '가장 작은'} 값을 찾아 그때의 가로축을 봐!`, principle: `꺾은선에서 <b>가장 ${most ? '높은(꼭대기)' : '낮은(골짜기)'} 점</b>을 찾아 가로축(때)을 읽으면 돼! 값이 가장 ${most ? '큰' : '작은'} 때야.` };
+    }
+    // d === 5: 규칙적 변화 예측 (input)
+    const step = pick([2, 3, 4, 5]), s0 = ri(5, 15), set = pick(LINESETS);
+    const t = [s0, s0 + step, s0 + 2 * step, s0 + 3 * step], next = s0 + 4 * step;
+    return { type: 'input', cat: 'linePredict', text: `${set.topic}이(가) ${t.map(v => v + set.unit).join(', ')}로 <b>일정하게</b> 늘었어요. 이대로면 다음 값은?`, answer: String(next), placeholder: `${set.unit}`,
+        solution: `${step}${set.unit}씩 늘어나는 규칙! ${t[3]} + ${step} = <b>${next}</b>${set.unit}`, hint: `매번 ${step}${set.unit}씩 늘어! ${t[3]} + ${step} = ?`,
+        principle: `꺾은선이 <b>일정하게 늘면</b> 다음 값도 예측할 수 있어! ${step}씩 늘었으니 마지막 ${t[3]}에 ${step}을(를) 더해.` };
 }
 
 // ── 사각형 단원(m42-quad, 4-2) 생성기 — [4수03-10·03] 여러 사각형·수직과 평행 ──
@@ -1177,6 +1237,10 @@ const BRIEFINGS = {
                  &#x2461; <b>사다리꼴</b>(한 쌍 평행)·<b>평행사변형</b>(두 쌍 평행)·<b>마름모</b>(네 변 같음)!<br>
                  &#x2462; 직각으로 만나면 <b>수직</b>, 안 만나면 <b>평행</b>!<br>
                  &#x2463; 평행사변형은 마주 보는 각 같음·이웃한 각 합 180°!`,
+    'm42-line': `&#x2460; <b>꺾은선그래프</b>는 시간에 따른 <b>변화</b>를 보여 주기에 좋아!<br>
+                 &#x2461; 선이 <b>위로</b>면 늘고, <b>아래로</b>면 줄어! 가파를수록 변화가 커!<br>
+                 &#x2462; 변화량 = <b>두 값의 차</b>(큰 값 − 작은 값)!<br>
+                 &#x2463; 가장 높은·낮은 점, 일정한 변화로 다음 값 예측까지!`,
     grass: `&#x2460; 곱셈은 <b>일 → 십 → 백</b> 자리 순서로! 받아올림 조심!<br>
             &#x2461; 나눗셈은 반대로 <b>높은 자리부터</b> 나눠!`,
     cave: `&#x2460; 몇십을 곱할 땐 <b>(몇)을 곱하고 0 붙이기</b>! 0을 빠뜨리면 10배 작아져!<br>
@@ -1349,7 +1413,7 @@ function genRaidScenario() {
 const TERA_TYPES = { 1: '기초 연산', 2: '곱셈·나눗셈', 3: '몫과 나머지', 4: '문장제', 5: '각도' };
 // 테라 타입은 지역 난이도를 넘지 않게 (초보 지역에 각도·심화가 튀어나오지 않도록)
 // 단원 모델: 테라는 그 단원 안의 (보통 더 높은) 난이도로 고정 출제. m41-mul=곱셈·나눗셈 난이도 2~4, m41-ang=각도(diff5=각도 라벨).
-const TERA_CANDIDATES = { 'm41-num': [3, 4], 'm41-mul': [2, 3, 4], 'm41-ang': [5], 'm41-move': [3, 4], 'm41-rule': [3, 4], 'm41-bar': [2, 4], 'm42-frac': [2, 3], 'm42-tri': [3, 4], 'm42-dec': [3, 4], 'm42-quad': [2, 4] };
+const TERA_CANDIDATES = { 'm41-num': [3, 4], 'm41-mul': [2, 3, 4], 'm41-ang': [5], 'm41-move': [3, 4], 'm41-rule': [3, 4], 'm41-bar': [2, 4], 'm42-frac': [2, 3], 'm42-tri': [3, 4], 'm42-dec': [3, 4], 'm42-quad': [2, 4], 'm42-line': [2, 4] };
 
 // 테라 타입 라벨(단원 모델): genQuestion tier에 매인 TERA_TYPES는 곱셈·각도엔 맞지만 큰 수엔 안 맞아
 // 단원별로 그 단원 안 난이도의 의미를 라벨링. engine teraTypeName이 이 함수를 우선 사용(없는 과목은 TERA_TYPES 폴백).
@@ -1363,6 +1427,7 @@ function teraLabel(diff, areaKey) {
     if (a && a.unit === '삼각형') return ({ 3: '내각의 합', 4: '이등변삼각형' })[diff] || '삼각형';
     if (a && a.unit === '소수의 덧셈과 뺄셈') return ({ 3: '소수 뺄셈', 4: '두 자리 소수' })[diff] || '소수';
     if (a && a.unit === '사각형') return ({ 2: '사각형 분류', 4: '평행사변형 각' })[diff] || '사각형';
+    if (a && a.unit === '꺾은선그래프') return ({ 2: '변화량', 4: '최고·최저' })[diff] || '꺾은선';
     return (TERA_TYPES && TERA_TYPES[diff]) || '문제';
 }
 
@@ -1486,6 +1551,10 @@ const CATS = [
     ['quadPerp',  '수직과 평행',  '🏰 사각형 성채'],
     ['quadAngle', '사각형 각',    '🏰 사각형 성채'],
     ['quadPeri',  '둘레',         '🏰 사각형 성채'],
+    ['lineRead',  '꺾은선 읽기',  '📈 꺾은선 언덕'],
+    ['lineChange','변화량',       '📈 꺾은선 언덕'],
+    ['lineTrend', '변화 구간',    '📈 꺾은선 언덕'],
+    ['linePredict','변화 예측',   '📈 꺾은선 언덕'],
     ['multBasic', '곱셈 기초',   '🌿 풀숲 · ⛰ 동굴'],
     ['multAdv',   '곱셈 고급',   '🐉 용의 둥지'],
     ['divBasic',  '나눗셈 기초', '🌿 풀숲 · ⛰ 동굴'],
