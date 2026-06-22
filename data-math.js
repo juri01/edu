@@ -4,42 +4,25 @@
 const STORE = 'pokemath-';  // 저장 키 프리픽스 (engine.js의 save/load가 사용). SPRITE 등 엔진계층 상수는 engine.js.
 
 // ════ 포켓몬 데이터 ════
+// 단원 모델(P1 슬라이스4b, 2026-06-22): 지역 = 4학년 단원. semester(학기) → 단원, 난이도는 단원 내 적응(diffMax).
+// 현재 4-1의 2단원만 가동(곱셈나눗셈·각도). 나머지 단원·전설·레이드는 P2/4c. 포켓몬은 기존 풀의 부분집합(도감 보존).
+// gen은 아래에 정의된 genMul/genAngle(함수선언이라 hoist됨). tier=단원 진입 시 기본 난이도(effectiveTier가 1~diffMax로 조정).
 const AREAS = {
-    grass: {
-        name: '초보의 풀숲', bg: 'bg-grass', hits: 1, lv: [3, 7], tier: 1,
+    'm41-mul': {
+        semester: '4-1', unit: '곱셈과 나눗셈', name: '곱셈·나눗셈 골짜기', bg: 'bg-grass',
+        hits: 2, lv: [3, 18], tier: 2, diffMax: 5, gen: genMul,
         pool: [
-            { id: 10,  name: '캐터피' }, { id: 16,  name: '구구' },
-            { id: 19,  name: '꼬렛' },  { id: 13,  name: '뿔충이' },
-            { id: 39,  name: '푸린' },  { id: 133, name: '이브이' }, { id: 46, name: '파라스' }, { id: 48, name: '콘팡' }, { id: 60, name: '발챙이' }, { id: 98, name: '크랩' }, { id: 129, name: '잉어킹' }, { id: 118, name: '콘치' } ]
+            { id: 10, name: '캐터피' }, { id: 16, name: '구구' }, { id: 19, name: '꼬렛' }, { id: 13, name: '뿔충이' },
+            { id: 39, name: '푸린' }, { id: 133, name: '이브이' }, { id: 46, name: '파라스' }, { id: 48, name: '콘팡' },
+            { id: 60, name: '발챙이' }, { id: 98, name: '크랩' }, { id: 129, name: '잉어킹' }, { id: 118, name: '콘치' } ]
     },
-    cave: {
-        name: '바위 동굴', bg: 'bg-cave', hits: 2, lv: [12, 18], tier: 2,
+    'm41-ang': {
+        semester: '4-1', unit: '각도', name: '각도 도장', bg: 'bg-dojo',
+        hits: 2, lv: [15, 22], tier: 3, diffMax: 5, gen: genAngle,
         pool: [
-            { id: 1,   name: '이상해씨' }, { id: 4,   name: '파이리' },
-            { id: 7,   name: '꼬부기' },   { id: 52,  name: '나옹' },
-            { id: 95,  name: '롱스톤' },   { id: 147, name: '미뇽' }, { id: 23, name: '아보' }, { id: 24, name: '아보크' }, { id: 105, name: '텅구리' }, { id: 112, name: '코뿌리' }, { id: 34, name: '니드킹' }, { id: 31, name: '니드퀸' } ]
-    },
-    dragon: {
-        name: '용의 둥지', bg: 'bg-dragon', hits: 3, lv: [28, 36], tier: 3,
-        pool: [
-            { id: 59,  name: '윈디' },   { id: 79,  name: '야돈' },
-            { id: 130, name: '갸라도스' }, { id: 142, name: '프테라' },
-            { id: 148, name: '신뇽' },   { id: 149, name: '망나뇽' }, { id: 3, name: '이상해꽃' }, { id: 9, name: '거북왕' }, { id: 131, name: '라프라스' }, { id: 115, name: '캥카' }, { id: 128, name: '켄타로스' }, { id: 117, name: '시드라' } ]
-    },
-    angle: {
-        name: '각도의 도장', bg: 'bg-dojo', hits: 2, lv: [15, 22], tier: 5,
-        pool: [
-            { id: 54,  name: '고라파덕' }, { id: 63,  name: '캐이시' },
-            { id: 64,  name: '윤겔라' },   { id: 122, name: '마임맨' },
-            { id: 359, name: '압솔' },     { id: 448, name: '루카리오' }, { id: 196, name: '에브이' }, { id: 97, name: '슬리퍼' }, { id: 124, name: '루주라' }, { id: 121, name: '아쿠스타' }, { id: 197, name: '블래키' }, { id: 107, name: '홍수몬' } ]
-    },
-    legend: {
-        name: '전설의 제단', bg: 'bg-legend', hits: 3, lv: [50, 60], tier: 4,
-        pool: [
-            { id: 144, name: '프리져' }, { id: 145, name: '썬더' },
-            { id: 146, name: '파이어' }, { id: 150, name: '뮤츠' },
-            { id: 151, name: '뮤' }
-        ]
+            { id: 54, name: '고라파덕' }, { id: 63, name: '캐이시' }, { id: 64, name: '윤겔라' }, { id: 122, name: '마임맨' },
+            { id: 359, name: '압솔' }, { id: 448, name: '루카리오' }, { id: 196, name: '에브이' }, { id: 97, name: '슬리퍼' },
+            { id: 124, name: '루주라' }, { id: 121, name: '아쿠스타' }, { id: 197, name: '블래키' }, { id: 107, name: '홍수몬' } ]
     }
 };
 
@@ -673,7 +656,8 @@ function genRaidScenario() {
 // 테라스탈: 테라스탈한 야생 개체는 결정화된 채 등장하며, 테라 타입 '하나'로 배틀 내내 고정 출제 (원작 고증)
 const TERA_TYPES = { 1: '기초 연산', 2: '곱셈·나눗셈', 3: '몫과 나머지', 4: '문장제', 5: '각도' };
 // 테라 타입은 지역 난이도를 넘지 않게 (초보 지역에 각도·심화가 튀어나오지 않도록)
-const TERA_CANDIDATES = { grass: [1, 2], cave: [1, 3], dragon: [2, 4, 5], angle: [1, 2, 3], legend: [3, 5] };
+// 단원 모델: 테라는 그 단원 안의 (보통 더 높은) 난이도로 고정 출제. m41-mul=곱셈·나눗셈 난이도 2~4, m41-ang=각도(diff5=각도 라벨).
+const TERA_CANDIDATES = { 'm41-mul': [2, 3, 4], 'm41-ang': [5] };
 
 // 약한 유형 가중 출제: 두 번 뽑아 정답률 낮은 유형을 우선 (60% 확률로 적용)
 

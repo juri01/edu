@@ -66,7 +66,9 @@ AREAS = {
    - 4a. ✅ **단원 생성기**(2026-06-22): `genMul(diff)`=산술(곱셈·나눗셈, genQuestion tier1~4 래퍼)·`genAngle(diff)`=각도(tier5 래퍼). 기존 genQuestion 재사용이라 콘텐츠 위험 0. headless 검증, 수학은 아직 tier 모드(미전환). ⚠️ 4b에서 가동 시 genAngle의 diff별 세분화·난이도 매핑은 §9 검수 대상.
    - 4b. **전환** — headless가 지역 키('grass'/'dragon'/'legend')를 하드코딩해 키 변경 시 깨지므로 둘로:
      - 4b-1. ✅ **headless 키 무관화**(2026-06-22): 지역 키를 동적 선택(LEGK=전설·NONLEG·A0/A1·RAIDK=레이드 보유 지역), `RAIDS` 노출. 게임 데이터 무변, 4게임 동일 통과. 전환의 안전 전제.
-     - 4b-2. ⬜ **math AREAS 단원 전환**: 단원 구조(semester/unit/gen/diffMax/tier/pool)로 + `#unitMap` HTML + 전설 학기별 + 대시보드 단원별 + 포켓몬 재배분. 이때 2단 맵 실제 가동.
+     - 4b-2. ✅ **math AREAS 단원 전환**(2026-06-22): math가 2단원(`m41-mul` 곱셈나눗셈=genMul·`m41-ang` 각도=genAngle, semester '4-1', diffMax 5)으로 전환. `#unitMap` HTML(하드코딩 지역카드 제거), TERA_CANDIDATES 단원 키, 포켓몬은 기존 풀 부분집합(도감 보존). headless 레이드/전설 테스트는 "있는 게임만"으로 조건화(math는 최소 전환이라 없음). **게임을 열면 4-1 → 곱셈나눗셈·각도 2단 맵이 실제로 보임.** smoke 로드 OK·headless 274 PASS.
+   - 4c. ⬜ **엔드게임·대시보드 복원**: math 전설(학기별)·레이드·VMAX/메가 + 대시보드 단원별 정답률 표시(현재 math tierStats는 단원 키라 대시보드 tier 섹션 비어 보임). 일시 축소(53→24종, 레이드/전설 없음)를 회복.
+   - (P2: 나머지 단원 10개 + 사회 4-2 생성기 → 단원 채움.)
 
 ## 진행 로그
 - 2026-06-18: 계획 수립, 결정 3건 확정. P0(교육과정 추출) 완료.
