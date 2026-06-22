@@ -37,6 +37,13 @@ const AREAS = {
         pool: [
             { id: 137, name: '폴리곤' }, { id: 120, name: '별가사리' }, { id: 100, name: '찌리리공' }, { id: 101, name: '붐볼' },
             { id: 81, name: '코일' }, { id: 132, name: '메타몽' }, { id: 90, name: '셀러' }, { id: 91, name: '파르셀' } ]
+    },
+    'm41-rule': {
+        semester: '4-1', unit: '규칙 찾기', name: '규칙의 들판', bg: 'bg-grass',
+        hits: 2, lv: [12, 22], tier: 2, diffMax: 5, gen: genRule,
+        pool: [
+            { id: 26, name: '라이츄' }, { id: 53, name: '페르시온' }, { id: 31, name: '니드퀸' }, { id: 34, name: '니드킹' },
+            { id: 47, name: '파라섹트' }, { id: 49, name: '도나리' }, { id: 55, name: '골덕' }, { id: 62, name: '강챙이' } ]
     }
 };
 
@@ -551,6 +558,88 @@ function genMove(diff) {
         hint: `한 번 뒤집고 또 뒤집으면 원래대로 돌아와!`, principle: `같은 뒤집기를 <b>두 번</b> 하면 <b>처음과 똑같아져</b>! 거울에 비친 걸 다시 거울에 비추면 원래 모습이 되는 것과 같아.` };
 }
 
+// ── 규칙 찾기 단원(m41-rule, 6단원) 생성기 — [4수04-01~02] 변화 규칙·대응 관계 ──
+// 수 배열(등차·등비·복합)·대응표·도형 규칙(성냥개비/바둑돌)·식 표현·n번째 일반화. 전부 수치라 verify 정답 오라클이 직접 검산.
+// 주의: chkEq는 'NUM op NUM = NUM'을 잡으므로 해설에 '3 × 7 + 1 = 22' 같은 2연산식을 쓰면 안 됨('7+1=22' 오검출) → 한 식엔 한 연산만.
+function genRule(diff) {
+    const d = Math.max(1, Math.min((diff | 0) || 1, 5));
+    if (d === 1) {
+        // 단순 등차수열 — 다음 수 (input)
+        const step = pick([2, 3, 4, 5]), s0 = ri(1, 12);
+        const t = [s0, s0 + step, s0 + 2 * step, s0 + 3 * step], ans = s0 + 4 * step;
+        return { type: 'input', cat: 'ruleSeq', text: `${t.join(', ')}, ? … 규칙을 찾아 다음 수는?`, answer: String(ans), placeholder: '다음 수',
+            solution: `${step}씩 커지는 규칙! ${t[3]} + ${step} = ${ans}`, hint: `얼마씩 커지지? 바로 앞 수에 ${step}을(를) 더해 봐.`,
+            principle: `수 배열은 <b>얼마씩 커지거나 작아지는지</b> 먼저 봐! 한 칸마다 ${step}씩 더해지는 규칙이야.` };
+    }
+    if (d === 2) {
+        if (Math.random() < 0.5) {
+            // 등비(곱하기 규칙)
+            const r = pick([2, 3, 10]), s0 = (r === 10) ? pick([1, 2]) : pick([1, 2, 3, 5]);
+            const t = [s0, s0 * r, s0 * r * r, s0 * r * r * r], ans = s0 * r * r * r * r;
+            return { type: 'input', cat: 'ruleSeq', text: `${t.join(', ')}, ? … 다음 수는?`, answer: String(ans), placeholder: '다음 수',
+                solution: `${r}배씩 커지는 규칙! ${t[3]} × ${r} = ${ans}`, hint: `몇 배씩 커지지? 바로 앞 수에 ${r}을(를) 곱해 봐.`,
+                principle: `더하기 말고 <b>곱하기 규칙</b>도 있어! 한 칸마다 ${r}배씩 커지고 있어.` };
+        }
+        // 등차 — 가운데 빈칸
+        const step = pick([2, 3, 4, 5, 6]), s0 = ri(2, 15);
+        const t = [s0, s0 + step, s0 + 2 * step, s0 + 3 * step, s0 + 4 * step];
+        return { type: 'input', cat: 'ruleSeq', text: `${t[0]}, ${t[1]}, ?, ${t[3]}, ${t[4]} … ?에 알맞은 수는?`, answer: String(t[2]), placeholder: '수',
+            solution: `${step}씩 커지는 규칙! ${t[1]} + ${step} = ${t[2]}`, hint: `앞뒤 수를 보고 얼마씩 커지는지 알아내!`,
+            principle: `빈칸은 <b>양옆 수의 규칙</b>으로 찾아! 여기선 ${step}씩 커지니까 앞 수에 ${step}을(를) 더하면 돼.` };
+    }
+    if (d === 3) {
+        // 대응 관계 — 대응표 빈칸
+        const m = pick([2, 3, 4, 5]);
+        if (Math.random() < 0.5) {
+            const q = pick([6, 7, 8, 9, 10]);
+            return { type: 'input', cat: 'ruleCorr', text: `대응표: ○가 1, 2, 3일 때 △는 ${m}, ${2 * m}, ${3 * m}. ○가 ${q}이면 △는?`, answer: String(q * m), placeholder: '△ 값',
+                solution: `△는 ○의 ${m}배! ${q} × ${m} = ${q * m}`, hint: `○ 하나에 △는 ${m}씩! △ = ○ × ${m}.`,
+                principle: `두 양의 <b>대응 관계</b>를 찾아! △는 늘 ○의 ${m}배(△ = ○ × ${m})라서 ○를 ${m}배 하면 △가 나와.` };
+        }
+        const c = pick([3, 4, 5, 6, 10]), q = pick([7, 8, 9, 12, 15]);
+        return { type: 'input', cat: 'ruleCorr', text: `대응표: ○가 1, 2, 3일 때 △는 ${1 + c}, ${2 + c}, ${3 + c}. ○가 ${q}이면 △는?`, answer: String(q + c), placeholder: '△ 값',
+            solution: `△는 ○보다 ${c} 큰 수! ${q} + ${c} = ${q + c}`, hint: `○와 △의 차이는 늘 ${c}! △ = ○ + ${c}.`,
+            principle: `대응 관계는 <b>곱셈일 수도 덧셈일 수도</b> 있어! 여기선 △가 ○보다 늘 ${c} 크니까 △ = ○ + ${c}.` };
+    }
+    if (d === 4) {
+        // 도형 규칙 (성냥개비/다리) — 1개 늘 때마다 a씩 (선형 a·n + b)
+        const pats = [
+            { desc: '성냥개비로 정사각형을 한 줄로 이어 붙여요', a: 3, b: 1, obj: '성냥개비', unit: '개' },
+            { desc: '성냥개비로 삼각형을 한 줄로 이어 붙여요', a: 2, b: 1, obj: '성냥개비', unit: '개' },
+            { desc: '의자를 한 줄로 놓고 다리 수를 세요', a: 4, b: 0, obj: '다리', unit: '개' }
+        ];
+        const p = pick(pats), n = ri(4, 8);
+        const c1 = p.a + p.b, c2 = 2 * p.a + p.b, c3 = 3 * p.a + p.b, ans = p.a * n + p.b;
+        return { type: 'input', cat: 'ruleShape', text: `${p.desc}. 1개에 ${p.obj} ${c1}${p.unit}, 2개에 ${c2}${p.unit}, 3개에 ${c3}${p.unit}… <b>${n}개</b>면 ${p.obj}는 몇 ${p.unit}일까?`, answer: String(ans), placeholder: `${p.unit} 수`,
+            solution: `1개 늘 때마다 ${p.a}${p.unit}씩! ${p.a} × ${n} = ${p.a * n}${p.b ? `, 처음 ${p.b}${p.unit}를 더해 ${ans}${p.unit}` : `${p.unit}`}`,
+            hint: `모양이 1개 늘면 ${p.obj}가 ${p.a}${p.unit}씩 늘어!`,
+            principle: `도형 규칙은 <b>1개 늘 때마다 몇 개 느는지</b>가 핵심! ${p.a}${p.unit}씩 늘어나니까 ○개일 때 ${p.a}×○${p.b ? ` + ${p.b}` : ''}(${p.unit})로 구해.` };
+    }
+    // d === 5: 일반화·식 표현·복합 (심화)
+    const v = ri(1, 3);
+    if (v === 1) {
+        // n번째 값 (등차 일반화)
+        const s = pick([3, 4, 5, 6, 7]), b1 = pick([2, 3, 5, 7, 10]), n = pick([8, 10, 12, 15]);
+        const ans = b1 + (n - 1) * s;
+        return { type: 'input', cat: 'ruleGen', text: `일정하게 커지는 수: 첫째 ${b1}, 둘째 ${b1 + s}, 셋째 ${b1 + 2 * s}… <b>${n}번째</b> 수는?`, answer: String(ans), placeholder: '수',
+            solution: `${s}씩 커지는 규칙! 첫째에서 ${n - 1}번 더 뛰니까 ${s} × ${n - 1} = ${s * (n - 1)}, 첫째 ${b1}에 더하면 ${ans}`, hint: `첫째에서 ${n}번째까지 ${n - 1}번 뛰어! 한 번에 ${s}씩.`,
+            principle: `${n}번째를 한 칸씩 세지 말고 <b>한 번에</b>! 첫째에서 ${n - 1}칸 뛰니까 ${s}×${n - 1}을(를) 첫째에 더해.` };
+    }
+    if (v === 2) {
+        // 대응 관계를 식으로 (MC)
+        const m = pick([2, 3, 4, 5]);
+        return { type: 'mc', cat: 'ruleCorr', text: `○가 1, 2, 3일 때 △가 ${m}, ${2 * m}, ${3 * m}이에요. ○와 △의 관계를 바르게 나타낸 식은?`, answer: `△=○×${m}`, choices: shuffle([`△=○×${m}`, `△=○+${m}`, `○=△×${m}`]),
+            hint: `○가 1 늘면 △는 ${m} 늘어 — 곱셈일까 덧셈일까?`,
+            principle: `대응 관계를 <b>식</b>으로! △가 늘 ○의 ${m}배니까 <b>△=○×${m}</b>. 방향(○=△…)을 헷갈리지 말자.` };
+    }
+    // 복합 규칙 (×then+)
+    const mul = pick([2, 3]), add = pick([1, 2, 3]), s0 = pick([1, 2, 3]);
+    const t1 = s0, t2 = mul * t1 + add, t3 = mul * t2 + add, t4 = mul * t3 + add, ans = mul * t4 + add;
+    return { type: 'input', cat: 'ruleGen', text: `규칙: 앞 수에 ${mul}을(를) 곱하고 ${add}을(를) 더해요. ${t1}, ${t2}, ${t3}, ${t4}, ? … 다음 수는?`, answer: String(ans), placeholder: '다음 수',
+        solution: `앞 수 ×${mul} 후 +${add}! ${t4} × ${mul} = ${mul * t4}, ${add}을(를) 더하면 ${ans}`, hint: `앞 수에 ${mul}을(를) 곱하고 ${add}을(를) 더해! ${t4} × ${mul} = ${mul * t4}.`,
+        principle: `복합 규칙은 <b>두 연산</b>이 섞여! 여기선 곱하기(×${mul})와 더하기(+${add})를 차례로 적용해.` };
+}
+
 function genLarge(diff) {
     const d = Math.max(1, Math.min((diff | 0) || 1, 5));
     if (d === 1) {
@@ -725,6 +814,10 @@ const BRIEFINGS = {
                  &#x2461; <b>뒤집기</b>는 거울처럼 좌우(세로축)·상하(가로축)가 바뀜!<br>
                  &#x2462; <b>돌리기</b>는 중심을 잡고 시계/반시계로 90°·180°·270°!<br>
                  &#x2463; 어떤 이동이든 <b>모양과 크기는 안 변해</b>! 같은 뒤집기 두 번은 제자리!`,
+    'm41-rule': `&#x2460; 수 배열은 <b>얼마씩 커지나(더하기)? 몇 배씩(곱하기)?</b> 먼저 확인!<br>
+                 &#x2461; <b>대응 관계</b>는 두 양의 규칙 — △=○×■ 또는 △=○+■!<br>
+                 &#x2462; 도형 규칙은 <b>1개 늘 때마다 몇 개 느는지</b> 세기!<br>
+                 &#x2463; n번째는 한 칸씩 세지 말고 <b>한 번에</b> — 규칙 × 칸 수!`,
     grass: `&#x2460; 곱셈은 <b>일 → 십 → 백</b> 자리 순서로! 받아올림 조심!<br>
             &#x2461; 나눗셈은 반대로 <b>높은 자리부터</b> 나눠!`,
     cave: `&#x2460; 몇십을 곱할 땐 <b>(몇)을 곱하고 0 붙이기</b>! 0을 빠뜨리면 10배 작아져!<br>
@@ -897,7 +990,7 @@ function genRaidScenario() {
 const TERA_TYPES = { 1: '기초 연산', 2: '곱셈·나눗셈', 3: '몫과 나머지', 4: '문장제', 5: '각도' };
 // 테라 타입은 지역 난이도를 넘지 않게 (초보 지역에 각도·심화가 튀어나오지 않도록)
 // 단원 모델: 테라는 그 단원 안의 (보통 더 높은) 난이도로 고정 출제. m41-mul=곱셈·나눗셈 난이도 2~4, m41-ang=각도(diff5=각도 라벨).
-const TERA_CANDIDATES = { 'm41-num': [3, 4], 'm41-mul': [2, 3, 4], 'm41-ang': [5], 'm41-move': [3, 4] };
+const TERA_CANDIDATES = { 'm41-num': [3, 4], 'm41-mul': [2, 3, 4], 'm41-ang': [5], 'm41-move': [3, 4], 'm41-rule': [3, 4] };
 
 // 테라 타입 라벨(단원 모델): genQuestion tier에 매인 TERA_TYPES는 곱셈·각도엔 맞지만 큰 수엔 안 맞아
 // 단원별로 그 단원 안 난이도의 의미를 라벨링. engine teraTypeName이 이 함수를 우선 사용(없는 과목은 TERA_TYPES 폴백).
@@ -905,6 +998,7 @@ function teraLabel(diff, areaKey) {
     const a = (typeof AREAS !== 'undefined') && AREAS[areaKey];
     if (a && a.unit === '큰 수') return ({ 3: '자릿값', 4: '뛰어 세기·비교' })[diff] || '큰 수';
     if (a && a.unit === '평면도형의 이동') return ({ 3: '돌리기', 4: '뒤집기' })[diff] || '도형 이동';
+    if (a && a.unit === '규칙 찾기') return ({ 3: '대응 관계', 4: '도형 규칙' })[diff] || '규칙';
     return (TERA_TYPES && TERA_TYPES[diff]) || '문제';
 }
 
@@ -1005,6 +1099,10 @@ const CATS = [
     ['moveRot',   '돌리기',       '🌀 도형 이동 미로'],
     ['moveFlip',  '뒤집기',       '🌀 도형 이동 미로'],
     ['moveCombo', '복합 이동',    '🌀 도형 이동 미로'],
+    ['ruleSeq',   '수 배열 규칙', '🌾 규칙의 들판'],
+    ['ruleCorr',  '대응 관계',    '🌾 규칙의 들판'],
+    ['ruleShape', '도형 규칙',    '🌾 규칙의 들판'],
+    ['ruleGen',   '규칙 활용',    '🌾 규칙의 들판'],
     ['multBasic', '곱셈 기초',   '🌿 풀숲 · ⛰ 동굴'],
     ['multAdv',   '곱셈 고급',   '🐉 용의 둥지'],
     ['divBasic',  '나눗셈 기초', '🌿 풀숲 · ⛰ 동굴'],
