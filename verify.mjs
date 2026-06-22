@@ -296,7 +296,7 @@ for (const g of GAMES) {
     window: {}, console: { log(){}, warn(){}, error(){} },
     setTimeout: () => 0, clearTimeout: () => {}, setInterval: () => 0,
     localStorage: { getItem: () => null, setItem(){}, removeItem(){} },
-    __ERR__: null, __BAD__: [], __LEAK__: [], __LONG__: [], __MAG__: [],
+    __ERR__: null, __BAD__: [], __LEAK__: [], __LONG__: [], __MAG__: [], __AREAKEYS__: [],
     // 'steps 마지막=정답'은 계산 스캐폴드(math/english) 규칙. 국어 문장조립/사회는 분할 메커니즘이 달라 제외.
     __ENFORCE_STEPS__: g.key === 'math' || g.key === 'english',
   };
@@ -400,6 +400,7 @@ for (const g of GAMES) {
           checkQ(gq, ak+' d'+d);
         }
       }
+      if (typeof AREAS !== 'undefined') __AREAKEYS__ = Object.keys(AREAS);
     })();
   `;
   try {
@@ -412,6 +413,16 @@ for (const g of GAMES) {
       for (const l of (sandbox.__LEAK__ || [])) add('WARN', 'smoke', `${g.key}: ${l} (정답이 문제에 노출 — 검토)`);
       for (const l of (sandbox.__LONG__ || [])) add('WARN', 'smoke', `${g.key}: 가독성 ${l} (60자 초과 — §9⑦)`);
       for (const l of (sandbox.__MAG__ || [])) add('WARN', 'smoke', `${g.key}: 자릿수소거 ${l} (§9⑥)`);
+      // HTML 정합: 맵의 정적 enterArea('키')가 실제 지역인지 + 단원 모델이면 #unitMap 동적 컨테이너 존재
+      // (이주 시 옛 지역 카드가 HTML에 남으면 옛 지역명 표시 + 클릭 시 없는 키로 크래시 — 스모크/헤드리스 사각지대)
+      const akeys = sandbox.__AREAKEYS__ || [];
+      if (akeys.length && g.html) {
+        const refs = [...g.html.matchAll(/enterArea\(\s*['"]([^'"]+)['"]/g)].map(m => m[1]);
+        const orphan = [...new Set(refs)].filter(k => !akeys.includes(k));
+        if (orphan.length) add('FAIL', 'smoke', `${g.key}: HTML 정적 enterArea가 없는 지역을 가리킴 → ${orphan.join(', ')} (옛 지역 카드 잔존?)`);
+        const isUnit = akeys.some(k => /^[ms]4\d-/.test(k)); // 단원 키(m41-*/s42-* 등)
+        if (isUnit && !/id\s*=\s*["']unitMap["']/.test(g.html)) add('FAIL', 'smoke', `${g.key}: 단원 모델인데 HTML에 #unitMap 컨테이너 없음(2단 맵 안 그려짐)`);
+      }
     }
   } catch (e) {
     add('SKIP', 'smoke', `${g.key}: 콘텐츠 eval 불가 — ${e.message.split('\n')[0]}`);
