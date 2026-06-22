@@ -48,7 +48,7 @@ function buildContext(cfg) {
   sb.globalThis = sb; sb.self = sb;
   const ctx = vm.createContext(sb);
   // const(game/AREAS/PRINCIPLES)은 전역객체 프로퍼티가 아니므로 노출 라인 추가(함수선언은 자동 전역).
-  const expose = ['game', 'AREAS', 'RAIDS', ...cfg.expose].map(n => `globalThis.${n}=${n};`).join('');
+  const expose = ['game', 'AREAS', 'RAIDS', 'TERA_CANDIDATES', 'BRIEFINGS', ...cfg.expose].map(n => `globalThis.${n}=${n};`).join('');
   vm.runInContext(`${engine}\n${data}\n;${expose}`, ctx, { filename: `${cfg.data}#bundle` });
   return { ctx, sb, doc, els };
 }
@@ -170,6 +170,25 @@ function runSubject(key) {
     ctx.enterArea(LEGK);
     ok(G().phase === 'question' && G().area === LEGK, `전설: 모든 지역(${need.length}) 클리어 시 입장·출제`);
   } catch (e) { fail++; console.log('  ❌ 전설 throw:', e.message); }
+
+  // ── 4-1) 구조 불변 (P5): 새 단원·지역 추가 시 배선 누락(브리핑·테라·레이드)을 자동 검출 ──
+  try {
+    const A = ctx.AREAS, TC = ctx.TERA_CANDIDATES || {}, BF = ctx.BRIEFINGS || {}, RD = ctx.RAIDS || {};
+    let sOK = true, sMsg = '';
+    for (const k of Object.keys(A)) {
+      const a = A[k];
+      if (a.semester && typeof a.gen !== 'function') { sOK = false; sMsg = 'gen 없음: ' + k; break; }
+      if (a.semester && !a.diffMax) { sOK = false; sMsg = 'diffMax 없음: ' + k; break; }
+      if (!(k in BF)) { sOK = false; sMsg = 'BRIEFINGS 누락(브리핑 undefined): ' + k; break; }
+      if (!(k in TC)) { sOK = false; sMsg = 'TERA_CANDIDATES 누락(테라 출현 시 크래시): ' + k; break; }
+      const dm = a.diffMax || 5;
+      if (!TC[k].every(d => d >= 1 && d <= dm)) { sOK = false; sMsg = 'TERA 난이도 범위 밖: ' + k; break; }
+    }
+    ok(sOK, '구조 불변: 모든 지역에 gen·diffMax·BRIEFINGS·TERA 배선' + (sOK ? '' : ' — ' + sMsg));
+    let rOK = true, rMsg = '';
+    for (const k of Object.keys(RD)) if (!(k in A)) { rOK = false; rMsg = k; break; }
+    ok(rOK, '구조 불변: 모든 RAIDS 키가 실제 지역' + (rOK ? '' : ' — 유령 레이드: ' + rMsg));
+  } catch (e) { fail++; console.log('  ❌ 구조 불변 throw: ' + e.message); }
 
   // ── 5) 몬스터볼 등급 (전투 단위 A안) + 빗나감 pity ──
   try {
