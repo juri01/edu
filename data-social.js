@@ -24,37 +24,43 @@ const AREAS = {
         semester: '4-1', unit: '지도와 우리 지역', name: '지도 마을', bg: 'bg-grass', hits: 2, lv: [3, 12], tier: 1, diffMax: 5, gen: d => genTopic('map', d),
         pool: [
             { id: 175, name: '토게피' }, { id: 187, name: '통통코' }, { id: 161, name: '꼬리선' }, { id: 165, name: '레디바' },
-            { id: 204, name: '피콘' }, { id: 194, name: '우파' }, { id: 108, name: '내루미' }, { id: 427, name: '이어롤' } ]
+            { id: 204, name: '피콘' }, { id: 194, name: '우파' }, { id: 108, name: '내루미' }, { id: 427, name: '이어롤' },
+            { id: 292, name: '껍질몬' }, { id: 293, name: '소곤룡' }, { id: 294, name: '노공룡' }, { id: 295, name: '폭음룡' } ]
     },
     's41-his': {
         semester: '4-1', unit: '우리 지역의 역사', name: '역사 유적지', bg: 'bg-dojo', hits: 2, lv: [6, 16], tier: 2, diffMax: 5, gen: d => genTopic('his', d),
         pool: [
             { id: 152, name: '치코리타' }, { id: 155, name: '브케인' }, { id: 158, name: '리아코' }, { id: 179, name: '메리프' },
-            { id: 27, name: '모래두지' }, { id: 220, name: '꾸꾸리' }, { id: 231, name: '코코리' }, { id: 200, name: '무우마' } ]
+            { id: 27, name: '모래두지' }, { id: 220, name: '꾸꾸리' }, { id: 231, name: '코코리' }, { id: 200, name: '무우마' },
+            { id: 299, name: '코코파스' }, { id: 301, name: '델케티' }, { id: 302, name: '깜까미' }, { id: 307, name: '요가랑' } ]
     },
     's41-gov': {
         semester: '4-1', unit: '공공기관과 주민참여', name: '시청 광장', bg: 'bg-cave', hits: 2, lv: [9, 18], tier: 2, diffMax: 5, gen: d => genTopic('gov', d),
         pool: [
             { id: 138, name: '암나이트' }, { id: 140, name: '투구' }, { id: 345, name: '릴링' }, { id: 347, name: '아노딥스' },
-            { id: 410, name: '방패톱스' }, { id: 564, name: '프로토가' }, { id: 207, name: '글라이거' }, { id: 195, name: '누오' } ]
+            { id: 410, name: '방패톱스' }, { id: 564, name: '프로토가' }, { id: 207, name: '글라이거' }, { id: 195, name: '누오' },
+            { id: 309, name: '썬더라이' }, { id: 312, name: '마이농' }, { id: 313, name: '볼비트' }, { id: 314, name: '네오비트' } ]
     },
     's42-rural': {
         semester: '4-2', unit: '촌락과 도시', name: '촌락과 도시', bg: 'bg-grass', hits: 2, lv: [12, 22], tier: 2, diffMax: 5, gen: d => genTopic('rural', d),
         pool: [
             { id: 246, name: '애버라스' }, { id: 696, name: '티고라스' }, { id: 58, name: '가디' }, { id: 310, name: '썬더볼트' },
-            { id: 335, name: '쟝고' }, { id: 221, name: '메꾸리' }, { id: 193, name: '왕자리' }, { id: 234, name: '노라키' } ]
+            { id: 335, name: '쟝고' }, { id: 221, name: '메꾸리' }, { id: 193, name: '왕자리' }, { id: 234, name: '노라키' },
+            { id: 316, name: '꼴깍몬' }, { id: 317, name: '꿀꺽몬' }, { id: 318, name: '샤프니아' }, { id: 319, name: '샤크니아' } ]
     },
     's42-econ': {
         semester: '4-2', unit: '생산과 교환', name: '시장 거리', bg: 'bg-cave', hits: 2, lv: [14, 24], tier: 3, diffMax: 5, gen: d => genTopic('econ', d),
         pool: [
             { id: 315, name: '로젤리아' }, { id: 183, name: '마릴' }, { id: 298, name: '루리리' }, { id: 163, name: '부우부' },
-            { id: 400, name: '비버통' }, { id: 311, name: '플러시' }, { id: 261, name: '포챠나' }, { id: 264, name: '직구리' } ]
+            { id: 400, name: '비버통' }, { id: 311, name: '플러시' }, { id: 261, name: '포챠나' }, { id: 264, name: '직구리' },
+            { id: 320, name: '고래왕자' }, { id: 321, name: '고래왕' }, { id: 327, name: '얼루기' }, { id: 328, name: '톱치' } ]
     },
     's42-society': {
         semester: '4-2', unit: '사회 변화와 문화 다양성', name: '문화 광장', bg: 'bg-dragon', hits: 2, lv: [16, 26], tier: 3, diffMax: 5, gen: d => genTopic('society', d),
         pool: [
             { id: 206, name: '노고치' }, { id: 287, name: '게을로' }, { id: 325, name: '피그점프' }, { id: 209, name: '블루' },
-            { id: 241, name: '밀탱크' }, { id: 235, name: '루브도' }, { id: 216, name: '깜지곰' }, { id: 304, name: '가보리' } ]
+            { id: 241, name: '밀탱크' }, { id: 235, name: '루브도' }, { id: 216, name: '깜지곰' }, { id: 304, name: '가보리' },
+            { id: 329, name: '비브라바' }, { id: 331, name: '선인왕' }, { id: 332, name: '밤선인' }, { id: 334, name: '파비코리' } ]
     },
     's41-legend': {
         semester: '4-1', legend: true, unit: '4-1 전설', name: '4-1 전설의 유적', bg: 'bg-legend',

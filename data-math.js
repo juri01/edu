@@ -13,7 +13,8 @@ const AREAS = {
         hits: 2, lv: [5, 16], tier: 2, diffMax: 5, gen: genLarge,
         pool: [
             { id: 1, name: '이상해씨' }, { id: 4, name: '파이리' }, { id: 7, name: '꼬부기' }, { id: 52, name: '나옹' },
-            { id: 59, name: '윈디' }, { id: 95, name: '롱스톤' }, { id: 130, name: '갸라도스' }, { id: 142, name: '프테라' } ]
+            { id: 59, name: '윈디' }, { id: 95, name: '롱스톤' }, { id: 130, name: '갸라도스' }, { id: 142, name: '프테라' },
+            { id: 147, name: '미뇽' }, { id: 148, name: '신뇽' }, { id: 189, name: '솜솜코' }, { id: 190, name: '에이팜' } ]
     },
     'm41-mul': {
         semester: '4-1', unit: '곱셈과 나눗셈', name: '곱셈·나눗셈 골짜기', bg: 'bg-grass',
@@ -36,63 +37,72 @@ const AREAS = {
         hits: 2, lv: [10, 20], tier: 2, diffMax: 5, gen: genMove,
         pool: [
             { id: 137, name: '폴리곤' }, { id: 120, name: '별가사리' }, { id: 100, name: '찌리리공' }, { id: 101, name: '붐볼' },
-            { id: 81, name: '코일' }, { id: 132, name: '메타몽' }, { id: 90, name: '셀러' }, { id: 91, name: '파르셀' } ]
+            { id: 81, name: '코일' }, { id: 132, name: '메타몽' }, { id: 90, name: '셀러' }, { id: 91, name: '파르셀' },
+            { id: 191, name: '해너츠' }, { id: 192, name: '해루미' }, { id: 199, name: '야도킹' }, { id: 201, name: '안농' } ]
     },
     'm41-rule': {
         semester: '4-1', unit: '규칙 찾기', name: '규칙의 들판', bg: 'bg-grass',
         hits: 2, lv: [12, 22], tier: 2, diffMax: 5, gen: genRule,
         pool: [
             { id: 26, name: '라이츄' }, { id: 53, name: '페르시온' }, { id: 31, name: '니드퀸' }, { id: 34, name: '니드킹' },
-            { id: 47, name: '파라섹트' }, { id: 49, name: '도나리' }, { id: 55, name: '골덕' }, { id: 62, name: '강챙이' } ]
+            { id: 47, name: '파라섹트' }, { id: 49, name: '도나리' }, { id: 55, name: '골덕' }, { id: 62, name: '강챙이' },
+            { id: 202, name: '마자용' }, { id: 205, name: '쏘콘' }, { id: 211, name: '침바루' }, { id: 212, name: '핫삼' } ]
     },
     'm41-bar': {
         semester: '4-1', unit: '막대그래프', name: '막대그래프 전망대', bg: 'bg-dojo',
         hits: 2, lv: [10, 20], tier: 2, diffMax: 5, gen: genBar,
         pool: [
             { id: 3, name: '이상해꽃' }, { id: 9, name: '거북왕' }, { id: 15, name: '독침붕' }, { id: 18, name: '피죤투' },
-            { id: 23, name: '아보' }, { id: 24, name: '아보크' }, { id: 29, name: '니드런♀' }, { id: 30, name: '니드리나' } ]
+            { id: 23, name: '아보' }, { id: 24, name: '아보크' }, { id: 29, name: '니드런♀' }, { id: 30, name: '니드리나' },
+            { id: 214, name: '헤라크로스' }, { id: 215, name: '포푸니' }, { id: 217, name: '링곰' }, { id: 223, name: '총어' } ]
     },
     'm42-frac': {
         semester: '4-2', unit: '분수의 덧셈과 뺄셈', name: '분수의 호수', bg: 'bg-grass',
         hits: 2, lv: [14, 24], tier: 2, diffMax: 5, gen: genFrac,
         pool: [
             { id: 32, name: '니드런♂' }, { id: 33, name: '니드리노' }, { id: 45, name: '라플레시아' }, { id: 51, name: '닥트리오' },
-            { id: 61, name: '슈륙챙이' }, { id: 72, name: '왕눈해' }, { id: 73, name: '독파리' }, { id: 79, name: '야돈' } ]
+            { id: 61, name: '슈륙챙이' }, { id: 72, name: '왕눈해' }, { id: 73, name: '독파리' }, { id: 79, name: '야돈' },
+            { id: 224, name: '대포무노' }, { id: 226, name: '만타인' }, { id: 228, name: '델빌' }, { id: 229, name: '헬가' } ]
     },
     'm42-tri': {
         semester: '4-2', unit: '삼각형', name: '삼각형 신전', bg: 'bg-dojo',
         hits: 2, lv: [15, 25], tier: 2, diffMax: 5, gen: genTri,
         pool: [
             { id: 80, name: '야도란' }, { id: 82, name: '레어코일' }, { id: 86, name: '쥬쥬' }, { id: 87, name: '쥬레곤' },
-            { id: 88, name: '질퍽이' }, { id: 89, name: '질뻐기' }, { id: 92, name: '고오스' }, { id: 93, name: '고우스트' } ]
+            { id: 88, name: '질퍽이' }, { id: 89, name: '질뻐기' }, { id: 92, name: '고오스' }, { id: 93, name: '고우스트' },
+            { id: 230, name: '킹드라' }, { id: 232, name: '코리갑' }, { id: 233, name: '폴리곤2' }, { id: 239, name: '에레키드' } ]
     },
     'm42-dec': {
         semester: '4-2', unit: '소수의 덧셈과 뺄셈', name: '소수의 폭포', bg: 'bg-cave',
         hits: 2, lv: [15, 25], tier: 2, diffMax: 5, gen: genDec,
         pool: [
             { id: 94, name: '팬텀' }, { id: 99, name: '킹크랩' }, { id: 105, name: '텅구리' }, { id: 112, name: '코뿌리' },
-            { id: 115, name: '캥카' }, { id: 116, name: '쏘드라' }, { id: 117, name: '시드라' }, { id: 119, name: '왕콘치' } ]
+            { id: 115, name: '캥카' }, { id: 116, name: '쏘드라' }, { id: 117, name: '시드라' }, { id: 119, name: '왕콘치' },
+            { id: 240, name: '마그비' }, { id: 254, name: '나무킹' }, { id: 257, name: '번치코' }, { id: 260, name: '대짱이' } ]
     },
     'm42-quad': {
         semester: '4-2', unit: '사각형', name: '사각형 성채', bg: 'bg-dragon',
         hits: 2, lv: [16, 26], tier: 2, diffMax: 5, gen: genQuad,
         pool: [
             { id: 123, name: '스라크' }, { id: 125, name: '에레브' }, { id: 127, name: '쁘사이저' }, { id: 128, name: '켄타로스' },
-            { id: 131, name: '라프라스' }, { id: 135, name: '쥬피썬더' }, { id: 136, name: '부스터' }, { id: 139, name: '암스타' } ]
+            { id: 131, name: '라프라스' }, { id: 135, name: '쥬피썬더' }, { id: 136, name: '부스터' }, { id: 139, name: '암스타' },
+            { id: 262, name: '그라에나' }, { id: 266, name: '실쿤' }, { id: 267, name: '뷰티플라이' }, { id: 268, name: '카스쿤' } ]
     },
     'm42-line': {
         semester: '4-2', unit: '꺾은선그래프', name: '꺾은선 언덕', bg: 'bg-grass',
         hits: 2, lv: [16, 26], tier: 2, diffMax: 5, gen: genLine,
         pool: [
             { id: 141, name: '투구푸스' }, { id: 157, name: '블레이범' }, { id: 160, name: '장크로다일' }, { id: 162, name: '다꼬리' },
-            { id: 166, name: '레디안' }, { id: 167, name: '페이검' }, { id: 168, name: '아리아도스' }, { id: 169, name: '크로뱃' } ]
+            { id: 166, name: '레디안' }, { id: 167, name: '페이검' }, { id: 168, name: '아리아도스' }, { id: 169, name: '크로뱃' },
+            { id: 269, name: '독케일' }, { id: 271, name: '로토스' }, { id: 272, name: '로파파' }, { id: 284, name: '비나방' } ]
     },
     'm42-poly': {
         semester: '4-2', unit: '다각형', name: '다각형 회랑', bg: 'bg-dojo',
         hits: 2, lv: [17, 27], tier: 2, diffMax: 5, gen: genPoly,
         pool: [
             { id: 170, name: '초라기' }, { id: 171, name: '랜턴' }, { id: 178, name: '네이티오' }, { id: 180, name: '보송송' },
-            { id: 181, name: '전룡' }, { id: 185, name: '꼬지모' }, { id: 186, name: '왕구리' }, { id: 188, name: '두코' } ]
+            { id: 181, name: '전룡' }, { id: 185, name: '꼬지모' }, { id: 186, name: '왕구리' }, { id: 188, name: '두코' },
+            { id: 288, name: '발바로' }, { id: 289, name: '게을킹' }, { id: 290, name: '토중몬' }, { id: 291, name: '아이스크' } ]
     },
     'm41-legend': {
         semester: '4-1', legend: true, unit: '4-1 전설', name: '4-1 전설의 제단', bg: 'bg-legend',
