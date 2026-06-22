@@ -64,7 +64,9 @@ AREAS = {
 3. ✅ **tierStats 단원별 재정의**(2026-06-22): `markTier`가 단원 지역에선 '단원명 난이도'로 키잉(난이도가 단원마다 의미 다름), 단원 아니면 기존 숫자 키 유지(대시보드 호환). 전설(학기별)은 전설 지역 키·레이드 등 실데이터 형태에 강하게 묶여 **슬라이스4로 이동**(추측 구현 시 재작업 위험).
 4. 수학 데이터 이주(곱셈나눗셈·각도 2단원) — 전환이 원자적(semester 붙는 순간 전 단원 경로 활성)이라 둘로 나눔:
    - 4a. ✅ **단원 생성기**(2026-06-22): `genMul(diff)`=산술(곱셈·나눗셈, genQuestion tier1~4 래퍼)·`genAngle(diff)`=각도(tier5 래퍼). 기존 genQuestion 재사용이라 콘텐츠 위험 0. headless 검증, 수학은 아직 tier 모드(미전환). ⚠️ 4b에서 가동 시 genAngle의 diff별 세분화·난이도 매핑은 §9 검수 대상.
-   - 4b. ⬜ **전환**: math AREAS를 단원 구조(semester/unit/gen/diffMax/tier/pool)로 + `#unitMap` HTML + 전설 학기별(legendUnlocked 학기 인식) + 대시보드 단원별 표시 + 포켓몬 재배분. 이때 게임에서 2단 맵 실제 가동.
+   - 4b. **전환** — headless가 지역 키('grass'/'dragon'/'legend')를 하드코딩해 키 변경 시 깨지므로 둘로:
+     - 4b-1. ✅ **headless 키 무관화**(2026-06-22): 지역 키를 동적 선택(LEGK=전설·NONLEG·A0/A1·RAIDK=레이드 보유 지역), `RAIDS` 노출. 게임 데이터 무변, 4게임 동일 통과. 전환의 안전 전제.
+     - 4b-2. ⬜ **math AREAS 단원 전환**: 단원 구조(semester/unit/gen/diffMax/tier/pool)로 + `#unitMap` HTML + 전설 학기별 + 대시보드 단원별 + 포켓몬 재배분. 이때 2단 맵 실제 가동.
 
 ## 진행 로그
 - 2026-06-18: 계획 수립, 결정 3건 확정. P0(교육과정 추출) 완료.
