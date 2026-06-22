@@ -82,10 +82,12 @@ function runSubject(key) {
 
   // 지역 키를 동적으로 선택(단원 모델 전환 대비 — 하드코딩 제거). 현재 4게임은 grass/cave/dragon/angle/legend.
   const _akeys = Object.keys(ctx.AREAS);
-  const LEGK = _akeys.find(k => k === 'legend' || ctx.AREAS[k].legend) || _akeys[_akeys.length - 1]; // 전설 지역
-  const NONLEG = _akeys.filter(k => k !== LEGK);
+  const LEGK = _akeys.find(k => k === 'legend' || ctx.AREAS[k].legend) || null; // 전설 지역(없으면 null)
+  const hasLegend = !!LEGK;
+  const NONLEG = hasLegend ? _akeys.filter(k => k !== LEGK) : _akeys.slice();
   const A0 = NONLEG[0], A1 = NONLEG[1] || NONLEG[0];                          // 첫째·둘째 일반 지역
   const RAIDK = NONLEG.find(k => ctx.RAIDS && ctx.RAIDS[k]) || NONLEG[0];     // 레이드 보유 지역
+  const hasRaid = !!(ctx.RAIDS && ctx.RAIDS[RAIDK]);
 
   // ── 1) 일반 인카운터: 정답 연타 → 포획 → 도감 등록 ──
   try {
@@ -139,8 +141,9 @@ function runSubject(key) {
     }
   } catch (e) { fail++; console.log('  ❌ 오답 흐름 throw:', e.message); }
 
-  // ── 3) VMAX 레이드: 풀 컴플리트 → 가용 → 정답 연타 클리어 ──
-  try {
+  // ── 3) VMAX 레이드: 풀 컴플리트 → 가용 → 정답 연타 클리어 (레이드 있는 게임만) ──
+  if (!hasRaid) skip('레이드: 이 게임엔 레이드 없음(단원 모델 등) — 건너뜀');
+  else try {
     for (const p of ctx.AREAS[RAIDK].pool) G().caught.add(p.id);
     G().vmaxCleared.delete(RAIDK); G().briefed.add(RAIDK);
     ok(ctx.raidAvailable(RAIDK), '레이드 가용 (풀 컴플리트)');
@@ -151,8 +154,9 @@ function runSubject(key) {
     ok(G().phase === 'catchReady', '레이드 단계 클리어 → 포획 준비');
   } catch (e) { fail++; console.log('  ❌ 레이드 throw:', e.message); }
 
-  // ── 4) 전설 해금 게이팅 (전설 외 모든 지역 VMAX 클리어해야 열림) ──
-  try {
+  // ── 4) 전설 해금 게이팅 (전설 외 모든 지역 VMAX 클리어해야 열림 — 전설 있는 게임만) ──
+  if (!hasLegend) skip('전설: 이 게임엔 전설 지역 없음(단원 모델 등) — 건너뜀');
+  else try {
     const need = NONLEG;
     G().vmaxCleared = new Set(); G().phase = 'idle'; ctx.enterArea(LEGK);
     ok(G().phase === 'idle', `전설: 지역 미클리어면 입장 차단 (0/${need.length})`);
@@ -205,7 +209,9 @@ function runSubject(key) {
   } catch (e) { fail++; console.log('  ❌ save 라운드트립 throw:', e.message); }
 
   // ── 7-0) 난이도(tier) 보정: markTier가 _tier·첫시도 기준으로 tier별 정답률 누적 ──
+  // (단원 키잉은 블록15에서 별도 검증 — 여기선 비단원 지역으로 고정해 숫자 키 경로를 검증)
   try {
+    G().area = '__nonunit'; // AREAS에 없는 키 → 단원 아님 → 숫자 키
     G().tierStats = {}; G().retryUsed = false;
     G().currentQ = { _tier: 3 }; ctx.markTier(true);   // tier3 첫시도 정답
     G().currentQ = { _tier: 3 }; ctx.markTier(false);  // tier3 첫시도 오답
@@ -244,15 +250,18 @@ function runSubject(key) {
     ok(G().daily.reviewDone === 2 && G().daily.reviewMissionDone === true, '복습미션: 모든 due 복습 → 완료 플래그');
   } catch (e) { fail++; console.log('  ❌ 복습 미션 throw:', e.message); }
 
-  // ── 9) 적응 난이도: 최근 성적으로 명목 티어 ±1 (area 범위 클램프) ──
+  // ── 9) 적응 난이도: 최근 성적으로 명목 티어 ±1 (상한 클램프) ──
+  // 상한을 결정적으로: 합성 지역 diffMax=5로 고정(게임별 AREAS tier 분포에 의존 안 하게).
   try {
+    ctx.AREAS.__adapt = { diffMax: 5 }; G().area = '__adapt';
     G().recent = [];
     ok(ctx.effectiveTier(3) === 3, '적응난이도: 표본 부족이면 명목 티어');
     G().recent = [1, 1, 1, 1, 1, 1]; ok(ctx.effectiveTier(3) === 4, '적응난이도: 잘하면 +1');
-    G().recent = [1, 1, 1, 1, 1, 1]; ok(ctx.effectiveTier(5) === 5, '적응난이도: 최대 티어에서 +1 클램프');
+    G().recent = [1, 1, 1, 1, 1, 1]; ok(ctx.effectiveTier(5) === 5, '적응난이도: 최대(diffMax)에서 +1 클램프');
     G().recent = [0, 0, 0, 0, 0, 0]; ok(ctx.effectiveTier(3) === 2, '적응난이도: 어려워하면 -1');
     G().recent = [0, 0, 0, 0, 0, 0]; ok(ctx.effectiveTier(1) === 1, '적응난이도: 최소 티어에서 -1 클램프');
     G().recent = [1, 1, 1, 0, 0, 0]; ok(ctx.effectiveTier(3) === 3, '적응난이도: 중간 성적이면 명목 유지');
+    delete ctx.AREAS.__adapt;
     G().recent = undefined; ctx.updateReview('adaptCat', true);
     ok(Array.isArray(G().recent) && G().recent[G().recent.length - 1] === 1, '적응난이도: 답안이 최근 성적 윈도에 기록');
     // 세션 간 유지: 어제 버거워한 윈도(0×6)가 localStorage에서 로드돼 새 세션도 낮은 tier에서 시작

@@ -47,46 +47,8 @@
                 </div>
                 <div id="dailyBanner" class="daily-banner"></div>
             </div>
-            <div class="area-card area-grass" onclick="enterArea('grass')">
-                <div class="area-icon">&#x1F33F;</div>
-                <div>
-                    <div class="area-name">초보의 풀숲 <span class="vmax-badge" id="vmaxBadge_grass" style="display:none;"></span></div>
-                    <div class="area-desc">(세 자리 수) × (한 자리 수) &middot; 간단한 나눗셈</div>
-                </div>
-                <div class="area-preview" id="previewGrass"></div>
-            </div>
-            <div class="area-card area-cave" onclick="enterArea('cave')">
-                <div class="area-icon">&#x26F0;</div>
-                <div>
-                    <div class="area-name">바위 동굴 <span class="vmax-badge" id="vmaxBadge_cave" style="display:none;"></span></div>
-                    <div class="area-desc">×몇십 곱셈 &middot; (세 자리) ÷ (두 자리)</div>
-                </div>
-                <div class="area-preview" id="previewCave"></div>
-            </div>
-            <div class="area-card area-dragon" onclick="enterArea('dragon')">
-                <div class="area-icon">&#x1F409;</div>
-                <div>
-                    <div class="area-name">용의 둥지 <span class="vmax-badge" id="vmaxBadge_dragon" style="display:none;"></span></div>
-                    <div class="area-desc">(세 자리) × (두 자리) &middot; 몫과 나머지 &middot; 역산</div>
-                </div>
-                <div class="area-preview" id="previewDragon"></div>
-            </div>
-            <div class="area-card area-dojo" onclick="enterArea('angle')">
-                <div class="area-icon">&#x1F94B;</div>
-                <div>
-                    <div class="area-name">각도의 도장 <span class="vmax-badge" id="vmaxBadge_angle" style="display:none;"></span></div>
-                    <div class="area-desc">각도기 읽기 &middot; 예각과 둔각 &middot; 삼각형 세 각 (2단원)</div>
-                </div>
-                <div class="area-preview" id="previewAngle"></div>
-            </div>
-            <div class="area-card area-legend" id="legendCard" onclick="enterArea('legend')" data-lockmsg="모든 지역 VMAX 레이드를 깨면 열려요!">
-                <div class="area-icon">&#x2728;</div>
-                <div>
-                    <div class="area-name">전설의 제단 <span class="vmax-badge" id="vmaxBadge_legend" style="display:none;"></span></div>
-                    <div class="area-desc">문장제 보스 문제 &middot; 전설의 포켓몬!</div>
-                </div>
-                <div class="area-preview" id="previewLegend"></div>
-            </div>
+            <!-- 단원 모델(P1 4b): 학기 탭 → 단원 카드를 엔진(renderUnitMap)이 동적 렌더 -->
+            <div id="unitMap"></div>
             <div class="area-card area-school" onclick="openSchool()">
                 <div class="area-icon">&#x1F3EB;</div>
                 <div>
