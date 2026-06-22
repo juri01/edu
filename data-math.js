@@ -1258,7 +1258,7 @@ let audioCtx = null;
 // 정답마다: 진화의 돌 +1, 오늘의 미션 진행
 
 // 진화: { 베이스id: { to:진화형id, name, cost(진화의 돌) } }
-const EVOLVE = {10:{to:11,name:'단데기',cost:12},16:{to:17,name:'피죤',cost:15},19:{to:20,name:'레트라',cost:15},13:{to:14,name:'딱충이',cost:25},39:{to:40,name:'푸크린',cost:20},1:{to:2,name:'이상해풀',cost:20},4:{to:5,name:'리자드',cost:20},7:{to:8,name:'어니부기',cost:20},133:{to:134,name:'샤미드',cost:30}};
+const EVOLVE = {10:{to:11,name:'단데기',cost:12},16:{to:17,name:'피죤',cost:15},19:{to:20,name:'레트라',cost:15},13:{to:14,name:'딱충이',cost:25},39:{to:40,name:'푸크린',cost:20},1:{to:2,name:'이상해풀',cost:20},4:{to:5,name:'리자드',cost:20},7:{to:8,name:'어니부기',cost:20},133:{to:134,name:'샤미드',cost:30},215:{to:461,name:'포푸니라',cost:30},190:{to:424,name:'겟핸보숭',cost:25}};
 
 
 
