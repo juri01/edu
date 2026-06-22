@@ -86,6 +86,13 @@ const AREAS = {
         pool: [
             { id: 141, name: '투구푸스' }, { id: 157, name: '블레이범' }, { id: 160, name: '장크로다일' }, { id: 162, name: '다꼬리' },
             { id: 166, name: '레디안' }, { id: 167, name: '페이검' }, { id: 168, name: '아리아도스' }, { id: 169, name: '크로뱃' } ]
+    },
+    'm42-poly': {
+        semester: '4-2', unit: '다각형', name: '다각형 회랑', bg: 'bg-dojo',
+        hits: 2, lv: [17, 27], tier: 2, diffMax: 5, gen: genPoly,
+        pool: [
+            { id: 170, name: '초라기' }, { id: 171, name: '랜턴' }, { id: 178, name: '네이티오' }, { id: 180, name: '보송송' },
+            { id: 181, name: '전룡' }, { id: 185, name: '꼬지모' }, { id: 186, name: '왕구리' }, { id: 188, name: '두코' } ]
     }
 };
 
@@ -598,6 +605,61 @@ function genMove(diff) {
     const m = pick(['좌우', '상하']);
     return { type: 'mc', cat: 'moveCombo', text: `도형을 <b>${m}로 두 번</b> 뒤집으면 처음과 비교해 어떻게 될까?`, answer: '처음과 똑같다', choices: shuffle(['처음과 똑같다', m === '좌우' ? '좌우가 바뀐다' : '상하가 바뀐다', '90° 돌아간다']),
         hint: `한 번 뒤집고 또 뒤집으면 원래대로 돌아와!`, principle: `같은 뒤집기를 <b>두 번</b> 하면 <b>처음과 똑같아져</b>! 거울에 비친 걸 다시 거울에 비추면 원래 모습이 되는 것과 같아.` };
+}
+
+// ── 다각형 단원(m42-poly, 4-2) 생성기 — [4수03-11~12] 다각형·정다각형·모양 만들기 ──
+// 변 수↔이름·정다각형 정의·둘레·내각합/한 각·대각선. 둘레/각/대각선은 단일 연산식으로 검산.
+const POLYNAME = { 3: '삼각형', 4: '사각형', 5: '오각형', 6: '육각형', 7: '칠각형', 8: '팔각형' };
+const POLYSUM = { 3: 180, 4: 360, 5: 540, 6: 720 }; // 내각의 합
+function genPoly(diff) {
+    const d = Math.max(1, Math.min((diff | 0) || 1, 5));
+    if (d === 1) {
+        // 변 수 → 다각형 이름 (MC)
+        const n = ri(5, 8);
+        const wrong = [n - 1, n + 1, n - 2, n + 2].filter(x => POLYNAME[x] && x !== n).slice(0, 2).map(x => POLYNAME[x]);
+        return { type: 'mc', cat: 'polyName', text: `변이 <b>${n}개</b>인 다각형의 이름은?`, answer: POLYNAME[n], choices: shuffle([POLYNAME[n], ...wrong]),
+            hint: `변(또는 꼭짓점)의 개수가 이름이 돼! ${n}개면?`, principle: `다각형은 <b>변의 개수</b>로 이름을 붙여! 변이 ${n}개면 <b>${POLYNAME[n]}</b>. 변의 수와 꼭짓점의 수는 항상 같아.` };
+    }
+    if (d === 2) {
+        if (Math.random() < 0.5)
+            return { type: 'mc', cat: 'polyDef', text: `변의 길이가 모두 같고 <b>각의 크기도 모두 같은</b> 다각형은?`, answer: '정다각형', choices: shuffle(['정다각형', '다각형', '사각형']),
+                hint: `'정'이 붙으면 변도 각도 모두 똑같아!`, principle: `<b>정다각형</b>은 변의 길이가 모두 같고 각의 크기도 모두 같은 다각형! 정삼각형·정사각형·정오각형처럼 '정'을 붙여 불러.` };
+        const n = ri(5, 8);
+        return { type: 'input', cat: 'polyDef', text: `꼭짓점이 <b>${n}개</b>인 다각형의 변은 모두 몇 개일까?`, answer: String(n), placeholder: '변의 수',
+            solution: `다각형은 꼭짓점 수와 변의 수가 같아 → <b>${n}</b>개`, hint: `다각형은 꼭짓점 수 = 변의 수!`,
+            principle: `다각형에서 <b>변의 수와 꼭짓점의 수는 항상 같아</b>! 꼭짓점이 ${n}개면 변도 ${n}개라 ${POLYNAME[n]}이야.` };
+    }
+    if (d === 3) {
+        // 정다각형 둘레
+        const n = ri(3, 8), a = ri(3, 12);
+        return { type: 'input', cat: 'polyPeri', text: `한 변이 <b>${a}cm</b>인 정${POLYNAME[n]}의 둘레는 몇 cm?`, answer: String(a * n), placeholder: 'cm',
+            solution: `정${n}각형은 변이 ${n}개, 모두 ${a}cm → ${a} × ${n} = <b>${a * n}</b>cm`, hint: `한 변 ${a} × 변의 수 ${n}!`,
+            principle: `정다각형은 <b>모든 변의 길이가 같아</b>! 둘레 = 한 변 × 변의 수 = ${a}×${n}. 변이 ${n}개니까 ${n}번 더한 것과 같아.` };
+    }
+    if (d === 4) {
+        // 내각의 합 / 특수 한 각
+        const v = ri(1, 3);
+        if (v === 1) return { type: 'input', cat: 'polyAngle', text: `사각형의 <b>네 각의 크기의 합</b>은 몇 도일까?`, answer: '360', placeholder: '각도(°)',
+            solution: `사각형은 삼각형 2개로 나뉘어 → 180 × 2 = <b>360</b>°`, hint: `삼각형(180°) 2개로 나눠 봐! 180 × 2 = ?`,
+            principle: `사각형은 대각선으로 <b>삼각형 2개</b>로 나뉘어! 그래서 네 각의 합은 180°×2 = 360°야.` };
+        if (v === 2) return { type: 'input', cat: 'polyAngle', text: `정사각형의 <b>한 각</b>의 크기는 몇 도?`, answer: '90', placeholder: '각도(°)',
+            solution: `네 각이 모두 같고 합이 360° → 360 ÷ 4 = <b>90</b>°`, hint: `네 각이 다 같아! 360 ÷ 4 = ?`,
+            principle: `정사각형은 네 각이 모두 같고 합이 360°! 360 ÷ 4 = 90°라 한 각은 직각이야.` };
+        return { type: 'input', cat: 'polyAngle', text: `정삼각형의 <b>한 각</b>의 크기는 몇 도?`, answer: '60', placeholder: '각도(°)',
+            solution: `세 각이 모두 같고 합이 180° → 180 ÷ 3 = <b>60</b>°`, hint: `세 각이 다 같아! 180 ÷ 3 = ?`,
+            principle: `정삼각형은 세 각이 모두 같고 합이 180°! 180 ÷ 3 = 60°라 한 각은 늘 60°야.` };
+    }
+    // d === 5: 정다각형 한 각(내각합 주어짐) · 대각선
+    if (Math.random() < 0.5) {
+        const n = pick([4, 5, 6]), sum = POLYSUM[n], one = sum / n;
+        return { type: 'input', cat: 'polyAngle', text: `정${POLYNAME[n]}의 모든 각의 크기의 합이 <b>${sum}°</b>예요. 한 각의 크기는 몇 도?`, answer: String(one), placeholder: '각도(°)',
+            solution: `정다각형은 모든 각이 같아 → ${sum} ÷ ${n} = <b>${one}</b>°`, hint: `각의 합 ${sum}을(를) 각의 수 ${n}으로 나눠! ${sum} ÷ ${n} = ?`,
+            principle: `정다각형은 <b>모든 각의 크기가 같아</b>! 그래서 한 각 = (각의 합) ÷ (각의 수) = ${sum}÷${n}.` };
+    }
+    const n = pick([4, 5, 6]), diag = n * (n - 3) / 2;
+    return { type: 'input', cat: 'polyDef', text: `${POLYNAME[n]}에서 이웃하지 않은 두 꼭짓점을 잇는 선(<b>대각선</b>)은 모두 몇 개일까?`, answer: String(diag), placeholder: '대각선 수',
+        solution: `${POLYNAME[n]}의 대각선은 모두 <b>${diag}</b>개`, hint: `이웃하지 않은 꼭짓점끼리 이어 봐. 직접 세어도 돼!`,
+        principle: `<b>대각선</b>은 이웃하지 않은 두 꼭짓점을 잇는 선! ${POLYNAME[n]}(${n}각형)에는 ${diag}개가 있어. 변이 많아질수록 대각선도 빠르게 늘어나.` };
 }
 
 // ── 꺾은선그래프 단원(m42-line, 4-2) 생성기 — [4수04-02] 자료를 꺾은선그래프로 나타내고 해석 ──
@@ -1241,6 +1303,10 @@ const BRIEFINGS = {
                  &#x2461; 선이 <b>위로</b>면 늘고, <b>아래로</b>면 줄어! 가파를수록 변화가 커!<br>
                  &#x2462; 변화량 = <b>두 값의 차</b>(큰 값 − 작은 값)!<br>
                  &#x2463; 가장 높은·낮은 점, 일정한 변화로 다음 값 예측까지!`,
+    'm42-poly': `&#x2460; 다각형은 <b>변의 개수</b>로 이름! 5개 오각형, 6개 육각형…<br>
+                 &#x2461; <b>정다각형</b>은 변의 길이도 각의 크기도 모두 같아!<br>
+                 &#x2462; 정다각형 둘레 = <b>한 변 × 변의 수</b>!<br>
+                 &#x2463; 한 각 = <b>각의 합 ÷ 각의 수</b>! 대각선은 이웃하지 않은 꼭짓점을 이은 선!`,
     grass: `&#x2460; 곱셈은 <b>일 → 십 → 백</b> 자리 순서로! 받아올림 조심!<br>
             &#x2461; 나눗셈은 반대로 <b>높은 자리부터</b> 나눠!`,
     cave: `&#x2460; 몇십을 곱할 땐 <b>(몇)을 곱하고 0 붙이기</b>! 0을 빠뜨리면 10배 작아져!<br>
@@ -1413,7 +1479,7 @@ function genRaidScenario() {
 const TERA_TYPES = { 1: '기초 연산', 2: '곱셈·나눗셈', 3: '몫과 나머지', 4: '문장제', 5: '각도' };
 // 테라 타입은 지역 난이도를 넘지 않게 (초보 지역에 각도·심화가 튀어나오지 않도록)
 // 단원 모델: 테라는 그 단원 안의 (보통 더 높은) 난이도로 고정 출제. m41-mul=곱셈·나눗셈 난이도 2~4, m41-ang=각도(diff5=각도 라벨).
-const TERA_CANDIDATES = { 'm41-num': [3, 4], 'm41-mul': [2, 3, 4], 'm41-ang': [5], 'm41-move': [3, 4], 'm41-rule': [3, 4], 'm41-bar': [2, 4], 'm42-frac': [2, 3], 'm42-tri': [3, 4], 'm42-dec': [3, 4], 'm42-quad': [2, 4], 'm42-line': [2, 4] };
+const TERA_CANDIDATES = { 'm41-num': [3, 4], 'm41-mul': [2, 3, 4], 'm41-ang': [5], 'm41-move': [3, 4], 'm41-rule': [3, 4], 'm41-bar': [2, 4], 'm42-frac': [2, 3], 'm42-tri': [3, 4], 'm42-dec': [3, 4], 'm42-quad': [2, 4], 'm42-line': [2, 4], 'm42-poly': [3, 4] };
 
 // 테라 타입 라벨(단원 모델): genQuestion tier에 매인 TERA_TYPES는 곱셈·각도엔 맞지만 큰 수엔 안 맞아
 // 단원별로 그 단원 안 난이도의 의미를 라벨링. engine teraTypeName이 이 함수를 우선 사용(없는 과목은 TERA_TYPES 폴백).
@@ -1428,6 +1494,7 @@ function teraLabel(diff, areaKey) {
     if (a && a.unit === '소수의 덧셈과 뺄셈') return ({ 3: '소수 뺄셈', 4: '두 자리 소수' })[diff] || '소수';
     if (a && a.unit === '사각형') return ({ 2: '사각형 분류', 4: '평행사변형 각' })[diff] || '사각형';
     if (a && a.unit === '꺾은선그래프') return ({ 2: '변화량', 4: '최고·최저' })[diff] || '꺾은선';
+    if (a && a.unit === '다각형') return ({ 3: '둘레', 4: '내각' })[diff] || '다각형';
     return (TERA_TYPES && TERA_TYPES[diff]) || '문제';
 }
 
@@ -1555,6 +1622,10 @@ const CATS = [
     ['lineChange','변화량',       '📈 꺾은선 언덕'],
     ['lineTrend', '변화 구간',    '📈 꺾은선 언덕'],
     ['linePredict','변화 예측',   '📈 꺾은선 언덕'],
+    ['polyName',  '다각형 이름',  '⬡ 다각형 회랑'],
+    ['polyDef',   '정다각형·대각선','⬡ 다각형 회랑'],
+    ['polyPeri',  '다각형 둘레',  '⬡ 다각형 회랑'],
+    ['polyAngle', '다각형 각',    '⬡ 다각형 회랑'],
     ['multBasic', '곱셈 기초',   '🌿 풀숲 · ⛰ 동굴'],
     ['multAdv',   '곱셈 고급',   '🐉 용의 둥지'],
     ['divBasic',  '나눗셈 기초', '🌿 풀숲 · ⛰ 동굴'],
