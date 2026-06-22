@@ -44,6 +44,13 @@ const AREAS = {
         pool: [
             { id: 26, name: '라이츄' }, { id: 53, name: '페르시온' }, { id: 31, name: '니드퀸' }, { id: 34, name: '니드킹' },
             { id: 47, name: '파라섹트' }, { id: 49, name: '도나리' }, { id: 55, name: '골덕' }, { id: 62, name: '강챙이' } ]
+    },
+    'm41-bar': {
+        semester: '4-1', unit: '막대그래프', name: '막대그래프 전망대', bg: 'bg-dojo',
+        hits: 2, lv: [10, 20], tier: 2, diffMax: 5, gen: genBar,
+        pool: [
+            { id: 3, name: '이상해꽃' }, { id: 9, name: '거북왕' }, { id: 15, name: '독침붕' }, { id: 18, name: '피죤투' },
+            { id: 23, name: '아보' }, { id: 24, name: '아보크' }, { id: 29, name: '니드런♀' }, { id: 30, name: '니드리나' } ]
     }
 };
 
@@ -558,6 +565,63 @@ function genMove(diff) {
         hint: `한 번 뒤집고 또 뒤집으면 원래대로 돌아와!`, principle: `같은 뒤집기를 <b>두 번</b> 하면 <b>처음과 똑같아져</b>! 거울에 비친 걸 다시 거울에 비추면 원래 모습이 되는 것과 같아.` };
 }
 
+// ── 막대그래프 단원(m41-bar, 5단원) 생성기 — [4수05-01~03] 자료 정리·해석·눈금 ──
+// 자료를 텍스트 표(항목 값)로 제시. 값 읽기·최대/최소·차이·합계·눈금 크기·배수. 차이/배수/눈금만 = 식(단일 연산), 합계는 등호 없이.
+const BARSETS = [
+    { topic: '우리 반이 좋아하는 과일', items: ['사과', '딸기', '포도', '감', '귤', '배'], unit: '명' },
+    { topic: '한 주 동안 읽은 책 수', items: ['지호', '수아', '민준', '예린', '도윤'], unit: '권' },
+    { topic: '동물원에서 본 동물 수', items: ['사자', '곰', '여우', '사슴', '늑대'], unit: '마리' },
+    { topic: '좋아하는 운동', items: ['축구', '농구', '수영', '야구', '달리기'], unit: '명' }
+];
+function barData(k) {
+    const set = pick(BARSETS), items = shuffle(set.items.slice()).slice(0, k || 4);
+    const vals = [], seen = {};
+    while (vals.length < items.length) { const v = ri(3, 20); if (!seen[v]) { seen[v] = 1; vals.push(v); } }
+    return { set, items, vals };
+}
+function genBar(diff) {
+    const d = Math.max(1, Math.min((diff | 0) || 1, 5));
+    if (d === 1) {
+        // 가장 많은/적은 항목 찾기 (MC, 항목 이름)
+        const { set, items, vals } = barData(4);
+        const most = Math.random() < 0.5;
+        const idx = most ? vals.indexOf(Math.max(...vals)) : vals.indexOf(Math.min(...vals));
+        const table = items.map((it, i) => `${it} ${vals[i]}${set.unit}`).join(', ');
+        return { type: 'mc', cat: 'barRead', text: `${set.topic}: ${table}. <b>가장 ${most ? '많은' : '적은'}</b> 것은?`, answer: items[idx], choices: shuffle(items.slice()),
+            hint: `${most ? '가장 큰' : '가장 작은'} 수가 적힌 항목을 찾아!`, principle: `막대그래프는 <b>막대가 길수록 큰 값</b>! 가장 ${most ? '긴(큰)' : '짧은(작은)'} 항목을 한눈에 비교할 수 있어.` };
+    }
+    if (d === 2) {
+        // 두 항목의 차이 (input)
+        const { set, items, vals } = barData(4);
+        const hi = Math.max(...vals), lo = Math.min(...vals);
+        const table = items.map((it, i) => `${it} ${vals[i]}${set.unit}`).join(', ');
+        return { type: 'input', cat: 'barRead', text: `${set.topic}: ${table}. 가장 많은 것과 가장 적은 것의 <b>차</b>는?`, answer: String(hi - lo), placeholder: `${set.unit} 수`,
+            solution: `${hi} − ${lo} = <b>${hi - lo}</b>${set.unit}`, hint: `가장 큰 수 ${hi}에서 가장 작은 수 ${lo}를 빼!`,
+            principle: `두 항목을 비교할 땐 <b>큰 값 − 작은 값</b>! 막대 길이의 차이가 곧 자료의 차이야.` };
+    }
+    if (d === 3) {
+        // 합계 (input) — 등호식 없이(다항 합 chkEq 오검출 회피)
+        const { set, items, vals } = barData(4);
+        const total = vals.reduce((a, b) => a + b, 0);
+        const table = items.map((it, i) => `${it} ${vals[i]}${set.unit}`).join(', ');
+        return { type: 'input', cat: 'barSum', text: `${set.topic}: ${table}. <b>모두 합하면</b> 몇 ${set.unit}일까?`, answer: String(total), placeholder: `${set.unit} 수`,
+            solution: `${vals.join(', ')}을(를) 모두 더하면 <b>${total}</b>${set.unit}`, hint: `네 항목의 수를 차례로 다 더해 봐.`,
+            principle: `전체를 구할 땐 <b>모든 항목의 값을 더하기</b>! 막대그래프의 모든 막대를 합치면 전체 자료의 수가 돼.` };
+    }
+    if (d === 4) {
+        // 눈금 한 칸의 크기 (input)
+        const u = pick([2, 5, 10]), kk = ri(3, 8);
+        return { type: 'input', cat: 'barScale', text: `막대그래프에서 눈금 <b>한 칸의 크기가 ${u}</b>예요. 어떤 막대가 <b>${kk}칸</b>이면 그 값은?`, answer: String(u * kk), placeholder: '값',
+            solution: `${u} × ${kk} = <b>${u * kk}</b>`, hint: `한 칸 ${u} × 칸 수 ${kk}!`,
+            principle: `눈금 한 칸이 1이 아닐 때가 많아! <b>한 칸의 크기 × 칸 수</b>로 값을 읽어. 눈금을 1로 착각하면 안 돼.` };
+    }
+    // d === 5: 배수 비교 (input)
+    const { set, items } = barData(2), lo = ri(2, 6), q = ri(2, 5), hi = lo * q;
+    return { type: 'input', cat: 'barRead', text: `${set.topic}: ${items[0]} ${hi}${set.unit}, ${items[1]} ${lo}${set.unit}. ${items[0]}는 ${items[1]}의 <b>몇 배</b>일까?`, answer: String(q), placeholder: '배',
+        solution: `${hi} ÷ ${lo} = <b>${q}</b>배`, hint: `${hi} ÷ ${lo} = ?`,
+        principle: `"몇 배"는 <b>나눗셈</b>! 큰 값을 작은 값으로 나누면 몇 배인지 나와. 막대 길이를 견주어 보는 거야.` };
+}
+
 // ── 규칙 찾기 단원(m41-rule, 6단원) 생성기 — [4수04-01~02] 변화 규칙·대응 관계 ──
 // 수 배열(등차·등비·복합)·대응표·도형 규칙(성냥개비/바둑돌)·식 표현·n번째 일반화. 전부 수치라 verify 정답 오라클이 직접 검산.
 // 주의: chkEq는 'NUM op NUM = NUM'을 잡으므로 해설에 '3 × 7 + 1 = 22' 같은 2연산식을 쓰면 안 됨('7+1=22' 오검출) → 한 식엔 한 연산만.
@@ -818,6 +882,10 @@ const BRIEFINGS = {
                  &#x2461; <b>대응 관계</b>는 두 양의 규칙 — △=○×■ 또는 △=○+■!<br>
                  &#x2462; 도형 규칙은 <b>1개 늘 때마다 몇 개 느는지</b> 세기!<br>
                  &#x2463; n번째는 한 칸씩 세지 말고 <b>한 번에</b> — 규칙 × 칸 수!`,
+    'm41-bar': `&#x2460; 막대그래프는 <b>막대가 길수록 큰 값</b>! 가장 많은·적은 것 한눈에!<br>
+                &#x2461; 두 항목 비교는 <b>큰 값 − 작은 값</b>(차), <b>큰 값 ÷ 작은 값</b>(몇 배)!<br>
+                &#x2462; <b>눈금 한 칸</b>이 1이 아닐 수 있어! 한 칸 크기 × 칸 수로 읽기!<br>
+                &#x2463; 전체는 <b>모든 막대를 더하기</b>!`,
     grass: `&#x2460; 곱셈은 <b>일 → 십 → 백</b> 자리 순서로! 받아올림 조심!<br>
             &#x2461; 나눗셈은 반대로 <b>높은 자리부터</b> 나눠!`,
     cave: `&#x2460; 몇십을 곱할 땐 <b>(몇)을 곱하고 0 붙이기</b>! 0을 빠뜨리면 10배 작아져!<br>
@@ -990,7 +1058,7 @@ function genRaidScenario() {
 const TERA_TYPES = { 1: '기초 연산', 2: '곱셈·나눗셈', 3: '몫과 나머지', 4: '문장제', 5: '각도' };
 // 테라 타입은 지역 난이도를 넘지 않게 (초보 지역에 각도·심화가 튀어나오지 않도록)
 // 단원 모델: 테라는 그 단원 안의 (보통 더 높은) 난이도로 고정 출제. m41-mul=곱셈·나눗셈 난이도 2~4, m41-ang=각도(diff5=각도 라벨).
-const TERA_CANDIDATES = { 'm41-num': [3, 4], 'm41-mul': [2, 3, 4], 'm41-ang': [5], 'm41-move': [3, 4], 'm41-rule': [3, 4] };
+const TERA_CANDIDATES = { 'm41-num': [3, 4], 'm41-mul': [2, 3, 4], 'm41-ang': [5], 'm41-move': [3, 4], 'm41-rule': [3, 4], 'm41-bar': [2, 4] };
 
 // 테라 타입 라벨(단원 모델): genQuestion tier에 매인 TERA_TYPES는 곱셈·각도엔 맞지만 큰 수엔 안 맞아
 // 단원별로 그 단원 안 난이도의 의미를 라벨링. engine teraTypeName이 이 함수를 우선 사용(없는 과목은 TERA_TYPES 폴백).
@@ -999,6 +1067,7 @@ function teraLabel(diff, areaKey) {
     if (a && a.unit === '큰 수') return ({ 3: '자릿값', 4: '뛰어 세기·비교' })[diff] || '큰 수';
     if (a && a.unit === '평면도형의 이동') return ({ 3: '돌리기', 4: '뒤집기' })[diff] || '도형 이동';
     if (a && a.unit === '규칙 찾기') return ({ 3: '대응 관계', 4: '도형 규칙' })[diff] || '규칙';
+    if (a && a.unit === '막대그래프') return ({ 2: '차이 구하기', 4: '눈금 읽기' })[diff] || '그래프';
     return (TERA_TYPES && TERA_TYPES[diff]) || '문제';
 }
 
@@ -1103,6 +1172,9 @@ const CATS = [
     ['ruleCorr',  '대응 관계',    '🌾 규칙의 들판'],
     ['ruleShape', '도형 규칙',    '🌾 규칙의 들판'],
     ['ruleGen',   '규칙 활용',    '🌾 규칙의 들판'],
+    ['barRead',   '그래프 읽기',  '📊 막대그래프 전망대'],
+    ['barSum',    '자료 합계',    '📊 막대그래프 전망대'],
+    ['barScale',  '눈금 읽기',    '📊 막대그래프 전망대'],
     ['multBasic', '곱셈 기초',   '🌿 풀숲 · ⛰ 동굴'],
     ['multAdv',   '곱셈 고급',   '🐉 용의 둥지'],
     ['divBasic',  '나눗셈 기초', '🌿 풀숲 · ⛰ 동굴'],
