@@ -1379,9 +1379,8 @@ function startRaid(key) {
     game.area = key;
     const area = AREAS[key];
     const boss = RAIDS[key];
-    // 단원 모델: 그 단원 생성기로 4단계(단원 내 최고 난이도). 구형(tier) 경로는 폴백 유지.
-    game.raidSteps = area.gen ? [0, 1, 2, 3].map(() => area.gen(area.diffMax || 5))
-        : (key === 'angle' ? genAngleRaid() : genRaidScenario());
+    // 단원 모델: 그 단원 생성기로 4단계(단원 내 최고 난이도). math는 전 지역이 area.gen 보유.
+    game.raidSteps = [0, 1, 2, 3].map(() => area.gen(area.diffMax || 5));
     game.raidSteps.forEach(s => { if (!s.cat) s.cat = 'word'; });
 
     game.enemy = {
@@ -1412,86 +1411,8 @@ function startRaid(key) {
     setTimeout(nextQuestion, 1500);
 }
 
-// 각도 레이드: 시계 각도를 4단계로 (한 칸 → 칸 수 → 각도 → 분류)
-function genAngleRaid() {
-    const hour = pick([1, 2, 3, 4, 5]);
-    const ang = hour * 30;
-    const cls = ang < 90 ? '예각' : ang === 90 ? '직각' : '둔각';
-    return [
-        { type:'input', cat:'angle', text:`시계가 <b>${hour}시 정각</b>이야. 시계 한 바퀴는 360°, 큰 눈금은 12칸! 큰 눈금 <b>한 칸</b>은 몇 도일까?`, answer:'30', placeholder:'각도(°)',
-          solution:`360 ÷ 12 = <b>30°</b>`,
-          hint:`360 ÷ 12 = ?`, principle:`한 바퀴 360°를 12칸으로 똑같이 나누면 <b>360 ÷ 12 = 30°</b>! 나눗셈이 각도에서도 활약해.` },
-        { type:'input', cat:'angle', text:`${hour}시 정각, 시침과 분침 사이는 큰 눈금 <b>몇 칸</b>일까?`, answer:String(hour), placeholder:'칸',
-          solution:`정각엔 분침이 12, 시침이 ${hour}를 가리켜 → 사이는 <b>${hour}칸</b>`,
-          hint:`정각이면 분침은 12를, 시침은 ${hour}를 가리켜!`, principle:`정각에는 분침이 항상 12! 시침이 가리키는 숫자만큼 칸이 벌어져 있어.` },
-        { type:'input', cat:'angle', text:`그럼 ${hour}시 정각에 시침과 분침이 이루는 <b>각도</b>는 몇 도?`, answer:String(ang), placeholder:'각도(°)',
-          solution:`30° × ${hour}칸 = <b>${ang}°</b>`,
-          hint:`한 칸 30° × ${hour}칸 = ?`, principle:`<b>한 칸의 각도 × 칸 수 = 전체 각도</b>! 30° × ${hour} = ${ang}°. 곱셈과 각도의 만남이야.` },
-        { type:'mc', cat:'angle', text:`마지막! ${ang}°는 어떤 각일까?`, answer:cls, choices:shuffle(['예각','직각','둔각']),
-          hint:`90°와 비교해 보자!`, principle:`90°보다 작으면 <b>예각</b>, 딱 90°면 <b>직각</b>, 90°보다 크면 <b>둔각</b>!` }
-    ];
-}
-
-// 레이드 시나리오: 하나의 문장제를 4단계로 쪼갠다 (한 단계 = 한 타격)
-function genRaidScenario() {
-    const kind = ri(1, 3);
-    if (kind === 1) {
-        // 버스 시나리오
-        const seat = pick([28, 35, 40, 45]), q = ri(4, 7), rem = ri(1, seat - 1);
-        const students = seat * q + rem, buses = q + 1;
-        return [
-            { type:'input', text:`학생 ${students}명이 ${seat}인승 버스를 타고 가요. ${students} ÷ ${seat}의 <b>몫</b>은?`, answer:String(q), placeholder:'몫',
-              solution:`${seat} × ${q} = ${seat * q} → ${students} ÷ ${seat}의 몫은 <b>${q}</b>`,
-              hint:`${seat} × ${q} = ${seat * q}이에요.`, principle:`두 자리 수로 나눌 땐 <b>몇십으로 어림</b>부터! 나누는 수 × 10, × 5...를 계산해 범위를 좁히자.` },
-            { type:'input', text:`그럼 <b>나머지</b>는? (몇 명이 남지?)`, answer:String(rem), placeholder:'나머지',
-              solution:`${students} − ${seat * q} = <b>${rem}</b>`,
-              hint:`${students} - ${seat * q} = ?`, principle:`나머지 = 나눠지는 수 − (나누는 수 × 몫)! <b>나누는 수보다 작아야</b> 해.` },
-            { type:'input', text:`남은 ${rem}명도 타야 해요. 버스는 <b>최소 몇 대</b> 필요할까?`, answer:String(buses), placeholder:'대',
-              solution:`몫 ${q}대 + 남은 ${rem}명이 탈 1대 = <b>${buses}대</b>`,
-              hint:`몫 ${q}대에 1대를 더해야 해요.`, principle:`남는 것이 있으면 <b>올림</b>! 나머지를 담을 자리가 하나 더 필요하니까 몫 + 1.` },
-            { type:'input', text:`마지막! 버스 ${buses}대의 전체 좌석(${seat} × ${buses}) 중 <b>빈 좌석</b>은 몇 개?`, answer:String(seat * buses - students), placeholder:'빈 좌석',
-              solution:`① ${seat} × ${buses} = ${seat * buses}석<br>② ${seat * buses} − ${students} = <b>${seat * buses - students}석</b>`,
-              hint:`전체 좌석 ${seat * buses}석에서 학생 수를 빼요.`, principle:`<b>전체 − 사용한 것 = 남은 것</b>! 곱셈으로 전체를 구하고 뺄셈으로 마무리.` }
-        ];
-    }
-    if (kind === 2) {
-        // 용돈 시나리오
-        const note = pick([1500, 2000, 2500]), pencil = pick([600, 700, 800]);
-        const cnt = ri(9, 15), rem = ri(1, pencil - 1);
-        const money = note + pencil * cnt + rem;
-        return [
-            { type:'input', text:`용돈 ${fmt(money)}원으로 ${fmt(note)}원짜리 공책을 1권 사요. <b>남은 돈</b>은?`, answer:String(money - note), placeholder:'남은 돈',
-              solution:`${fmt(money)} − ${fmt(note)} = <b>${fmt(money - note)}원</b>`,
-              hint:`${fmt(money)} - ${fmt(note)} = ?`, principle:`다단계 문장제는 <b>한 번에 한 단계씩</b>! 먼저 쓴 돈부터 빼자.` },
-            { type:'input', text:`남은 ${fmt(money - note)}원으로 ${pencil}원짜리 연필을 사요. ${fmt(money - note)} ÷ ${pencil}의 <b>몫</b>은?`, answer:String(cnt), placeholder:'몫',
-              solution:`${pencil} × ${cnt} = ${fmt(pencil * cnt)} → ${fmt(money - note)} ÷ ${pencil}의 몫은 <b>${cnt}</b>`,
-              hint:`${pencil} × 10 = ${fmt(pencil * 10)}부터 어림해 보세요.`, principle:`"최대 몇 개"는 나눗셈의 <b>몫</b>이 답! 나머지 돈으로는 하나를 더 살 수 없어.` },
-            { type:'input', text:`연필을 ${cnt}자루 사면 <b>남는 돈(나머지)</b>은?`, answer:String(rem), placeholder:'나머지',
-              solution:`${fmt(money - note)} − ${fmt(pencil * cnt)} = <b>${rem}원</b>`,
-              hint:`${fmt(money - note)} - ${pencil} × ${cnt} = ?`, principle:`나머지 = 나눠지는 수 − (나누는 수 × 몫)!` },
-            { type:'input', text:`마지막! 연필을 <b>한 자루 더</b> 사려면 얼마가 더 필요할까?`, answer:String(pencil - rem), placeholder:'원',
-              solution:`${pencil} − ${rem} = <b>${pencil - rem}원</b>`,
-              hint:`연필값 ${pencil}원에서 남은 돈을 빼면?`, principle:`부족한 양 = 필요한 것 − 가진 것! 나머지를 활용하는 거꾸로 생각이야.` }
-        ];
-    }
-    // 사과 봉지 시나리오
-    const per = pick([12, 15, 18, 24]), q = ri(15, 30), rem = ri(1, per - 1);
-    const total = per * q + rem;
-    return [
-        { type:'input', text:`사과 ${total}개를 한 봉지에 ${per}개씩 담아요. ${total} ÷ ${per}의 <b>몫</b>은?`, answer:String(q), placeholder:'몫',
-          solution:`${per} × ${q} = ${per * q} → ${total} ÷ ${per}의 몫은 <b>${q}</b>`,
-          hint:`${per} × ${q} = ${per * q}이에요.`, principle:`두 자리 수로 나눌 땐 <b>몇십으로 어림</b>부터!` },
-        { type:'input', text:`그럼 <b>나머지</b>는? (몇 개가 남지?)`, answer:String(rem), placeholder:'나머지',
-          solution:`${total} − ${per * q} = <b>${rem}</b>`,
-          hint:`${total} - ${per * q} = ?`, principle:`나머지 = 나눠지는 수 − (나누는 수 × 몫)! <b>나누는 수보다 작아야</b> 해.` },
-        { type:'input', text:`남은 사과 ${rem}개도 담아야 해요. 봉지는 <b>최소 몇 개</b> 필요할까?`, answer:String(q + 1), placeholder:'봉지',
-          solution:`몫 ${q}개 + 남은 ${rem}개를 담을 1개 = <b>${q + 1}개</b>`,
-          hint:`몫 ${q}개에 1개를 더!`, principle:`남는 것이 있으면 <b>올림</b>! 몫 + 1.` },
-        { type:'input', text:`마지막! 마지막 봉지에 사과를 <b>몇 개 더</b> 담을 수 있을까?`, answer:String(per - rem), placeholder:'개',
-          solution:`${per} − ${rem} = <b>${per - rem}개</b>`,
-          hint:`봉지 하나에 ${per}개까지 들어가는데 지금 ${rem}개 있어요.`, principle:`남은 공간 = 전체 칸 − 채운 것! 나머지를 거꾸로 생각해 보는 문제야.` }
-    ];
-}
+// (구형 레이드 함수 genAngleRaid·genRaidScenario는 단원 모델 전환으로 startRaid가 area.gen을 쓰며 사장 → 2026-06-22 제거.
+//  영어·국어는 tier 모델이라 자체 data에 동일 함수를 유지한다.)
 
 
 
