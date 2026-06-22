@@ -533,10 +533,11 @@ function startEncounter(key) {
     const teraTier = isTera ? pick(TERA_CANDIDATES[key]) : null;
     const shinyRate = (game.daily && game.daily.done) ? (1 / 14) : (1 / 28);
     const isShiny = !isTera && Math.random() < shinyRate; // 테라/이로치는 동시 출현 안 함
+    const hp = area.hits + (isTera ? 1 : 0); // 등급 텍스처: 테라(결정화된 특별 개체)는 HP +1 → 한 문제 더 풀어야 잡힘
     game.enemy = {
         id: mon.id, name: mon.name,
         lv: ri(area.lv[0], area.lv[1]) + (isTera ? 5 : 0),
-        maxHp: area.hits, hp: area.hits,
+        maxHp: hp, hp: hp,
         tera: isTera, teraTier, shiny: isShiny
     };
     game.hearts = 3;
