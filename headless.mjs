@@ -352,7 +352,7 @@ function runSubject(key) {
     G().curSemester = null; G().caught = new Set();
     ctx.renderUnitMap();
     const html = els.unitMap.innerHTML;
-    ok(/sem-tab/.test(html) && /unit-card/.test(html), 'P1맵: 학기 탭 + 단원 카드 렌더');
+    ok(/sem-tab/.test(html) && /area-card/.test(html), 'P1맵: 학기 탭 + 단원 카드 렌더');
     ok(G().curSemester === '4-1', 'P1맵: 기본 학기 = 첫 학기(4-1)');
     ok(/단원A숲/.test(html) && !/단원B굴/.test(html), 'P1맵: 현재 학기(4-1) 단원만 표시');
     ctx.selectSemester('4-2');

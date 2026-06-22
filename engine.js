@@ -690,20 +690,31 @@ function renderUnitMap() {
     if (!game.curSemester || sems.indexOf(game.curSemester) < 0) game.curSemester = sems[0];
     const cont = $('unitMap'); if (!cont) return;
     const tabs = sems.map(s => `<button class="sem-tab${s === game.curSemester ? ' active' : ''}" onclick="selectSemester('${s}')">${s}</button>`).join('');
-    const bdg = 'font-size:.7rem;font-weight:800;border-radius:6px;padding:1px 6px;margin-top:3px;display:inline-block;';
+    // 과거처럼 '한 줄에 한 개씩' 풍부한 카드(area-card 재사용): 아이콘 · 이름+진행도 · 포켓몬 미리보기 · 레이드/전설 배지.
+    const ICON = { 'bg-grass': '🌿', 'bg-cave': '⛰️', 'bg-dragon': '🐉', 'bg-dojo': '🥋', 'bg-legend': '✨' };
+    const areaCls = bg => 'area-' + String(bg || 'bg-grass').replace('bg-', '');
+    const preview = a => a.pool.slice(0, 3).map(p =>
+        `<img class="pixel-sprite" src="${SPRITE}${p.id}.png" style="${game.caught.has(p.id) ? '' : 'filter:brightness(0) opacity(0.4);'}" alt="">`).join('');
     const cards = Object.entries(AREAS).filter(([k, a]) => a.semester === game.curSemester).map(([k, a]) => {
+        let cls = `area-card ${areaCls(a.bg)}`, attrs = '', desc, badge = '';
         if (a.legend) { // 학기별 전설 카드 (그 학기 단원 VMAX를 다 깨면 해금)
             const open = legendUnlocked(k);
             const need = Object.keys(AREAS).filter(x => AREAS[x].semester === a.semester && !AREAS[x].legend);
             const done = need.filter(x => game.vmaxCleared.has(x)).length;
-            return `<button class="unit-card${open ? '' : ' locked'}" onclick="enterArea('${k}')"><div class="unit-name">✨ ${a.name || a.unit}</div><div class="unit-prog">${open ? '도전 가능!' : `VMAX ${done}/${need.length}`}</div></button>`;
+            desc = `${a.semester} 종합 · 전설 포켓몬!`;
+            if (!open) { cls += ' locked'; attrs = ` data-lockmsg="${a.semester} 단원 VMAX ${done}/${need.length} 깨면 열림"`; }
+        } else {
+            const got = a.pool.filter(p => game.caught.has(p.id)).length;
+            desc = `${got}/${a.pool.length}마리 수집`;
+            badge = raidAvailable(k) ? ' <span class="vmax-badge">⚡VMAX 레이드!</span>'
+                : game.vmaxCleared.has(k) ? ' <span class="vmax-badge">VMAX ✓</span>' : '';
         }
-        const got = a.pool.filter(p => game.caught.has(p.id)).length;
-        const badge = raidAvailable(k) ? `<div style="${bdg}background:#ffe2a8;color:#a25b00;">⚡VMAX 레이드!</div>`
-            : game.vmaxCleared.has(k) ? `<div style="${bdg}background:#d7f0d0;color:#2a7a1e;">VMAX ✓</div>` : '';
-        return `<button class="unit-card" onclick="enterArea('${k}')"><div class="unit-name">${a.name || a.unit}</div><div class="unit-prog">${got}/${a.pool.length}마리</div>${badge}</button>`;
+        return `<div class="${cls}"${attrs} onclick="enterArea('${k}')">`
+            + `<div class="area-icon">${ICON[a.bg] || '📘'}</div>`
+            + `<div><div class="area-name">${a.name || a.unit}${badge}</div><div class="area-desc">${desc}</div></div>`
+            + `<div class="area-preview">${preview(a)}</div></div>`;
     }).join('');
-    cont.innerHTML = `<div class="sem-tabs">${tabs}</div><div class="unit-grid">${cards}</div>`;
+    cont.innerHTML = `<div class="sem-tabs">${tabs}</div>${cards}`;
 }
 function selectSemester(s) { game.curSemester = s; renderUnitMap(); }
 
