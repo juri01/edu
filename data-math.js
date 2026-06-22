@@ -72,6 +72,13 @@ const AREAS = {
         pool: [
             { id: 94, name: '팬텀' }, { id: 99, name: '킹크랩' }, { id: 105, name: '텅구리' }, { id: 112, name: '코뿌리' },
             { id: 115, name: '캥카' }, { id: 116, name: '쏘드라' }, { id: 117, name: '시드라' }, { id: 119, name: '왕콘치' } ]
+    },
+    'm42-quad': {
+        semester: '4-2', unit: '사각형', name: '사각형 성채', bg: 'bg-dragon',
+        hits: 2, lv: [16, 26], tier: 2, diffMax: 5, gen: genQuad,
+        pool: [
+            { id: 123, name: '스라크' }, { id: 125, name: '에레브' }, { id: 127, name: '쁘사이저' }, { id: 128, name: '켄타로스' },
+            { id: 131, name: '라프라스' }, { id: 135, name: '쥬피썬더' }, { id: 136, name: '부스터' }, { id: 139, name: '암스타' } ]
     }
 };
 
@@ -586,6 +593,71 @@ function genMove(diff) {
         hint: `한 번 뒤집고 또 뒤집으면 원래대로 돌아와!`, principle: `같은 뒤집기를 <b>두 번</b> 하면 <b>처음과 똑같아져</b>! 거울에 비친 걸 다시 거울에 비추면 원래 모습이 되는 것과 같아.` };
 }
 
+// ── 사각형 단원(m42-quad, 4-2) 생성기 — [4수03-10·03] 여러 사각형·수직과 평행 ──
+// 정의(직사각형·정사각형·사다리꼴·평행사변형·마름모)·수직/평행·평행사변형 각·둘레. 각/둘레만 정수식(단일 연산).
+function genQuad(diff) {
+    const d = Math.max(1, Math.min((diff | 0) || 1, 5));
+    if (d === 1) {
+        // 직사각형·정사각형 정의 (MC)
+        if (Math.random() < 0.5)
+            return { type: 'mc', cat: 'quadDef', text: `네 각이 <b>모두 직각</b>인 사각형은?`, answer: '직사각형', choices: shuffle(['직사각형', '사다리꼴', '마름모']),
+                hint: `네 모서리가 모두 반듯한 직각이야.`, principle: `<b>직사각형</b>은 네 각이 모두 직각! 마주 보는 두 변의 길이가 같아. 네 변까지 모두 같으면 정사각형이 돼.` };
+        return { type: 'mc', cat: 'quadDef', text: `네 각이 모두 직각이고 <b>네 변의 길이도 모두 같은</b> 사각형은?`, answer: '정사각형', choices: shuffle(['정사각형', '직사각형', '평행사변형']),
+            hint: `네 각도 직각, 네 변도 다 같은 가장 반듯한 사각형!`, principle: `<b>정사각형</b>은 네 각이 모두 직각 + 네 변의 길이도 모두 같아! 직사각형이면서 마름모이기도 해.` };
+    }
+    if (d === 2) {
+        // 사다리꼴·평행사변형·마름모 정의 (MC)
+        const items = [
+            { t: `마주 보는 <b>한 쌍의 변만 평행한</b> 사각형은?`, a: '사다리꼴', p: `<b>사다리꼴</b>은 마주 보는 한 쌍의 변이 평행해! 평행한 변이 한 쌍만 있어도 사다리꼴이야.` },
+            { t: `마주 보는 <b>두 쌍의 변이 모두 평행한</b> 사각형은?`, a: '평행사변형', p: `<b>평행사변형</b>은 마주 보는 두 쌍의 변이 모두 평행! 마주 보는 변의 길이와 마주 보는 각이 각각 같아.` },
+            { t: `<b>네 변의 길이가 모두 같은</b> 사각형은? (각은 직각이 아니어도 돼)`, a: '마름모', p: `<b>마름모</b>는 네 변의 길이가 모두 같아! 마주 보는 두 쌍의 변이 평행해서 평행사변형이기도 해.` }
+        ];
+        const it = pick(items);
+        return { type: 'mc', cat: 'quadDef', text: it.t, answer: it.a, choices: shuffle(['사다리꼴', '평행사변형', '마름모']),
+            hint: `평행한 변이 몇 쌍인지, 변의 길이가 같은지 따져 봐.`, principle: it.p };
+    }
+    if (d === 3) {
+        // 수직/평행 (MC)
+        if (Math.random() < 0.5)
+            return { type: 'mc', cat: 'quadPerp', text: `두 직선이 만나서 이루는 각이 <b>직각</b>일 때, 두 직선의 관계는?`, answer: '수직', choices: shuffle(['수직', '평행']),
+                hint: `직각으로 만나면? 만나는 점을 봐.`, principle: `두 직선이 만나 <b>직각</b>을 이루면 서로 <b>수직</b>! 한 직선에 수직인 선분의 길이가 두 직선 사이의 거리야.` };
+        return { type: 'mc', cat: 'quadPerp', text: `한 평면에서 <b>아무리 늘여도 서로 만나지 않는</b> 두 직선은?`, answer: '평행', choices: shuffle(['평행', '수직']),
+            hint: `절대 만나지 않는 두 직선을 뭐라고 할까?`, principle: `만나지 않는 두 직선은 <b>평행</b>(평행선)! 평행선 사이의 거리는 어디서 재도 항상 같아.` };
+    }
+    if (d === 4) {
+        // 평행사변형의 각
+        const a = pick([50, 55, 60, 65, 70, 75, 80, 110, 115, 120, 125]);
+        if (Math.random() < 0.5)
+            return { type: 'input', cat: 'quadAngle', text: `평행사변형에서 한 각이 <b>${a}°</b>예요. <b>마주 보는</b> 각은 몇 도?`, answer: String(a), placeholder: '각도(°)',
+                solution: `평행사변형은 <b>마주 보는 각이 서로 같아</b> → <b>${a}</b>°`, hint: `평행사변형은 마주 보는 각끼리 같아!`,
+                principle: `평행사변형은 <b>마주 보는 각이 서로 같아</b>! 그래서 한 각이 ${a}°면 마주 보는 각도 ${a}°야.` };
+        return { type: 'input', cat: 'quadAngle', text: `평행사변형에서 한 각이 <b>${a}°</b>예요. <b>이웃한</b> 각은 몇 도?`, answer: String(180 - a), placeholder: '각도(°)',
+            solution: `평행사변형의 이웃한 두 각의 합은 180° → 180 − ${a} = <b>${180 - a}</b>°`, hint: `이웃한 두 각의 합은 180°! 180 − ${a} = ?`,
+            principle: `평행사변형에서 <b>이웃한 두 각의 합은 180°</b>! 그래서 한 각이 ${a}°면 이웃한 각은 180−${a}=${180 - a}°.` };
+    }
+    // d === 5: 둘레·포함 관계
+    const v = ri(1, 3);
+    if (v === 1) {
+        const x = ri(3, 12); let y = ri(3, 12); while (y === x) y = ri(3, 12);
+        return { type: 'input', cat: 'quadPeri', text: `평행사변형의 이웃한 두 변이 <b>${x}cm</b>, <b>${y}cm</b>예요. 둘레는 몇 cm?`, answer: String((x + y) * 2), placeholder: 'cm',
+            solution: `마주 보는 변끼리 같으니 (${x}+${y})가 두 번! ${x} + ${y} = ${x + y}, ${x + y} × 2 = <b>${(x + y) * 2}</b>cm`, hint: `이웃한 두 변의 합을 2배! ${x} + ${y} = ${x + y}.`,
+            principle: `평행사변형은 마주 보는 변의 길이가 같아! 둘레 = <b>(이웃한 두 변의 합) × 2</b>. ${x}+${y}=${x + y}, ×2.` };
+    }
+    if (v === 2) {
+        const shape = pick(['정사각형', '마름모']), a = ri(4, 15);
+        return { type: 'input', cat: 'quadPeri', text: `한 변이 <b>${a}cm</b>인 ${shape}의 둘레는 몇 cm?`, answer: String(4 * a), placeholder: 'cm',
+            solution: `${shape}은 네 변의 길이가 모두 같아 → ${a} × 4 = <b>${4 * a}</b>cm`, hint: `네 변이 다 같아! ${a} × 4 = ?`,
+            principle: `${shape}은 <b>네 변의 길이가 모두 같아</b>! 둘레는 한 변 × 4 = ${a}×4.` };
+    }
+    const stm = pick([
+        { q: `정사각형은 직사각형이라고 할 수 있을까?`, a: '예', why: `정사각형은 네 각이 모두 직각이라 <b>직사각형의 조건</b>을 만족해. 그래서 직사각형이라고 할 수 있어!` },
+        { q: `정사각형은 마름모라고 할 수 있을까?`, a: '예', why: `정사각형은 네 변의 길이가 모두 같아 <b>마름모의 조건</b>을 만족해. 그래서 마름모라고도 할 수 있어!` },
+        { q: `직사각형은 항상 정사각형이라고 할 수 있을까?`, a: '아니요', why: `직사각형은 네 변이 같지 않을 수 있어! 네 변이 모두 같아야 정사각형이라 <b>항상 정사각형은 아니야</b>.` }
+    ]);
+    return { type: 'mc', cat: 'quadDef', text: stm.q, answer: stm.a, choices: ['예', '아니요'],
+        hint: `각 도형의 '조건'을 떠올려 봐 — 각? 변의 길이?`, principle: stm.why };
+}
+
 // ── 소수의 덧셈과 뺄셈 단원(m42-dec, 4-2) 생성기 — [4수01-16] 소수 두 자리 범위 덧셈·뺄셈 ──
 // 소수는 '.'가 정수 정규식을 끊어 오라클 비대상 → 계산은 백분의일(정수)로 해서 보증. 해설엔 '0.1/0.01 개수' 정수식을 노출해 검산.
 function decStr(c) { // 백분의 일 단위 정수 → 소수 문자열 (불필요한 0 제거)
@@ -630,7 +702,10 @@ function genDec(diff) {
                 solution: `0.01이 ${a}개 + ${b}개 → ${a} + ${b} = ${sum}개 → <b>${decStr(sum)}</b>`, hint: `소수점을 맞춰! 0.01의 개수로 ${a} + ${b}.`,
                 principle: `자리를 맞춰 더하다 10개가 차면 <b>받아올림</b>! 0.01이 ${a}개와 ${b}개를 더하면 ${sum}개, 곧 ${decStr(sum)}.` };
         }
-        const a = ri(60, 185), b = ri(15, a - 10), diff2 = a - b;
+        // a·b는 소수점이 있는 값으로만(정수가 되면 decStr이 '1'처럼 떨어져 'X.YZ − 1'이 'YZ−1'로 오라클에 오인됨)
+        let a, b; do { a = ri(60, 185); } while (a % 100 === 0);
+        do { b = ri(15, a - 10); } while (b % 100 === 0);
+        const diff2 = a - b;
         return { type: 'input', cat: 'decSub', text: `${decStr(a)} − ${decStr(b)} = ? (소수로 쓰세요)`, answer: decStr(diff2), placeholder: '소수',
             solution: `0.01이 ${a}개 − ${b}개 → ${a} − ${b} = ${diff2}개 → <b>${decStr(diff2)}</b>`, hint: `소수점을 맞춰! 0.01의 개수로 ${a} − ${b}.`,
             principle: `자리가 모자라면 윗자리에서 <b>받아내림</b>! 0.01이 ${a}개에서 ${b}개를 빼면 ${diff2}개, 곧 ${decStr(diff2)}.` };
@@ -1098,6 +1173,10 @@ const BRIEFINGS = {
                 &#x2461; 0.1이 10개면 1, 0.01이 10개면 0.1 — 차면 <b>받아올림</b>, 모자라면 <b>받아내림</b>!<br>
                 &#x2462; 1/10 = 0.1, 1/100 = 0.01!<br>
                 &#x2463; 소수는 <b>0.1·0.01의 개수</b>로도 볼 수 있어!`,
+    'm42-quad': `&#x2460; <b>직사각형</b>은 네 각이 직각, <b>정사각형</b>은 거기에 네 변까지 같음!<br>
+                 &#x2461; <b>사다리꼴</b>(한 쌍 평행)·<b>평행사변형</b>(두 쌍 평행)·<b>마름모</b>(네 변 같음)!<br>
+                 &#x2462; 직각으로 만나면 <b>수직</b>, 안 만나면 <b>평행</b>!<br>
+                 &#x2463; 평행사변형은 마주 보는 각 같음·이웃한 각 합 180°!`,
     grass: `&#x2460; 곱셈은 <b>일 → 십 → 백</b> 자리 순서로! 받아올림 조심!<br>
             &#x2461; 나눗셈은 반대로 <b>높은 자리부터</b> 나눠!`,
     cave: `&#x2460; 몇십을 곱할 땐 <b>(몇)을 곱하고 0 붙이기</b>! 0을 빠뜨리면 10배 작아져!<br>
@@ -1270,7 +1349,7 @@ function genRaidScenario() {
 const TERA_TYPES = { 1: '기초 연산', 2: '곱셈·나눗셈', 3: '몫과 나머지', 4: '문장제', 5: '각도' };
 // 테라 타입은 지역 난이도를 넘지 않게 (초보 지역에 각도·심화가 튀어나오지 않도록)
 // 단원 모델: 테라는 그 단원 안의 (보통 더 높은) 난이도로 고정 출제. m41-mul=곱셈·나눗셈 난이도 2~4, m41-ang=각도(diff5=각도 라벨).
-const TERA_CANDIDATES = { 'm41-num': [3, 4], 'm41-mul': [2, 3, 4], 'm41-ang': [5], 'm41-move': [3, 4], 'm41-rule': [3, 4], 'm41-bar': [2, 4], 'm42-frac': [2, 3], 'm42-tri': [3, 4], 'm42-dec': [3, 4] };
+const TERA_CANDIDATES = { 'm41-num': [3, 4], 'm41-mul': [2, 3, 4], 'm41-ang': [5], 'm41-move': [3, 4], 'm41-rule': [3, 4], 'm41-bar': [2, 4], 'm42-frac': [2, 3], 'm42-tri': [3, 4], 'm42-dec': [3, 4], 'm42-quad': [2, 4] };
 
 // 테라 타입 라벨(단원 모델): genQuestion tier에 매인 TERA_TYPES는 곱셈·각도엔 맞지만 큰 수엔 안 맞아
 // 단원별로 그 단원 안 난이도의 의미를 라벨링. engine teraTypeName이 이 함수를 우선 사용(없는 과목은 TERA_TYPES 폴백).
@@ -1283,6 +1362,7 @@ function teraLabel(diff, areaKey) {
     if (a && a.unit === '분수의 덧셈과 뺄셈') return ({ 2: '분수 덧셈', 3: '분수 뺄셈' })[diff] || '분수';
     if (a && a.unit === '삼각형') return ({ 3: '내각의 합', 4: '이등변삼각형' })[diff] || '삼각형';
     if (a && a.unit === '소수의 덧셈과 뺄셈') return ({ 3: '소수 뺄셈', 4: '두 자리 소수' })[diff] || '소수';
+    if (a && a.unit === '사각형') return ({ 2: '사각형 분류', 4: '평행사변형 각' })[diff] || '사각형';
     return (TERA_TYPES && TERA_TYPES[diff]) || '문제';
 }
 
@@ -1402,6 +1482,10 @@ const CATS = [
     ['decAdd',    '소수 덧셈',    '💧 소수의 폭포'],
     ['decSub',    '소수 뺄셈',    '💧 소수의 폭포'],
     ['decCount',  '소수 자릿값',  '💧 소수의 폭포'],
+    ['quadDef',   '사각형 분류',  '🏰 사각형 성채'],
+    ['quadPerp',  '수직과 평행',  '🏰 사각형 성채'],
+    ['quadAngle', '사각형 각',    '🏰 사각형 성채'],
+    ['quadPeri',  '둘레',         '🏰 사각형 성채'],
     ['multBasic', '곱셈 기초',   '🌿 풀숲 · ⛰ 동굴'],
     ['multAdv',   '곱셈 고급',   '🐉 용의 둥지'],
     ['divBasic',  '나눗셈 기초', '🌿 풀숲 · ⛰ 동굴'],
