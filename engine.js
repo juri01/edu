@@ -206,7 +206,7 @@ function ensureAudio() {
 }
 
 function enterArea(key) {
-    if (key === 'legend' && !legendUnlocked()) { playSound('wrong'); return; }
+    if ((key === 'legend' || (AREAS[key] && AREAS[key].legend)) && !legendUnlocked(key)) { playSound('wrong'); return; }
     if (!game.briefed.has(key)) { showBriefing(key); return; }
     if (raidAvailable(key)) { startRaid(key); return; }
     startEncounter(key);
@@ -291,9 +291,11 @@ function raidAvailable(key) {
     return !!(typeof RAIDS !== 'undefined' && RAIDS[key]) && AREAS[key].pool.every(p => game.caught.has(p.id)) && !game.vmaxCleared.has(key);
 }
 
-// 전설 영역 해금 — 전설 외 모든 지역의 VMAX 레이드를 클리어해야 열린다(엔드게임 보상).
-function legendUnlocked() {
-    return Object.keys(AREAS).filter(k => k !== 'legend').every(k => game.vmaxCleared.has(k));
+// 전설 영역 해금 — 그 전설의 (학기) 단원 VMAX를 모두 클리어해야 열린다. 단원 모델은 학기별, tier 모델(semester 없음)은 전 지역.
+function legendUnlocked(legendKey) {
+    legendKey = legendKey || 'legend';
+    const la = AREAS[legendKey], sem = la && la.semester;
+    return Object.keys(AREAS).filter(k => k !== legendKey && !AREAS[k].legend && (!sem || AREAS[k].semester === sem)).every(k => game.vmaxCleared.has(k));
 }
 
 function readyCatch() {

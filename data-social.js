@@ -55,12 +55,24 @@ const AREAS = {
         pool: [
             { id: 206, name: '노고치' }, { id: 287, name: '게을로' }, { id: 325, name: '피그점프' }, { id: 209, name: '블루' },
             { id: 241, name: '밀탱크' }, { id: 235, name: '루브도' }, { id: 216, name: '깜지곰' }, { id: 304, name: '가보리' } ]
+    },
+    's41-legend': {
+        semester: '4-1', legend: true, unit: '4-1 전설', name: '4-1 전설의 유적', bg: 'bg-legend',
+        hits: 3, lv: [40, 55], tier: 3, diffMax: 5, gen: d => genSemesterMix('4-1', d),
+        pool: [
+            { id: 488, name: '크레세리아' }, { id: 489, name: '피오네' }, { id: 490, name: '마나피' }, { id: 491, name: '다크라이' }, { id: 492, name: '쉐이미' } ]
+    },
+    's42-legend': {
+        semester: '4-2', legend: true, unit: '4-2 전설', name: '4-2 전설의 유적', bg: 'bg-legend',
+        hits: 3, lv: [50, 65], tier: 5, diffMax: 5, gen: d => genSemesterMix('4-2', d),
+        pool: [
+            { id: 716, name: '제르네아스' }, { id: 717, name: '이벨타르' }, { id: 718, name: '지가르데' }, { id: 719, name: '디안시' }, { id: 720, name: '후파' } ]
     }
 };
 
 // 테라스탈: 결정화된 개체가 "다른 난이도(tier)" 문제를 낸다 (engine startEncounter가 enemy.teraTier 사용)
 const TERA_TYPES = { 1: '입문', 2: '기초', 3: '응용', 5: '심화' };
-const TERA_CANDIDATES = { 's41-map': [1, 3], 's41-his': [2, 3], 's41-gov': [2, 3], 's42-rural': [2, 3], 's42-econ': [3, 5], 's42-society': [3, 5] };
+const TERA_CANDIDATES = { 's41-map': [1, 3], 's41-his': [2, 3], 's41-gov': [2, 3], 's42-rural': [2, 3], 's42-econ': [3, 5], 's42-society': [3, 5], 's41-legend': [2, 3, 5], 's42-legend': [3, 5] };
 // 트레이너 카드 능력치 = 단원(topic) — 문항 cat 접두사에서 파생 (engine renderTrainer 계약: [statKey, 라벨, 추천 사냥터])
 const CATS = [['map', '지도와 위치', '지도 마을'], ['his', '지역의 역사', '역사 유적지'], ['gov', '공공기관·참여', '시청 광장'],
     ['rural', '촌락과 도시', '촌락과 도시'], ['econ', '생산과 교환', '시장 거리'], ['society', '사회 변화', '문화 광장']];
@@ -274,6 +286,11 @@ function genTopic(topic, diff) {
     const tier = tiers.includes(d) ? d : tiers.reduce((a, b) => Math.abs(b - d) < Math.abs(a - d) ? b : a);
     return rawToTrio(pick(buckets[tier])());
 }
+// 학기 전설(종합) — 그 학기 단원들의 생성기에서 무작위로 한 문제.
+function genSemesterMix(sem, diff) {
+    const ks = Object.keys(AREAS).filter(k => AREAS[k].semester === sem && !AREAS[k].legend && AREAS[k].gen);
+    return AREAS[pick(ks)].gen(diff);
+}
 
 const UNIT_LABEL = { map: '지도와 위치', his: '지역의 역사', gov: '공공기관·주민참여', rural: '촌락과 도시', econ: '생산과 교환', society: '사회 변화와 문화 다양성' };
 // engine showBriefing 계약: BRIEFINGS[key] (영역 = 난이도 tier)
@@ -283,7 +300,9 @@ const BRIEFINGS = {
   's41-gov': '🏢 <b>공공기관과 주민참여</b><br>&#x2460; <b>공공기관</b>=주민 모두를 위한 곳(소방서·경찰서·도서관·보건소…)!<br>&#x2461; <b>주민 참여</b>=서명·공청회·투표! 혼자 불평만은 참여가 아니에요!',
   's42-rural': '🌾 <b>촌락과 도시</b><br>&#x2460; 촌락=농촌·어촌·산지촌(자연환경 이용)! 도시=많은 인구·시설!<br>&#x2461; 서로 부족한 걸 주고받는 <b>교류</b>로 도와요!',
   's42-econ': '🛒 <b>생산과 교환</b><br>&#x2460; <b>생산</b>=만들거나 얻는 활동, <b>소비</b>=사서 쓰는 활동!<br>&#x2461; 자원은 한정(<b>희소성</b>) → 현명하게 선택! 사고파는 곳은 <b>시장</b>!',
-  's42-society': '🌍 <b>사회 변화와 문화 다양성</b><br>&#x2460; <b>저출산·고령화·정보화·세계화</b>로 사회가 변해요!<br>&#x2461; 서로 다른 <b>문화를 존중</b>! 편견과 차별은 안 돼요!'
+  's42-society': '🌍 <b>사회 변화와 문화 다양성</b><br>&#x2460; <b>저출산·고령화·정보화·세계화</b>로 사회가 변해요!<br>&#x2461; 서로 다른 <b>문화를 존중</b>! 편견과 차별은 안 돼요!',
+  's41-legend': '✨ <b>4-1 전설의 유적</b> — 1학기 <b>종합</b>!<br>지도·역사·공공기관이 한데 섞여 나와요. 익힌 걸 모두 꺼내 전설에 도전!',
+  's42-legend': '✨ <b>4-2 전설의 유적</b> — 2학기 <b>종합</b>!<br>촌락과 도시·경제·사회 변화가 섞여 나와요. 2학기 실력으로 전설에 도전!'
 };
 
 // ════ 게임 상태 (저장 키 social41-) ════

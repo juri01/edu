@@ -83,7 +83,10 @@ AREAS = {
 - P2-9. ✅ **꺾은선그래프**(2026-06-22): `genLine(diff 1~5)`(①특징 ②변화량 ③변화 큰 구간 ④최고·최저 ⑤규칙적 변화 예측). 시계열 자료를 텍스트로, 변화량은 단일 연산식 검산·최대 구간/값은 유일성 보장 재생성. AREAS `m42-line`(꺾은선 언덕) + 포켓몬 8종(141·157·160·162·166·167·168·169).
 - P2-10. ✅ **다각형**(2026-06-22): `genPoly(diff 1~5)`(①변 수↔이름 ②정다각형 정의·변/꼭짓점 ③둘레 ④내각합·특수 한 각 ⑤정다각형 한 각·대각선). 둘레/각/대각선 단일 연산식 검산. AREAS `m42-poly`(다각형 회랑) + 포켓몬 8종(170·171·178·180·181·185·186·188). **수학 12단원(4-1 6 + 4-2 6) 전부 가동 완료** — 야생 109종.
 - P2-11. ✅ **사회 단원 모델 이주 + 4-2 3단원**(2026-06-22): 사회를 tier-지역 → **단원 지역**으로 이주(수학과 동일 dual-mode). AREAS 6단원(`s41-map/his/gov` 4-1 + `s42-rural/econ/society` 4-2), 각 `gen=genTopic(주제, diff)`. 4-1은 기존 BANK/GEN을 주제별로 재사용(콘텐츠 무변), **4-2 신규 사실검수 콘텐츠**(촌락/도시·생산과 교환·사회 변화와 문화 다양성, `RURAL/ECON/SOCIETY` 24문항). `TOPIC_POOLS`로 주제·난이도 dispatch, `genQuestion`은 호환·verify용 유지. TERA/BRIEFINGS/CATS/UNIT_LABEL/PRINCIPLES 단원화. 전설/레이드는 수학처럼 일시 보류(P4 복원). 포켓몬 48종 기존 풀 재배치(비중복 보존). verify 20회 무결·smoke·headless 268 PASS·factcheck bless.
-- **→ P2 콘텐츠 완료: 수학 12단원 + 사회 6단원 전부 가동.** 남은 건 P3(포켓몬 배분)·P4(전설·레이드·대시보드 복원)·P5(검증·정본).
+- **→ P2 콘텐츠 완료: 수학 12단원 + 사회 6단원 전부 가동.**
+- P3. ✅ **단원별 VMAX 레이드 복원**(2026-06-22): engine `raidAvailable`에 `RAIDS[key]` 가드(완성 단원 진입 크래시 수정). math 12·social 6 단원에 VMAX 보스 배정, `startRaid`를 `area.gen` 4단계로 일반화. renderUnitMap 레이드/VMAX 배지. 메가스톤 엔드게임 부활.
+- P4(전설). ✅ **학기별 전설 복원**(2026-06-22): 학기별 전설 영역(math `m41/m42-legend`, social `s41/s42-legend`, `legend:true`+`semester`). `legendUnlocked(legendKey)` 학기별 일반화(tier 게임 무변), `enterArea` 전설 체크 일반화, `genSemesterMix`로 종합 출제, renderUnitMap 전설 카드+잠금. headless 학기별로 세분 → 280 PASS.
+- P4 남은: 대시보드 단원별 정답률 · tier 밴드/내비. P5: 검증·정본 재작성.
 
 ## 진행 로그
 - 2026-06-18: 계획 수립, 결정 3건 확정. P0(교육과정 추출) 완료.

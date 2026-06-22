@@ -93,6 +93,18 @@ const AREAS = {
         pool: [
             { id: 170, name: '초라기' }, { id: 171, name: '랜턴' }, { id: 178, name: '네이티오' }, { id: 180, name: '보송송' },
             { id: 181, name: '전룡' }, { id: 185, name: '꼬지모' }, { id: 186, name: '왕구리' }, { id: 188, name: '두코' } ]
+    },
+    'm41-legend': {
+        semester: '4-1', legend: true, unit: '4-1 전설', name: '4-1 전설의 제단', bg: 'bg-legend',
+        hits: 3, lv: [40, 55], tier: 4, diffMax: 5, gen: d => genSemesterMix('4-1', d),
+        pool: [
+            { id: 377, name: '레지락' }, { id: 378, name: '레지아이스' }, { id: 379, name: '레지스틸' }, { id: 638, name: '코바르온' }, { id: 639, name: '테라키온' } ]
+    },
+    'm42-legend': {
+        semester: '4-2', legend: true, unit: '4-2 전설', name: '4-2 전설의 제단', bg: 'bg-legend',
+        hits: 3, lv: [50, 65], tier: 5, diffMax: 5, gen: d => genSemesterMix('4-2', d),
+        pool: [
+            { id: 640, name: '비리디온' }, { id: 641, name: '토네로스' }, { id: 642, name: '볼트로스' }, { id: 643, name: '레시라무' }, { id: 645, name: '랜드로스' } ]
     }
 };
 
@@ -495,6 +507,11 @@ function genQuestion(tier, roll) {
 // (각도의 diff별 세분화는 P2 콘텐츠에서 — 지금은 모델 검증용으로 tier5 내부 랜덤을 그대로 쓴다.)
 function genMul(diff) { return genQuestion(Math.max(1, Math.min((diff | 0) || 1, 4))); }
 function genAngle(diff) { return genQuestion(5); }
+// 학기 전설(종합) — 그 학기 단원들의 생성기에서 무작위로 한 문제(종합 출제). genSemesterMix는 함수선언이라 hoist됨.
+function genSemesterMix(sem, diff) {
+    const ks = Object.keys(AREAS).filter(k => AREAS[k].semester === sem && !AREAS[k].legend && AREAS[k].gen);
+    return AREAS[pick(ks)].gen(diff);
+}
 
 // ── 큰 수 단원(m41-num, 1단원) 생성기 — [4수01-01~03] 자릿값·읽기·뛰어세기·비교·수만들기 ──
 // 단원 내 난이도 diff 1~5: ①만·억·조 개념 ②수 읽기/쓰기 ③자릿값 ④뛰어세기/크기비교 ⑤수 만들기(심화).
@@ -1315,6 +1332,8 @@ const BRIEFINGS = {
                  &#x2461; <b>정다각형</b>은 변의 길이도 각의 크기도 모두 같아!<br>
                  &#x2462; 정다각형 둘레 = <b>한 변 × 변의 수</b>!<br>
                  &#x2463; 한 각 = <b>각의 합 ÷ 각의 수</b>! 대각선은 이웃하지 않은 꼭짓점을 이은 선!`,
+    'm41-legend': `✨ <b>4-1 전설의 제단</b> — 1학기 <b>종합</b>!<br>큰 수·곱셈나눗셈·각도·평면도형이동·막대그래프·규칙찾기가 한데 섞여 나와요. 그동안 익힌 걸 모두 꺼내 전설 포켓몬에 도전!`,
+    'm42-legend': `✨ <b>4-2 전설의 제단</b> — 2학기 <b>종합</b>!<br>분수·삼각형·소수·사각형·꺾은선그래프·다각형이 섞여 나와요. 2학기 실력을 모두 모아 전설에 도전!`,
     grass: `&#x2460; 곱셈은 <b>일 → 십 → 백</b> 자리 순서로! 받아올림 조심!<br>
             &#x2461; 나눗셈은 반대로 <b>높은 자리부터</b> 나눠!`,
     cave: `&#x2460; 몇십을 곱할 땐 <b>(몇)을 곱하고 0 붙이기</b>! 0을 빠뜨리면 10배 작아져!<br>
@@ -1489,7 +1508,7 @@ function genRaidScenario() {
 const TERA_TYPES = { 1: '기초 연산', 2: '곱셈·나눗셈', 3: '몫과 나머지', 4: '문장제', 5: '각도' };
 // 테라 타입은 지역 난이도를 넘지 않게 (초보 지역에 각도·심화가 튀어나오지 않도록)
 // 단원 모델: 테라는 그 단원 안의 (보통 더 높은) 난이도로 고정 출제. m41-mul=곱셈·나눗셈 난이도 2~4, m41-ang=각도(diff5=각도 라벨).
-const TERA_CANDIDATES = { 'm41-num': [3, 4], 'm41-mul': [2, 3, 4], 'm41-ang': [5], 'm41-move': [3, 4], 'm41-rule': [3, 4], 'm41-bar': [2, 4], 'm42-frac': [2, 3], 'm42-tri': [3, 4], 'm42-dec': [3, 4], 'm42-quad': [2, 4], 'm42-line': [2, 4], 'm42-poly': [3, 4] };
+const TERA_CANDIDATES = { 'm41-num': [3, 4], 'm41-mul': [2, 3, 4], 'm41-ang': [5], 'm41-move': [3, 4], 'm41-rule': [3, 4], 'm41-bar': [2, 4], 'm42-frac': [2, 3], 'm42-tri': [3, 4], 'm42-dec': [3, 4], 'm42-quad': [2, 4], 'm42-line': [2, 4], 'm42-poly': [3, 4], 'm41-legend': [3, 4, 5], 'm42-legend': [3, 4, 5] };
 
 // 테라 타입 라벨(단원 모델): genQuestion tier에 매인 TERA_TYPES는 곱셈·각도엔 맞지만 큰 수엔 안 맞아
 // 단원별로 그 단원 안 난이도의 의미를 라벨링. engine teraTypeName이 이 함수를 우선 사용(없는 과목은 TERA_TYPES 폴백).

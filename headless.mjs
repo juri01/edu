@@ -157,7 +157,9 @@ function runSubject(key) {
   // ── 4) 전설 해금 게이팅 (전설 외 모든 지역 VMAX 클리어해야 열림 — 전설 있는 게임만) ──
   if (!hasLegend) skip('전설: 이 게임엔 전설 지역 없음(단원 모델 등) — 건너뜀');
   else try {
-    const need = NONLEG;
+    // 단원 모델은 전설이 학기별 → 그 전설(LEGK)의 학기 단원만 해금 조건. tier 모델은 semester 없어 전 지역(기존과 동일).
+    const _lsem = ctx.AREAS[LEGK].semester;
+    const need = NONLEG.filter(k => !ctx.AREAS[k].legend && (!_lsem || ctx.AREAS[k].semester === _lsem));
     G().vmaxCleared = new Set(); G().phase = 'idle'; ctx.enterArea(LEGK);
     ok(G().phase === 'idle', `전설: 지역 미클리어면 입장 차단 (0/${need.length})`);
     need.slice(0, -1).forEach(k => G().vmaxCleared.add(k)); // 한 곳만 남김
