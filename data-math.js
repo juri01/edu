@@ -65,6 +65,13 @@ const AREAS = {
         pool: [
             { id: 80, name: '야도란' }, { id: 82, name: '레어코일' }, { id: 86, name: '쥬쥬' }, { id: 87, name: '쥬레곤' },
             { id: 88, name: '질퍽이' }, { id: 89, name: '질뻐기' }, { id: 92, name: '고오스' }, { id: 93, name: '고우스트' } ]
+    },
+    'm42-dec': {
+        semester: '4-2', unit: '소수의 덧셈과 뺄셈', name: '소수의 폭포', bg: 'bg-cave',
+        hits: 2, lv: [15, 25], tier: 2, diffMax: 5, gen: genDec,
+        pool: [
+            { id: 94, name: '팬텀' }, { id: 99, name: '킹크랩' }, { id: 105, name: '텅구리' }, { id: 112, name: '코뿌리' },
+            { id: 115, name: '캥카' }, { id: 116, name: '쏘드라' }, { id: 117, name: '시드라' }, { id: 119, name: '왕콘치' } ]
     }
 };
 
@@ -579,6 +586,68 @@ function genMove(diff) {
         hint: `한 번 뒤집고 또 뒤집으면 원래대로 돌아와!`, principle: `같은 뒤집기를 <b>두 번</b> 하면 <b>처음과 똑같아져</b>! 거울에 비친 걸 다시 거울에 비추면 원래 모습이 되는 것과 같아.` };
 }
 
+// ── 소수의 덧셈과 뺄셈 단원(m42-dec, 4-2) 생성기 — [4수01-16] 소수 두 자리 범위 덧셈·뺄셈 ──
+// 소수는 '.'가 정수 정규식을 끊어 오라클 비대상 → 계산은 백분의일(정수)로 해서 보증. 해설엔 '0.1/0.01 개수' 정수식을 노출해 검산.
+function decStr(c) { // 백분의 일 단위 정수 → 소수 문자열 (불필요한 0 제거)
+    const sign = c < 0 ? '-' : ''; c = Math.abs(c);
+    const w = Math.floor(c / 100), f = c % 100;
+    if (f === 0) return sign + w;
+    return sign + w + '.' + String(f).padStart(2, '0').replace(/0$/, '');
+}
+function genDec(diff) {
+    const d = Math.max(1, Math.min((diff | 0) || 1, 5));
+    if (d === 1) {
+        if (Math.random() < 0.5) {
+            const k = ri(2, 9);
+            return { type: 'input', cat: 'decIdea', text: `0.1이 ${k}개이면 얼마일까? (소수로 쓰세요)`, answer: decStr(k * 10), placeholder: '소수 (예: 0.7)',
+                solution: `0.1이 ${k}개 → <b>${decStr(k * 10)}</b>`, hint: `0.1을 ${k}번 모으면 소수 첫째 자리가 ${k}이 돼.`,
+                principle: `0.1이 ${k}개 모이면 <b>${decStr(k * 10)}</b>! 0.1씩 10개면 1이 돼. 소수 첫째 자리는 0.1의 개수야.` };
+        }
+        const k = pick([1, 10]);
+        return { type: 'input', cat: 'decIdea', text: `분수 1/${k === 1 ? '10' : '100'}을(를) 소수로 쓰면?`, answer: k === 1 ? '0.1' : '0.01', placeholder: '소수',
+            solution: `1/${k === 1 ? '10' : '100'} = <b>${k === 1 ? '0.1' : '0.01'}</b>`, hint: `${k === 1 ? '십' : '백'}분의 일을 소수로 나타내 봐.`,
+            principle: `<b>1/10 = 0.1, 1/100 = 0.01</b>! 분모가 10이면 소수 첫째 자리, 100이면 소수 둘째 자리야.` };
+    }
+    if (d === 2) {
+        // 소수 한 자리 덧셈 (합 ≤ 0.9)
+        const a = ri(1, 7) * 10, b = ri(1, (90 - a) / 10) * 10, sum = a + b;
+        return { type: 'input', cat: 'decAdd', text: `${decStr(a)} + ${decStr(b)} = ? (소수로 쓰세요)`, answer: decStr(sum), placeholder: '소수',
+            solution: `0.1이 ${a / 10}개 + ${b / 10}개 → ${a / 10} + ${b / 10} = ${sum / 10}개 → <b>${decStr(sum)}</b>`, hint: `소수점을 맞춰 더해! 0.1의 개수로 ${a / 10} + ${b / 10}.`,
+            principle: `소수의 덧셈은 <b>소수점끼리 맞춰</b> 같은 자리끼리 더해! 0.1이 ${a / 10}개와 ${b / 10}개면 합쳐서 ${sum / 10}개, 곧 ${decStr(sum)}.` };
+    }
+    if (d === 3) {
+        // 소수 한 자리 뺄셈
+        const a = ri(4, 9) * 10, b = ri(1, a / 10 - 1) * 10, diff2 = a - b;
+        return { type: 'input', cat: 'decSub', text: `${decStr(a)} − ${decStr(b)} = ? (소수로 쓰세요)`, answer: decStr(diff2), placeholder: '소수',
+            solution: `0.1이 ${a / 10}개 − ${b / 10}개 → ${a / 10} − ${b / 10} = ${diff2 / 10}개 → <b>${decStr(diff2)}</b>`, hint: `소수점을 맞춰 빼! 0.1의 개수로 ${a / 10} − ${b / 10}.`,
+            principle: `소수의 뺄셈도 <b>소수점끼리 맞춰</b> 같은 자리끼리! 0.1이 ${a / 10}개에서 ${b / 10}개를 빼면 ${diff2 / 10}개, 곧 ${decStr(diff2)}.` };
+    }
+    if (d === 4) {
+        // 소수 두 자리, 받아올림/내림
+        if (Math.random() < 0.5) {
+            const a = ri(15, 75), b = ri(15, 75), sum = a + b;
+            return { type: 'input', cat: 'decAdd', text: `${decStr(a)} + ${decStr(b)} = ? (소수로 쓰세요)`, answer: decStr(sum), placeholder: '소수',
+                solution: `0.01이 ${a}개 + ${b}개 → ${a} + ${b} = ${sum}개 → <b>${decStr(sum)}</b>`, hint: `소수점을 맞춰! 0.01의 개수로 ${a} + ${b}.`,
+                principle: `자리를 맞춰 더하다 10개가 차면 <b>받아올림</b>! 0.01이 ${a}개와 ${b}개를 더하면 ${sum}개, 곧 ${decStr(sum)}.` };
+        }
+        const a = ri(60, 185), b = ri(15, a - 10), diff2 = a - b;
+        return { type: 'input', cat: 'decSub', text: `${decStr(a)} − ${decStr(b)} = ? (소수로 쓰세요)`, answer: decStr(diff2), placeholder: '소수',
+            solution: `0.01이 ${a}개 − ${b}개 → ${a} − ${b} = ${diff2}개 → <b>${decStr(diff2)}</b>`, hint: `소수점을 맞춰! 0.01의 개수로 ${a} − ${b}.`,
+            principle: `자리가 모자라면 윗자리에서 <b>받아내림</b>! 0.01이 ${a}개에서 ${b}개를 빼면 ${diff2}개, 곧 ${decStr(diff2)}.` };
+    }
+    // d === 5: 0.1·0.01 개수 (정수 답)
+    if (Math.random() < 0.5) {
+        const c = ri(11, 49) * 10;
+        return { type: 'input', cat: 'decCount', text: `${decStr(c)}은(는) 0.1이 몇 개인 수일까?`, answer: String(c / 10), placeholder: '개수',
+            solution: `${decStr(c)} = 0.1이 <b>${c / 10}</b>개`, hint: `소수 첫째 자리까지 0.1의 개수로 세어 봐.`,
+            principle: `소수는 <b>0.1(또는 0.01)의 개수</b>로 볼 수 있어! ${decStr(c)}은(는) 0.1이 ${c / 10}개 모인 수야.` };
+    }
+    const c = ri(11, 99);
+    return { type: 'input', cat: 'decCount', text: `${decStr(c)}은(는) 0.01이 몇 개인 수일까?`, answer: String(c), placeholder: '개수',
+        solution: `${decStr(c)} = 0.01이 <b>${c}</b>개`, hint: `소수 둘째 자리까지 0.01의 개수로 세어 봐.`,
+        principle: `${decStr(c)}은(는) <b>0.01이 ${c}개</b> 모인 수! 0.01이 100개면 1이 돼.` };
+}
+
 // ── 삼각형 단원(m42-tri, 4-2) 생성기 — [4수03-08~09·25] 변/각에 따른 분류·내각의 합 ──
 // 변: 이등변·정삼각형 / 각: 예각·직각·둔각삼각형 / 내각합 180°. 각도는 정수로 생성(합 180 보장)해 해설 식이 검산되게.
 function triByType(t) { // t:1 예각 2 직각 3 둔각 — 합 180, 각 정수
@@ -1025,6 +1094,10 @@ const BRIEFINGS = {
                 &#x2461; 각으로 분류: 가장 큰 각이 90°보다 작으면 <b>예각</b>, 90°면 <b>직각</b>, 크면 <b>둔각</b>삼각형!<br>
                 &#x2462; <b>세 각의 합은 언제나 180°</b>!<br>
                 &#x2463; 이등변삼각형은 <b>두 밑각이 같아</b>!`,
+    'm42-dec': `&#x2460; 소수의 덧셈·뺄셈은 <b>소수점끼리 자리를 맞춰</b> 같은 자리끼리!<br>
+                &#x2461; 0.1이 10개면 1, 0.01이 10개면 0.1 — 차면 <b>받아올림</b>, 모자라면 <b>받아내림</b>!<br>
+                &#x2462; 1/10 = 0.1, 1/100 = 0.01!<br>
+                &#x2463; 소수는 <b>0.1·0.01의 개수</b>로도 볼 수 있어!`,
     grass: `&#x2460; 곱셈은 <b>일 → 십 → 백</b> 자리 순서로! 받아올림 조심!<br>
             &#x2461; 나눗셈은 반대로 <b>높은 자리부터</b> 나눠!`,
     cave: `&#x2460; 몇십을 곱할 땐 <b>(몇)을 곱하고 0 붙이기</b>! 0을 빠뜨리면 10배 작아져!<br>
@@ -1197,7 +1270,7 @@ function genRaidScenario() {
 const TERA_TYPES = { 1: '기초 연산', 2: '곱셈·나눗셈', 3: '몫과 나머지', 4: '문장제', 5: '각도' };
 // 테라 타입은 지역 난이도를 넘지 않게 (초보 지역에 각도·심화가 튀어나오지 않도록)
 // 단원 모델: 테라는 그 단원 안의 (보통 더 높은) 난이도로 고정 출제. m41-mul=곱셈·나눗셈 난이도 2~4, m41-ang=각도(diff5=각도 라벨).
-const TERA_CANDIDATES = { 'm41-num': [3, 4], 'm41-mul': [2, 3, 4], 'm41-ang': [5], 'm41-move': [3, 4], 'm41-rule': [3, 4], 'm41-bar': [2, 4], 'm42-frac': [2, 3], 'm42-tri': [3, 4] };
+const TERA_CANDIDATES = { 'm41-num': [3, 4], 'm41-mul': [2, 3, 4], 'm41-ang': [5], 'm41-move': [3, 4], 'm41-rule': [3, 4], 'm41-bar': [2, 4], 'm42-frac': [2, 3], 'm42-tri': [3, 4], 'm42-dec': [3, 4] };
 
 // 테라 타입 라벨(단원 모델): genQuestion tier에 매인 TERA_TYPES는 곱셈·각도엔 맞지만 큰 수엔 안 맞아
 // 단원별로 그 단원 안 난이도의 의미를 라벨링. engine teraTypeName이 이 함수를 우선 사용(없는 과목은 TERA_TYPES 폴백).
@@ -1209,6 +1282,7 @@ function teraLabel(diff, areaKey) {
     if (a && a.unit === '막대그래프') return ({ 2: '차이 구하기', 4: '눈금 읽기' })[diff] || '그래프';
     if (a && a.unit === '분수의 덧셈과 뺄셈') return ({ 2: '분수 덧셈', 3: '분수 뺄셈' })[diff] || '분수';
     if (a && a.unit === '삼각형') return ({ 3: '내각의 합', 4: '이등변삼각형' })[diff] || '삼각형';
+    if (a && a.unit === '소수의 덧셈과 뺄셈') return ({ 3: '소수 뺄셈', 4: '두 자리 소수' })[diff] || '소수';
     return (TERA_TYPES && TERA_TYPES[diff]) || '문제';
 }
 
@@ -1324,6 +1398,10 @@ const CATS = [
     ['triAngle',  '각 분류',      '🔺 삼각형 신전'],
     ['triSum',    '내각의 합',    '🔺 삼각형 신전'],
     ['triIso',    '이등변삼각형', '🔺 삼각형 신전'],
+    ['decIdea',   '소수 개념',    '💧 소수의 폭포'],
+    ['decAdd',    '소수 덧셈',    '💧 소수의 폭포'],
+    ['decSub',    '소수 뺄셈',    '💧 소수의 폭포'],
+    ['decCount',  '소수 자릿값',  '💧 소수의 폭포'],
     ['multBasic', '곱셈 기초',   '🌿 풀숲 · ⛰ 동굴'],
     ['multAdv',   '곱셈 고급',   '🐉 용의 둥지'],
     ['divBasic',  '나눗셈 기초', '🌿 풀숲 · ⛰ 동굴'],
