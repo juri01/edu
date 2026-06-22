@@ -51,6 +51,13 @@ const AREAS = {
         pool: [
             { id: 3, name: '이상해꽃' }, { id: 9, name: '거북왕' }, { id: 15, name: '독침붕' }, { id: 18, name: '피죤투' },
             { id: 23, name: '아보' }, { id: 24, name: '아보크' }, { id: 29, name: '니드런♀' }, { id: 30, name: '니드리나' } ]
+    },
+    'm42-frac': {
+        semester: '4-2', unit: '분수의 덧셈과 뺄셈', name: '분수의 호수', bg: 'bg-grass',
+        hits: 2, lv: [14, 24], tier: 2, diffMax: 5, gen: genFrac,
+        pool: [
+            { id: 32, name: '니드런♂' }, { id: 33, name: '니드리노' }, { id: 45, name: '라플레시아' }, { id: 51, name: '닥트리오' },
+            { id: 61, name: '슈륙챙이' }, { id: 72, name: '왕눈해' }, { id: 73, name: '독파리' }, { id: 79, name: '야돈' } ]
     }
 };
 
@@ -565,6 +572,62 @@ function genMove(diff) {
         hint: `한 번 뒤집고 또 뒤집으면 원래대로 돌아와!`, principle: `같은 뒤집기를 <b>두 번</b> 하면 <b>처음과 똑같아져</b>! 거울에 비친 걸 다시 거울에 비추면 원래 모습이 되는 것과 같아.` };
 }
 
+// ── 분수의 덧셈과 뺄셈 단원(m42-frac, 4-2) 생성기 — [4수01-15] 분모가 같은 분수의 덧셈·뺄셈 ──
+// 분수는 'a/b' 텍스트. '/'가 정수 정규식을 끊어 chkEq/chkAns 오라클엔 안 걸리므로 분수 계산은 내가 보증(같은 분모라 분자만).
+// 단, 해설의 '분자끼리' 정수식(예 2 + 4 = 6)은 일부러 노출해 오라클이 검산하게 둠. 약분은 4학년 범위 밖이라 하지 않음.
+function genFrac(diff) {
+    const d = Math.max(1, Math.min((diff | 0) || 1, 5));
+    if (d === 1) {
+        if (Math.random() < 0.5) {
+            // 단위분수 개수 → 분수
+            const den = ri(4, 9), k = ri(2, den - 1);
+            return { type: 'input', cat: 'fracIdea', text: `1/${den}이 ${k}개이면 얼마일까? (분수로 쓰세요)`, answer: `${k}/${den}`, placeholder: '분수 (예: 3/5)',
+                solution: `1/${den}이 ${k}개 → 분자가 ${k} → <b>${k}/${den}</b>`, hint: `1/${den}을 ${k}번 모으면 분자가 ${k}이 돼.`,
+                principle: `단위분수 1/${den}이 ${k}개 모이면 <b>${k}/${den}</b>! 분모는 그대로, 분자가 모은 개수가 돼.` };
+        }
+        // 진분수/가분수 분류
+        const den = ri(3, 9), n = pick([ri(1, den - 1), ri(den, den + 4)]);
+        const ans = n < den ? '진분수' : '가분수';
+        return { type: 'mc', cat: 'fracIdea', text: `${n}/${den}은 진분수일까, 가분수일까?`, answer: ans, choices: ['진분수', '가분수'],
+            hint: `분자 ${n}과(와) 분모 ${den}을 비교해 봐.`, principle: `분자가 분모보다 <b>작으면 진분수</b>, 분자가 분모와 <b>같거나 크면 가분수</b>! ${n}과(와) ${den}을 비교하면 돼.` };
+    }
+    if (d === 2) {
+        // 같은 분모 덧셈 (합 < 1, 진분수)
+        const den = ri(5, 10), a = ri(1, den - 2), b = ri(1, den - 1 - a), sum = a + b;
+        return { type: 'input', cat: 'fracAdd', text: `${a}/${den} + ${b}/${den} = ? (분수로 쓰세요)`, answer: `${sum}/${den}`, placeholder: '분수',
+            solution: `분자끼리 더해! ${a} + ${b} = ${sum}, 분모 ${den}은 그대로 → <b>${sum}/${den}</b>`, hint: `분모는 그대로! 분자 ${a}와(과) ${b}만 더해.`,
+            principle: `분모가 같은 분수의 덧셈은 <b>분자끼리만 더하기</b>! 분모는 그대로 둬. 분자는 ${a}+${b}=${sum}.` };
+    }
+    if (d === 3) {
+        // 같은 분모 뺄셈
+        const den = ri(5, 10), big = ri(2, den - 1), small = ri(1, big - 1), diff2 = big - small;
+        return { type: 'input', cat: 'fracSub', text: `${big}/${den} − ${small}/${den} = ? (분수로 쓰세요)`, answer: `${diff2}/${den}`, placeholder: '분수',
+            solution: `분자끼리 빼! ${big} − ${small} = ${diff2}, 분모 ${den}은 그대로 → <b>${diff2}/${den}</b>`, hint: `분모는 그대로! 분자 ${big}에서 ${small}을(를) 빼.`,
+            principle: `분모가 같은 분수의 뺄셈은 <b>분자끼리만 빼기</b>! 분모는 그대로. 분자는 ${big}−${small}=${diff2}.` };
+    }
+    if (d === 4) {
+        // 합이 가분수
+        const den = ri(4, 9); let a = ri(2, den - 1), b = ri(2, den - 1);
+        while (a + b <= den) { a = ri(2, den - 1); b = ri(2, den - 1); }
+        const sum = a + b;
+        return { type: 'input', cat: 'fracAdd', text: `${a}/${den} + ${b}/${den} = ? <b>가분수</b>로 쓰세요.`, answer: `${sum}/${den}`, placeholder: '가분수',
+            solution: `분자끼리 더해! ${a} + ${b} = ${sum} → <b>${sum}/${den}</b> (분자가 분모보다 크니 가분수!)`, hint: `분자 ${a}+${b}를 구하면 분모 ${den}보다 커져.`,
+            principle: `분자끼리 더한 값이 분모보다 크면 <b>가분수</b>! ${a}+${b}=${sum}이라 ${sum}/${den}. 약분 없이 분자만 더하면 돼.` };
+    }
+    // d === 5: 빈칸(분자) 채우기
+    const den = ri(5, 10);
+    if (Math.random() < 0.5) {
+        const tn = ri(3, den - 1), known = ri(1, tn - 1), blank = tn - known;
+        return { type: 'input', cat: 'fracFill', text: `□/${den} + ${known}/${den} = ${tn}/${den} 에서 □에 알맞은 수는?`, answer: String(blank), placeholder: '분자(수)',
+            solution: `분자끼리! □ + ${known} = ${tn}이니까 □ = ${tn} − ${known} = <b>${blank}</b>`, hint: `분자만 봐! ${tn} − ${known} = ?`,
+            principle: `분모가 같으니 <b>분자끼리</b>의 식이야! □ + ${known} = ${tn}을 거꾸로 풀면 □ = ${tn}−${known}.` };
+    }
+    const big = ri(3, den - 1), sub = ri(1, big - 1), blank = big - sub;
+    return { type: 'input', cat: 'fracFill', text: `${big}/${den} − □/${den} = ${sub}/${den} 에서 □에 알맞은 수는?`, answer: String(blank), placeholder: '분자(수)',
+        solution: `분자끼리! ${big} − □ = ${sub}이니까 □ = ${big} − ${sub} = <b>${blank}</b>`, hint: `분자만 봐! ${big} − ${sub} = ?`,
+        principle: `분모가 같으니 <b>분자끼리</b>의 식! ${big} − □ = ${sub}을 풀면 □ = ${big}−${sub}.` };
+}
+
 // ── 막대그래프 단원(m41-bar, 5단원) 생성기 — [4수05-01~03] 자료 정리·해석·눈금 ──
 // 자료를 텍스트 표(항목 값)로 제시. 값 읽기·최대/최소·차이·합계·눈금 크기·배수. 차이/배수/눈금만 = 식(단일 연산), 합계는 등호 없이.
 const BARSETS = [
@@ -886,6 +949,10 @@ const BRIEFINGS = {
                 &#x2461; 두 항목 비교는 <b>큰 값 − 작은 값</b>(차), <b>큰 값 ÷ 작은 값</b>(몇 배)!<br>
                 &#x2462; <b>눈금 한 칸</b>이 1이 아닐 수 있어! 한 칸 크기 × 칸 수로 읽기!<br>
                 &#x2463; 전체는 <b>모든 막대를 더하기</b>!`,
+    'm42-frac': `&#x2460; 분모가 같은 분수는 <b>분자끼리만</b> 더하고 빼! 분모는 그대로!<br>
+                 &#x2461; 분자 &lt; 분모면 <b>진분수</b>, 분자 ≥ 분모면 <b>가분수</b>!<br>
+                 &#x2462; 단위분수 1/■이 ●개면 ●/■!<br>
+                 &#x2463; 빈칸은 <b>분자끼리의 식</b>을 거꾸로 풀면 나와!`,
     grass: `&#x2460; 곱셈은 <b>일 → 십 → 백</b> 자리 순서로! 받아올림 조심!<br>
             &#x2461; 나눗셈은 반대로 <b>높은 자리부터</b> 나눠!`,
     cave: `&#x2460; 몇십을 곱할 땐 <b>(몇)을 곱하고 0 붙이기</b>! 0을 빠뜨리면 10배 작아져!<br>
@@ -1058,7 +1125,7 @@ function genRaidScenario() {
 const TERA_TYPES = { 1: '기초 연산', 2: '곱셈·나눗셈', 3: '몫과 나머지', 4: '문장제', 5: '각도' };
 // 테라 타입은 지역 난이도를 넘지 않게 (초보 지역에 각도·심화가 튀어나오지 않도록)
 // 단원 모델: 테라는 그 단원 안의 (보통 더 높은) 난이도로 고정 출제. m41-mul=곱셈·나눗셈 난이도 2~4, m41-ang=각도(diff5=각도 라벨).
-const TERA_CANDIDATES = { 'm41-num': [3, 4], 'm41-mul': [2, 3, 4], 'm41-ang': [5], 'm41-move': [3, 4], 'm41-rule': [3, 4], 'm41-bar': [2, 4] };
+const TERA_CANDIDATES = { 'm41-num': [3, 4], 'm41-mul': [2, 3, 4], 'm41-ang': [5], 'm41-move': [3, 4], 'm41-rule': [3, 4], 'm41-bar': [2, 4], 'm42-frac': [2, 3] };
 
 // 테라 타입 라벨(단원 모델): genQuestion tier에 매인 TERA_TYPES는 곱셈·각도엔 맞지만 큰 수엔 안 맞아
 // 단원별로 그 단원 안 난이도의 의미를 라벨링. engine teraTypeName이 이 함수를 우선 사용(없는 과목은 TERA_TYPES 폴백).
@@ -1068,6 +1135,7 @@ function teraLabel(diff, areaKey) {
     if (a && a.unit === '평면도형의 이동') return ({ 3: '돌리기', 4: '뒤집기' })[diff] || '도형 이동';
     if (a && a.unit === '규칙 찾기') return ({ 3: '대응 관계', 4: '도형 규칙' })[diff] || '규칙';
     if (a && a.unit === '막대그래프') return ({ 2: '차이 구하기', 4: '눈금 읽기' })[diff] || '그래프';
+    if (a && a.unit === '분수의 덧셈과 뺄셈') return ({ 2: '분수 덧셈', 3: '분수 뺄셈' })[diff] || '분수';
     return (TERA_TYPES && TERA_TYPES[diff]) || '문제';
 }
 
@@ -1175,6 +1243,10 @@ const CATS = [
     ['barRead',   '그래프 읽기',  '📊 막대그래프 전망대'],
     ['barSum',    '자료 합계',    '📊 막대그래프 전망대'],
     ['barScale',  '눈금 읽기',    '📊 막대그래프 전망대'],
+    ['fracIdea',  '분수 개념',    '🏞 분수의 호수'],
+    ['fracAdd',   '분수 덧셈',    '🏞 분수의 호수'],
+    ['fracSub',   '분수 뺄셈',    '🏞 분수의 호수'],
+    ['fracFill',  '분수 빈칸',    '🏞 분수의 호수'],
     ['multBasic', '곱셈 기초',   '🌿 풀숲 · ⛰ 동굴'],
     ['multAdv',   '곱셈 고급',   '🐉 용의 둥지'],
     ['divBasic',  '나눗셈 기초', '🌿 풀숲 · ⛰ 동굴'],
