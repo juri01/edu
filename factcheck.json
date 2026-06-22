@@ -8,16 +8,16 @@
       "note": ""
     },
     "english": {
-      "sha": "a599f25f9c5161c0",
-      "verifiedAt": "2026-06-22",
+      "sha": "aa4e23987c7455cc",
+      "verifiedAt": "2026-06-23",
       "by": "사람검수",
-      "note": ""
+      "note": "파닉스 오답보기를 랜덤 글자→소리·모양 닮은 글자(confuseLetters)로 교체. 기존 검수 단어은행(WORDS/PHON_SAFE) 사실 불변 — 생성기 로직만 변경."
     },
     "korean": {
-      "sha": "1b6d08ec553f1f42",
-      "verifiedAt": "2026-06-22",
+      "sha": "604ef10dc365a4df",
+      "verifiedAt": "2026-06-23",
       "by": "사람검수",
-      "note": ""
+      "note": "반대말 양방향 출제 + 비슷한말 진단 foil 주입. 기존 검수 은행(ANTO/SYN/CONFUSE) 사실 불변 — 생성기 로직만 변경."
     },
     "social": {
       "sha": "a8808d77824cb628",

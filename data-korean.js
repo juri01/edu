@@ -171,10 +171,18 @@ const WORDDEF = [
 function tier1() {
     const r = Math.random();
     if (r < 0.3) {
-        const [w, o] = pick(ANTO);
-        const conf = (CONFUSE.find(g => g.includes(o)) || []);
-        const pool = ANTO.map(p => p[1]).filter(x => x !== o && x !== w && !conf.includes(x));
-        return mcq('word', `‘<b>${w}</b>’의 <b>반대말</b>은?`, o, sampleN(pool, 3), {
+        let [w, o] = pick(ANTO);
+        if (Math.random() < 0.5) [w, o] = [o, w];   // 양방향 출제(다양성 + 진단 foil 적용 범위 확대)
+        // 자극어·정답 둘 다의 헷갈리는 짝(작다/적다 등)을 보기에서 제외
+        const conf = [...(CONFUSE.find(g => g.includes(o)) || []), ...(CONFUSE.find(g => g.includes(w)) || [])];
+        const pool = ANTO.flat().filter(x => x !== o && x !== w && !conf.includes(x));
+        // 진단형 오답: 자극어의 '비슷한 말'을 한 보기로 섞어 반대말↔비슷한말 혼동을 점검(있을 때).
+        // 비슷한 말은 자극어와 같은 방향이라 결코 반대말일 수 없어 정답 모호성은 없음.
+        const synFoil = (SYN.find(s => s.w === w) || {}).a;
+        const ds = (synFoil && synFoil !== o && !conf.includes(synFoil))
+            ? [synFoil, ...sampleN(pool.filter(x => x !== synFoil), 2)]
+            : sampleN(pool, 3);
+        return mcq('word', `‘<b>${w}</b>’의 <b>반대말</b>은?`, o, ds, {
             hint: `뜻이 정반대인 낱말을 찾아봐!`,
             principle: `반대말은 뜻이 서로 맞서는 낱말이야. ‘${w}’ ↔ ‘${o}’처럼 짝을 지어 외우면 오래 기억돼!`,
             solution: `${w} ↔ <b>${o}</b>` });
