@@ -333,6 +333,31 @@ for (const g of GAMES) {
           var ratio = a>c ? a/c : c/a;
           if(ratio>=8 && __MAG__.length<8){ __MAG__.push(who+': 보기 '+choices[i]+'가 정답('+answer+')의 약 '+(Math.round(ratio*10)/10)+'배 — 소거 가능'); break; } }
       }
+      // ── 한 문항 종합 검증(genQuestion·단원 area.gen 공통) — 구조 + 정답 오라클 + 가독성 + 자릿수소거 ──
+      function checkQ(q, who){
+        if (!q.text || typeof q.text!=='string') bad(who+': text 없음');
+        if (Array.isArray(q.choices)){
+          if (q.choices.length<2) bad(who+' MC 보기<2: '+JSON.stringify(q.choices));
+          var seen={}; for (var k=0;k<q.choices.length;k++){ var cv=String(q.choices[k]); if(seen[cv]) bad(who+' MC 보기중복: '+cv); seen[cv]=1; }
+          if (q.answer!=null && q.choices.map(String).indexOf(String(q.answer))<0) bad(who+' MC 정답 보기에 없음: ans='+q.answer+' choices='+JSON.stringify(q.choices));
+        } else if (q.answer!=null && q.type!=='write'){
+          if (/[\\s,]/.test(String(q.answer))) bad(who+' 입력형 정답에 공백/쉼표: "'+q.answer+'"');
+        }
+        if (__ENFORCE_STEPS__ && Array.isArray(q.steps) && q.steps.length){
+          var last=q.steps[q.steps.length-1];
+          if (last && last.answer!=null && q.answer!=null && String(last.answer)!==String(q.answer))
+            bad(who+' 분할 마지막단계 answer('+last.answer+')≠문제 answer('+q.answer+')');
+        }
+        chkAns(noTag(q.text||''), q.answer, who);
+        chkEq(noTag([q.text,q.hint,q.solution,q.principle].filter(Boolean).join(' || ')), who);
+        if (Array.isArray(q.steps)) for (var si=0; si<q.steps.length; si++){ var st=q.steps[si];
+          chkAns(noTag(st.text||''), st.answer, who+' step'+si);
+          chkEq(noTag([st.text,st.hint,st.solution].filter(Boolean).join(' || ')), who+' step'+si); }
+        if (q.traps) for (var tk in q.traps) chkEq(noTag(String(q.traps[tk])), who+' trap');
+        chkLong(q.text||'', who);
+        if (Array.isArray(q.steps)) for (var sj=0; sj<q.steps.length; sj++) chkLong(q.steps[sj].text||'', who+' step'+sj);
+        chkMag(q.answer, q.choices, who);
+      }
       if (typeof genQuestion === 'function') {
         for (var n=0;n<2000;n++){
           // roll은 genQuestion이 0~1 분수로 비교(<0.4 등)하므로 분수로 넘긴다.
@@ -340,31 +365,7 @@ for (const g of GAMES) {
           var tier=1+(n%5), roll=(n%37)/37, q;
           try { q = genQuestion(tier, roll); } catch(e){ bad('genQuestion(t'+tier+',r'+roll+') throw: '+e.message); continue; }
           if (!q || typeof q!=='object'){ bad('t'+tier+' r'+roll+': 반환 없음'); continue; }
-          if (!q.text || typeof q.text!=='string'){ bad('t'+tier+' r'+roll+': text 없음'); }
-          if (Array.isArray(q.choices)){
-            if (q.choices.length<2) bad('MC 보기<2: '+JSON.stringify(q.choices));
-            var seen={}; for (var k=0;k<q.choices.length;k++){ var v=String(q.choices[k]); if(seen[v]) bad('MC 보기중복: '+v); seen[v]=1; }
-            if (q.answer!=null && q.choices.map(String).indexOf(String(q.answer))<0) bad('MC 정답 보기에 없음: ans='+q.answer+' choices='+JSON.stringify(q.choices));
-            // (정답 노출 검사는 social 전용 — math/eng/kor엔 '문장/단어에서 찾기'·파닉스 등 답이 문제에 있는 게 정상인 유형이 많아 오탐)
-          } else if (q.answer!=null && q.type!=='write'){
-            if (/[\\s,]/.test(String(q.answer))) bad('입력형 정답에 공백/쉼표: "'+q.answer+'"');
-          }
-          if (__ENFORCE_STEPS__ && Array.isArray(q.steps) && q.steps.length){
-            var last=q.steps[q.steps.length-1];
-            if (last && last.answer!=null && q.answer!=null && String(last.answer)!==String(q.answer))
-              bad('분할 마지막단계 answer('+last.answer+')≠문제 answer('+q.answer+')');
-          }
-          // 정답 정확성: 텍스트의 산술을 독립 재계산해 answer/해설과 대조
-          var who='t'+tier+' r'+roll;
-          chkAns(noTag(q.text||''), q.answer, who);
-          chkEq(noTag([q.text,q.hint,q.solution,q.principle].filter(Boolean).join(' || ')), who);
-          if (Array.isArray(q.steps)) for (var si=0; si<q.steps.length; si++){ var st=q.steps[si];
-            chkAns(noTag(st.text||''), st.answer, who+' step'+si);
-            chkEq(noTag([st.text,st.hint,st.solution].filter(Boolean).join(' || ')), who+' step'+si); }
-          if (q.traps) for (var tk in q.traps) chkEq(noTag(String(q.traps[tk])), who+' trap');
-          chkLong(q.text||'', who);
-          if (Array.isArray(q.steps)) for (var sj=0; sj<q.steps.length; sj++) chkLong(q.steps[sj].text||'', who+' step'+sj);
-          chkMag(q.answer, q.choices, who);
+          checkQ(q, 't'+tier+' r'+roll);
         }
         // 국어 독해 지문(genReading)·서술형(genWrite)은 genQuestion 경로 밖이라 따로 가독성 검사
         if (typeof genReading === 'function') for (var rn=0; rn<300; rn++){ var rq; try{ rq=genReading(); }catch(e){ continue; } if(rq&&rq.text) chkLong(rq.text,'genReading'); }
@@ -387,6 +388,16 @@ for (const g of GAMES) {
           chkLong(q.q||'', a); chkMag(q.answer, q.choices, a);
         }
       } else { __ERR__ = 'genQuestion/drawQuestion 없음'; return; }
+      // 단원 모델(P2): 지역별 생성기(area.gen)도 동일 검증 → 새 단원이 자동으로 정답 오라클·구조 커버.
+      if (typeof AREAS !== 'undefined') for (var ak in AREAS){
+        var ar = AREAS[ak]; if (!ar || typeof ar.gen !== 'function') continue;
+        var dmax = ar.diffMax || 5;
+        for (var d=1; d<=dmax; d++) for (var gi=0; gi<80; gi++){
+          var gq; try{ gq = ar.gen(d); }catch(e){ bad('gen['+ak+'](d'+d+') throw: '+e.message); continue; }
+          if (!gq || typeof gq!=='object'){ bad('gen['+ak+'] d'+d+': 반환 없음'); continue; }
+          checkQ(gq, ak+' d'+d);
+        }
+      }
     })();
   `;
   try {
