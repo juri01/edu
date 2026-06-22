@@ -30,6 +30,13 @@ const AREAS = {
             { id: 54, name: '고라파덕' }, { id: 63, name: '캐이시' }, { id: 64, name: '윤겔라' }, { id: 122, name: '마임맨' },
             { id: 359, name: '압솔' }, { id: 448, name: '루카리오' }, { id: 196, name: '에브이' }, { id: 97, name: '슬리퍼' },
             { id: 124, name: '루주라' }, { id: 121, name: '아쿠스타' }, { id: 197, name: '블래키' }, { id: 107, name: '홍수몬' } ]
+    },
+    'm41-move': {
+        semester: '4-1', unit: '평면도형의 이동', name: '도형 이동 미로', bg: 'bg-dragon',
+        hits: 2, lv: [10, 20], tier: 2, diffMax: 5, gen: genMove,
+        pool: [
+            { id: 137, name: '폴리곤' }, { id: 120, name: '별가사리' }, { id: 100, name: '찌리리공' }, { id: 101, name: '붐볼' },
+            { id: 81, name: '코일' }, { id: 132, name: '메타몽' }, { id: 90, name: '셀러' }, { id: 91, name: '파르셀' } ]
     }
 };
 
@@ -475,6 +482,75 @@ function smallestArrange(arr) { // 가장 작은 수 배열 (0은 맨 앞 금지
     return a;
 }
 
+// ── 평면도형의 이동 단원(m41-move, 4단원) 생성기 — [4수03-01~04] 밀기·뒤집기·돌리기 ──
+// 도형을 '화살표 방향'으로 구체화: 돌리기/뒤집기를 8방위 화살표 변환으로 정확히 표현(수학적으로 엄밀).
+// 방위각은 북(↑)=0°에서 시계 방향으로 잰다. 시계 돌리기=+θ, 반시계=−θ.
+const DIRS = { 0: '↑', 45: '↗', 90: '→', 135: '↘', 180: '↓', 225: '↙', 270: '←', 315: '↖' };
+const DIAG = [45, 135, 225, 315]; // 대각 화살표만 쓰면 90·180·270 돌리기·좌우/상하 뒤집기가 항상 방향을 바꿔 모호성 0
+const norm360 = a => ((a % 360) + 360) % 360;
+const rotCW = (a, t) => norm360(a + t);   // 시계 방향 돌리기
+const rotCCW = (a, t) => norm360(a - t);  // 반시계 방향 돌리기
+const flipLR = a => norm360(360 - a);     // 좌우(세로축) 뒤집기 — 수평 성분 반전
+const flipUD = a => norm360(180 - a);     // 상하(가로축) 뒤집기 — 수직 성분 반전
+const arrow = a => DIRS[norm360(a)];
+
+function genMove(diff) {
+    const d = Math.max(1, Math.min((diff | 0) || 1, 5));
+    if (d === 1) {
+        // 이동 종류 개념 (MC)
+        const v = ri(1, 3);
+        if (v === 1) return { type: 'mc', cat: 'moveType', text: `모양과 크기는 그대로, <b>자리만 옮기는</b> 이동은?`, answer: '밀기', choices: shuffle(['밀기', '뒤집기', '돌리기']),
+            hint: `방향도 안 바뀌고 위치만 쭉 옮겨가는 이동이야.`, principle: `<b>밀기</b>는 도형을 방향·모양 그대로 둔 채 위치만 옮기는 이동! 거울이나 회전 없이 쭉 미는 거야.` };
+        if (v === 2) return { type: 'mc', cat: 'moveType', text: `<b>거울에 비친 것처럼</b> 좌우(또는 상하)가 뒤바뀌는 이동은?`, answer: '뒤집기', choices: shuffle(['밀기', '뒤집기', '돌리기']),
+            hint: `거울처럼 좌우나 상하가 뒤집히는 이동이야.`, principle: `<b>뒤집기</b>는 거울에 비친 것처럼 좌우나 상하가 뒤바뀌는 이동! 대칭축을 기준으로 넘긴다고 생각해.` };
+        return { type: 'mc', cat: 'moveType', text: `한 점을 중심으로 <b>빙글 돌려</b> 방향을 바꾸는 이동은?`, answer: '돌리기', choices: shuffle(['밀기', '뒤집기', '돌리기']),
+            hint: `시곗바늘처럼 중심을 잡고 도는 이동이야.`, principle: `<b>돌리기</b>는 한 점을 중심으로 도형을 돌려 방향을 바꾸는 이동! 시계 방향·반시계 방향, 90°·180°처럼 각도로 나타내.` };
+    }
+    if (d === 2) {
+        // 불변/변화 성질 (MC) — 답이 하나가 되도록 이동별로 묻는 방향을 다르게
+        if (Math.random() < 0.5) {
+            return { type: 'mc', cat: 'moveProp', text: `도형을 <b>밀기</b> 했을 때 <b>변하는</b> 것은?`, answer: '위치', choices: shuffle(['위치', '모양과 크기', '놓인 방향']),
+                hint: `밀기는 방향도 모양도 그대로! 딱 하나만 변해.`, principle: `<b>밀기</b>는 <b>위치만</b> 변해! 모양·크기·놓인 방향은 모두 그대로야. 그저 자리를 옮길 뿐이거든.` };
+        }
+        const move = pick(['뒤집기', '돌리기']);
+        return { type: 'mc', cat: 'moveProp', text: `도형을 <b>${move}</b> 했을 때 <b>변하지 않는</b> 것은?`, answer: '모양과 크기', choices: shuffle(['모양과 크기', '놓인 방향', '위치']),
+            hint: `이동을 해도 도형 자체가 커지거나 찌그러지진 않아.`, principle: `밀기·뒤집기·돌리기 어느 것이든 <b>모양과 크기는 절대 안 변해</b>! ${move}는 놓인 방향이나 위치를 바꿀 뿐, 도형 자체는 그대로야.` };
+    }
+    if (d === 3) {
+        // 돌리기 결과 (대각 화살표)
+        const start = pick(DIAG), cw = Math.random() < 0.5, t = pick([90, 180, 270]);
+        const res = cw ? rotCW(start, t) : rotCCW(start, t);
+        return { type: 'mc', cat: 'moveRot', text: `화살표 <b style="font-size:1.3em;">${arrow(start)}</b> 를 <b>${cw ? '시계' : '반시계'} 방향으로 ${t}°</b> 돌리면?`, answer: arrow(res), choices: shuffle(DIAG.map(arrow)),
+            hint: `${cw ? '시계' : '반시계'} 방향으로 ${t / 90}번(90°씩) 돌려 봐.`, principle: `돌리기는 <b>중심을 잡고 그 각도만큼 회전</b>! 90°는 한 칸, 180°는 반 바퀴(반대 방향), 270°는 세 칸이야. ${cw ? '시계' : '반시계'} 방향을 헷갈리지 말자.` };
+    }
+    if (d === 4) {
+        // 뒤집기 결과 (대각 화살표)
+        const start = pick(DIAG), lr = Math.random() < 0.5;
+        const res = lr ? flipLR(start) : flipUD(start);
+        return { type: 'mc', cat: 'moveFlip', text: `화살표 <b style="font-size:1.3em;">${arrow(start)}</b> 를 <b>${lr ? '좌우' : '상하'}로 뒤집으면</b>?`, answer: arrow(res), choices: shuffle(DIAG.map(arrow)),
+            hint: `${lr ? '좌우 뒤집기는 왼쪽↔오른쪽' : '상하 뒤집기는 위쪽↔아래쪽'}이 바뀌어.`, principle: `<b>${lr ? '좌우 뒤집기' : '상하 뒤집기'}</b>는 ${lr ? '<b>세로 거울</b>에 비춰 왼쪽과 오른쪽' : '<b>가로 거울</b>에 비춰 위쪽과 아래쪽'}을 맞바꿔! 거울 방향을 먼저 정하고 화살표 끝이 어디로 갈지 살펴봐.` };
+    }
+    // d === 5: 복합·동치 (심화)
+    const v = ri(1, 3);
+    if (v === 1) {
+        // 회전 동치 — 같은 결과를 내는 반대 방향 회전
+        const t = pick([90, 180, 270]), ans = norm360(360 - t);
+        return { type: 'mc', cat: 'moveCombo', text: `시계 방향으로 <b>${t}°</b> 돌린 것과 같으려면 <b>반시계 방향</b>으로 몇 도 돌려야 할까?`, answer: ans + '°', choices: shuffle(['90°', '180°', '270°']),
+            hint: `시계 ${t}°와 반시계 ?°를 합치면 한 바퀴(360°)가 돼.`, principle: `한 점을 도는 회전은 <b>시계 ${t}° = 반시계 ${ans}°</b>! 두 회전을 합치면 360°(제자리)가 되거든. 같은 결과를 다른 방향으로도 만들 수 있어.` };
+    }
+    if (v === 2) {
+        // 두 번 이동 (돌리기 → 뒤집기)
+        const start = pick(DIAG), t = pick([90, 270]), lr = Math.random() < 0.5;
+        const mid = rotCW(start, t), res = lr ? flipLR(mid) : flipUD(mid);
+        return { type: 'mc', cat: 'moveCombo', text: `화살표 <b style="font-size:1.3em;">${arrow(start)}</b> 를 시계 방향 ${t}° 돌린 뒤 <b>${lr ? '좌우' : '상하'}로 뒤집으면</b>?`, answer: arrow(res), choices: shuffle(DIAG.map(arrow)),
+            hint: `먼저 ${t}° 돌려 ${arrow(mid)}, 그다음 ${lr ? '좌우' : '상하'}로 뒤집어!`, principle: `여러 번 이동은 <b>한 단계씩 차례로</b>! 먼저 돌려서 ${arrow(mid)}가 되고, 다시 ${lr ? '좌우' : '상하'}로 뒤집으면 ${arrow(res)}. 순서를 지키는 게 핵심이야.` };
+    }
+    // 같은 이동 두 번 = 제자리 (개념)
+    const m = pick(['좌우', '상하']);
+    return { type: 'mc', cat: 'moveCombo', text: `도형을 <b>${m}로 두 번</b> 뒤집으면 처음과 비교해 어떻게 될까?`, answer: '처음과 똑같다', choices: shuffle(['처음과 똑같다', m === '좌우' ? '좌우가 바뀐다' : '상하가 바뀐다', '90° 돌아간다']),
+        hint: `한 번 뒤집고 또 뒤집으면 원래대로 돌아와!`, principle: `같은 뒤집기를 <b>두 번</b> 하면 <b>처음과 똑같아져</b>! 거울에 비친 걸 다시 거울에 비추면 원래 모습이 되는 것과 같아.` };
+}
+
 function genLarge(diff) {
     const d = Math.max(1, Math.min((diff | 0) || 1, 5));
     if (d === 1) {
@@ -645,6 +721,10 @@ const BRIEFINGS = {
                 &#x2461; <b>0°에서 시작한 쪽 눈금</b>을 따라 읽기!<br>
                 &#x2462; 90°보다 작으면 <b>예각</b>, 딱 90°는 <b>직각</b>, 크면 <b>둔각</b>!<br>
                 &#x2463; 삼각형 세 각의 합은 언제나 <b>180°</b>!`,
+    'm41-move': `&#x2460; <b>밀기</b>는 위치만! 모양·크기·방향은 그대로!<br>
+                 &#x2461; <b>뒤집기</b>는 거울처럼 좌우(세로축)·상하(가로축)가 바뀜!<br>
+                 &#x2462; <b>돌리기</b>는 중심을 잡고 시계/반시계로 90°·180°·270°!<br>
+                 &#x2463; 어떤 이동이든 <b>모양과 크기는 안 변해</b>! 같은 뒤집기 두 번은 제자리!`,
     grass: `&#x2460; 곱셈은 <b>일 → 십 → 백</b> 자리 순서로! 받아올림 조심!<br>
             &#x2461; 나눗셈은 반대로 <b>높은 자리부터</b> 나눠!`,
     cave: `&#x2460; 몇십을 곱할 땐 <b>(몇)을 곱하고 0 붙이기</b>! 0을 빠뜨리면 10배 작아져!<br>
@@ -817,13 +897,14 @@ function genRaidScenario() {
 const TERA_TYPES = { 1: '기초 연산', 2: '곱셈·나눗셈', 3: '몫과 나머지', 4: '문장제', 5: '각도' };
 // 테라 타입은 지역 난이도를 넘지 않게 (초보 지역에 각도·심화가 튀어나오지 않도록)
 // 단원 모델: 테라는 그 단원 안의 (보통 더 높은) 난이도로 고정 출제. m41-mul=곱셈·나눗셈 난이도 2~4, m41-ang=각도(diff5=각도 라벨).
-const TERA_CANDIDATES = { 'm41-num': [3, 4], 'm41-mul': [2, 3, 4], 'm41-ang': [5] };
+const TERA_CANDIDATES = { 'm41-num': [3, 4], 'm41-mul': [2, 3, 4], 'm41-ang': [5], 'm41-move': [3, 4] };
 
 // 테라 타입 라벨(단원 모델): genQuestion tier에 매인 TERA_TYPES는 곱셈·각도엔 맞지만 큰 수엔 안 맞아
 // 단원별로 그 단원 안 난이도의 의미를 라벨링. engine teraTypeName이 이 함수를 우선 사용(없는 과목은 TERA_TYPES 폴백).
 function teraLabel(diff, areaKey) {
     const a = (typeof AREAS !== 'undefined') && AREAS[areaKey];
     if (a && a.unit === '큰 수') return ({ 3: '자릿값', 4: '뛰어 세기·비교' })[diff] || '큰 수';
+    if (a && a.unit === '평면도형의 이동') return ({ 3: '돌리기', 4: '뒤집기' })[diff] || '도형 이동';
     return (TERA_TYPES && TERA_TYPES[diff]) || '문제';
 }
 
@@ -919,6 +1000,11 @@ const CATS = [
     ['numPlace',  '자릿값',       '🔢 큰 수의 탑'],
     ['numSeq',    '뛰어세기·비교','🔢 큰 수의 탑'],
     ['numMake',   '수 만들기',    '🔢 큰 수의 탑'],
+    ['moveType',  '이동 종류',    '🌀 도형 이동 미로'],
+    ['moveProp',  '이동 성질',    '🌀 도형 이동 미로'],
+    ['moveRot',   '돌리기',       '🌀 도형 이동 미로'],
+    ['moveFlip',  '뒤집기',       '🌀 도형 이동 미로'],
+    ['moveCombo', '복합 이동',    '🌀 도형 이동 미로'],
     ['multBasic', '곱셈 기초',   '🌿 풀숲 · ⛰ 동굴'],
     ['multAdv',   '곱셈 고급',   '🐉 용의 둥지'],
     ['divBasic',  '나눗셈 기초', '🌿 풀숲 · ⛰ 동굴'],
