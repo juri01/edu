@@ -25,7 +25,7 @@
 | **분할 공격(B)** | `startSplit` / `renderSplitStep` / `showSplitHint` / `answerSplit` | 한 문제를 단계별 스캐폴딩으로 분해 |
 | **원리 카드(C)** | `showPrincipleCard` | 함정 오답 교정용 개념 카드 |
 | 포획 | `readyCatch` / `pickBall` / `throwBall` / `breakOut` / `wildFled` / `catchSuccess` / `flee` | 볼 등급별 확률 포획, 빗나감 시 본편식 도망(`wildFled`)·재투척, 도감 등록 |
-| 메가/테라/VMAX | `hasMegaStone` / `activateMega` / `endMega` / `raidAvailable` / `legendUnlocked` | 3콤보 메가 진화, 레이드, 테라스탈, 전설 해금(전설 외 모든 지역 VMAX 클리어 시) |
+| 메가/테라/VMAX | `hasMegaStone` / `activateMega` / `endMega` / `raidAvailable` / `legendUnlocked` / `teraTypeName` | 3콤보 메가 진화, 레이드(`raidAvailable`은 `RAIDS[key]` 있을 때만), 테라스탈(`teraTypeName`=단원별 라벨), 전설 해금(`legendUnlocked(legendKey)` — tier 모델=전 지역, 단원 모델=그 **학기** 단원 VMAX 클리어 시, §1-3) |
 | 진화·보상 | `gainProgress` / `evolvable` / `doEvolve` / `checkDaily` | EXP, 진화, 일일 보상 |
 | **간격 반복(Leitner)** | `updateReview` / `reviewPriority` / `reviewDueCount` / `reviewState` / `markReviewProgress` (+`dayNum`/`todayNum`) | 유형(`cat`)별 복습 박스(`game.review`). 첫 시도 정답=박스↑(간격↑ `[1,2,4,8,16]`일), 그 외=박스0(곧 복습). `weightedQuestion`이 due 유형을 우선 출제 → 틀린/약한 유형이 **여러 날에 걸쳐** 다시 나옴. **복습 미션**(`markReviewProgress`): 하루 시작 시 due 유형 수를 목표로 스냅샷(`checkDaily`), 다 풀면 진화의 돌 +5 |
 | **유창성(자동화)** | `isFluencyCat` / `answerWasSlow` / `fluencyCue` (+`game.qShownAt`/`lastElapsed`) | 기초-연산 유형(data `FLUENCY_CATS`)은 **빠르고 정확**해야 박스 승급 — 느린 정답은 승급 보류(자동화될 때까지 더 자주). `weightedQuestion`이 출제 시각 기록, 답안 핸들러가 경과 측정. 무압박(타이머·페널티 없음, ⚡ 긍정 피드백만). 레이드 비적용 |
@@ -34,7 +34,7 @@
 | 도감 | `renderDex` / `dexTotal` / `showDexZoom`+`renderZoom` / `migrateDex` | 포획 도감. 셀 스프라이트 탭→큰 이미지 모달(body lazy 주입). **폼 성격별 표현 분리**: 이로치=소유한 변종이라 일반·이로치 **나란히**(`normalSet`/`shinySet`), 메가=상태 변신이라 **변신 토글**(⚡버튼→메가 폼 모핑·원복). 메가 데이터 `MEGA`(PokeAPI 공식, 게임 등장 22종, 베이스번호→스프라이트). **진화만 별도 도감번호, 이로치·메가·테라는 같은 종의 폼**(전국번호 안 늘림) |
 | 저장 | `save` / `todayKey` / `ymdShift` | localStorage 진행 저장. 키 프리픽스만 data의 `STORE`에서 받음(`STORE + 'dex'` 등) |
 
-엔진계층 상수(과목 무관 — engine.js 단일 소스, 2026-06-17 추출 완료): `SPRITE` / `SHINY_SPRITE` / `DAILY_TARGET`(12) 와 `save()`. (전설 해금은 상수 `LEGEND_UNLOCK`에서 `legendUnlocked()` 함수로 바뀜 — 전설 외 모든 지역 VMAX 클리어 조건.) 이전엔 4개 `data-*.js`에 동일 복제돼 "엔진 한 곳 수정" 원칙을 부분 위반했으나, engine.js로 끌어올려 data는 저장 키 프리픽스 `const STORE`(예 `'pokemath-'`)만 정의한다. 값 변경은 이제 engine.js 한 곳. (`RANKS`·`CATS`는 과목 테마라 data 유지.)
+엔진계층 상수(과목 무관 — engine.js 단일 소스, 2026-06-17 추출 완료): `SPRITE` / `SHINY_SPRITE` / `DAILY_TARGET`(12) 와 `save()`. (전설 해금은 상수 `LEGEND_UNLOCK`에서 `legendUnlocked(legendKey)` 함수로 바뀜 — tier 모델은 전설 외 모든 지역, 단원 모델은 그 학기 단원 VMAX 클리어 조건. §1-3.) 이전엔 4개 `data-*.js`에 동일 복제돼 "엔진 한 곳 수정" 원칙을 부분 위반했으나, engine.js로 끌어올려 data는 저장 키 프리픽스 `const STORE`(예 `'pokemath-'`)만 정의한다. 값 변경은 이제 engine.js 한 곳. (`RANKS`·`CATS`는 과목 테마라 data 유지.)
 
 **학습 루프도 engine.js로 통합(2026-06-17).** `answerMC`·`answerInput`·`resolveAnswer`·`renderSplitStep`·`answerSplit`(채점·유형 통계·오답 흐름·분할 스캐폴딩)는 math/eng/kor에 거의 동일 복제돼 있던 것을 engine.js 단일 소스로 끌어올렸다 — **앞으로 채점·오답·복습 메커니즘(예: 간격 반복) 개선은 engine.js 한 곳 + social 어댑터만 손대면 된다(4× → 1×).** 과목별 차이는 data 상수 둘로만 주입한다: `REVIEW_BTN`(오답 휴식 시 복습 버튼 라벨 — 수학 '스쿨'·영어 '단어장'·국어 '학습 노트')·`SPLIT_NUMERIC`(분할 입력칸 숫자 키패드 여부, 수학만 true). **`answerMC`는 인덱스 방식으로 통일**(math의 옛 `data-val` 문자열 보간을 §7 규칙대로 `data-i`+인덱스로 마이그레이션). `nextQuestion`은 과목별 문제 렌더러(서술형·독해·파닉스 등)라 **여전히 data가 정의**한다. **social은 보기-좁히기 흐름**이라 자체 `answer`/`resolve`/`answerSplit`로 오버라이드하며, engine판 학습 루프는 social에선 호출되지 않는다(단 `game.stats` 구조는 4과목 동일이라 통계 기반 개선은 social도 자동 커버). verify의 `KNOWN_DIVERGENT`에서 이 5개를 빼 trio 드리프트를 강제한다(`nextQuestion`·`startRaid`·`startSplit`만 정상 분기로 남김).
 
@@ -48,8 +48,8 @@
 
 | 정의 | 내용 | 비고 |
 |------|------|------|
-| `AREAS` | 사냥터별 `{name, bg, hits, lv:[min,max], tier, pool:[{id,name}]}` | **4게임 모두 5개 영역**(난이도 사냥터 4 + 전설), tier 1→5. **영역당 풀 12종 / 전설 영역 5종**(2026-06-17 표준화 — 단원 학습·복습 분량 확보, 영역당 12마리 수집이 곧 그 단원 반복 풀이). 포켓몬은 4게임 비중복(진화 `to:` 포함). |
-| `genQuestion(tier, roll)` | **과목별 문제 생성기** — 가장 중요한 차별점 | MC/입력형, `cat`(유형), `steps`(분할), 해설 포함 |
+| `AREAS` | 사냥터별 영역. **두 모델 공존(2026-06-22)**: ① **단원 모델**(수학·사회) `{semester, unit, name, bg, hits, lv, tier, diffMax, gen, pool}` — 지역=교과서 단원, `semester`로 2단 맵, `gen(diff)`가 단원 생성기(§1-3). ② **tier 모델**(영어·국어) `{name, bg, hits, lv, tier, pool}` — 지역=난이도(난이도 4 + 전설), `genQuestion(tier)`로 출제. 단원당/영역당 풀 8~12종, 포켓몬 4게임 비중복(진화 `to:` 포함). |
+| `genQuestion(tier, roll)` | **과목별 문제 생성기**(tier 모델 + 호환·레이드용) | MC/입력형, `cat`(유형), `steps`(분할), 해설 포함. 단원 모델은 지역마다 `gen(diff)` 별도 |
 | `EVOLVE` | 진화 체인 `{도감id:{to, name, cost}}` | 과목 캐릭터에 맞게 |
 | `RAIDS` | 레이드 보스 `{영역key:{id, name}}` | 전설/준전설 포켓몬 |
 | `TERA_TYPES` | 테라스탈 속성 = **과목 학습 영역** (예 수학 `{1:'기초 연산', ...}`) | 과목 커리큘럼 반영. **단원 모델(P2)**: diff의 의미가 단원마다 달라(큰 수 3=자릿값 ≠ 곱셈 3=몫·나머지) 과목이 `teraLabel(diff, areaKey)` 훅을 정의하면 engine `teraTypeName`이 그걸 우선 사용, 없으면 TERA_TYPES 폴백 |
@@ -58,6 +58,19 @@
 | `STORE` | localStorage 저장 키 프리픽스 (예 `'pokemath-'`) | **4게임 서로 달라야 함**(진행 분리). engine.js의 `save`/로드가 사용. verify가 충돌 검사 |
 
 포켓몬 스프라이트는 PokeAPI 공식 아트워크 URL을 도감 id로 참조한다.
+
+### 1-3. 지역 모델 — 단원 모델(수학·사회) vs tier 모델(영어·국어) 〔2026-06-22 확정, `plan-unit-regions.md`〕
+
+원래 4게임 모두 "지역=난이도 tier(5영역)"였으나, 교과서 단원에 깔끔히 매핑되는 **수학·사회는 "지역=단원"**으로 재편했다(영어·국어는 영역/기능 기반이라 tier 모델 유지). 엔진은 **이중 모드**로 둘 다 굴린다.
+
+- **2단 맵**: 지역에 `semester`('4-1'/'4-2')가 있으면 `updateMapUI`→`renderUnitMap`이 **학기 탭 → 그 학기 단원 카드**를 동적 렌더(`selectSemester` 전환). 없으면 기존 하드코딩 맵.
+- **출제 디스패치**: `weightedQuestion`이 `AREAS[area].gen`이 있으면 그 **단원 생성기 `gen(diff)`**로, 없으면 공통 `genQuestion(tier)`로 출제. 단원 생성기는 `diff 1~diffMax`의 **단원 내 적응 난이도**(`effectiveTier`가 ±조정, `diffMax`로 클램프). 수학=12단원(4-1 6 + 4-2 6), 사회=6단원(`genTopic(주제, diff)`로 기존 BANK/GEN 주제별 재사용 + 4-2 신규).
+- **난이도 통계**: `markTier`가 단원 지역에선 '단원명 난이도'로 키잉(난이도 의미가 단원마다 다름) → 대시보드가 **단원별 정답률**로 묶어 표시. tier 모델은 숫자 tier 키 유지.
+- **테라 라벨**: 단원마다 diff 의미가 달라(큰 수 3=자릿값 ≠ 곱셈 3=몫·나머지) 과목이 `teraLabel(diff, areaKey)`를 정의하면 engine `teraTypeName`이 우선 사용, 없으면 `TERA_TYPES[diff]` 폴백.
+- **엔드게임(학기별)**: **단원별 VMAX 레이드** — 단원 도감(8종)을 다 모으면 `RAIDS[단원key]` 보스 출현, `startRaid`가 `area.gen`으로 4단계 종합. 클리어 시 `vmaxCleared`+메가스톤. **학기별 전설** — `legend:true`+`semester` 전설 영역이 그 **학기 단원 VMAX를 다 깨면** 해금(`legendUnlocked(legendKey)`가 학기로 필터, tier 모델은 semester 없어 전 지역=기존과 동일). 전설 출제는 `genSemesterMix(sem,diff)`로 그 학기 단원 종합.
+- **구조 불변(headless 골든 가드)**: 새 단원 추가 시 흔한 배선 누락을 자동 검출 — 모든 지역에 `gen`·`diffMax`(semester 지역)·`BRIEFINGS`·`TERA_CANDIDATES`(+난이도 범위) 배선, 모든 `RAIDS` 키가 실제 지역.
+
+> ⚠️ 단원 모델은 게임마다 지역 수가 달라(수학 12+2전설, 사회 6+2전설, 영어/국어 5) verify의 "4게임 5영역 균일" 가정이 깨진다 — 비중복·파리티·스모크는 지역 키를 동적으로 다룬다.
 
 ---
 
@@ -241,6 +254,7 @@ python3 -c "import re;open('/tmp/c.js','w').write('\n'.join(re.findall(r'<script
 
 ### 9-1. 난이도 목표 band 〔확정 2026-06-18〕
 "바람직한 어려움": 너무 쉬우면 지루, 너무 어려우면 좌절. tier별 **첫시도 정답률** 목표 구간:
+> **단원 모델(2026-06-22)**: 여기서 'tier'는 **단원 내 난이도(diff 1~diffMax)**로 읽는다 — 대시보드는 tier가 아니라 **단원별** 정답률로 묶어 보여주고, band 이탈·역전 판정은 단원 안에서 적용한다(난이도 의미가 단원마다 달라 단원 간 직접 비교는 안 함).
 
 | tier | 성격 | 목표 첫시도 정답률 | 이탈 해석 |
 |:--:|------|:--:|------|

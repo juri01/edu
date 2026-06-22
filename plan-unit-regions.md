@@ -86,7 +86,9 @@ AREAS = {
 - **→ P2 콘텐츠 완료: 수학 12단원 + 사회 6단원 전부 가동.**
 - P3. ✅ **단원별 VMAX 레이드 복원**(2026-06-22): engine `raidAvailable`에 `RAIDS[key]` 가드(완성 단원 진입 크래시 수정). math 12·social 6 단원에 VMAX 보스 배정, `startRaid`를 `area.gen` 4단계로 일반화. renderUnitMap 레이드/VMAX 배지. 메가스톤 엔드게임 부활.
 - P4(전설). ✅ **학기별 전설 복원**(2026-06-22): 학기별 전설 영역(math `m41/m42-legend`, social `s41/s42-legend`, `legend:true`+`semester`). `legendUnlocked(legendKey)` 학기별 일반화(tier 게임 무변), `enterArea` 전설 체크 일반화, `genSemesterMix`로 종합 출제, renderUnitMap 전설 카드+잠금. headless 학기별로 세분 → 280 PASS.
-- P4 남은: 대시보드 단원별 정답률 · tier 밴드/내비. P5: 검증·정본 재작성.
+- P4(대시보드). ✅ **단원별 정답률**(2026-06-22): 대시보드가 `tierStats` '단원명 난이도' 문자열 키를 단원별로 묶어 정답률 표시(기존 `Number()`→NaN 깨짐 수정), tier 게임은 기존 칩 유지. LABELS에 신규 단원 cat 전체 추가. (tier 밴드=P1에서 단원 내 난이도로 재정의·내비=2단 맵 학기 탭+4×3 링크로 이미 가동.)
+- P5. ✅ **검증·정본**(2026-06-22): headless 구조 불변 가드 2종(모든 지역 `gen·diffMax·BRIEFINGS·TERA` 배선 + `RAIDS` 키 실재) — 배선 누락 회귀 차단. 정본 `catch-game-design.md` §1-3(지역 모델 이중 모드)·§9-1·데이터 모델 표 갱신, CHANGELOG 회고 추가. headless 288 PASS.
+- **→ 전 단계(P0~P5) 완료. 단원 모델 전환 종료(수학 12 + 사회 6 단원, 학기별 전설·레이드·대시보드 회복).**
 
 ## 진행 로그
 - 2026-06-18: 계획 수립, 결정 3건 확정. P0(교육과정 추출) 완료.

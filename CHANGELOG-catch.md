@@ -2,6 +2,15 @@
 
 > 설계 정본은 [catch-game-design.md](catch-game-design.md). 이 파일은 거기서 분리한 **과거 경위(retrospective)** 기록 — *현재 어떤 상태인가*가 아니라 *어떻게 그 상태가 됐는가*를 남긴다. 정본 문서는 현재 상태만 단언하도록 유지하고, 날짜가 붙은 회고는 여기에 모은다.
 
+## 2026-06-22 — 단원별 지역 재편(P0~P5) 완료
+
+**배경:** 2026-06-17에 social을 "지역=단원 → 난이도 5-tier"로 통일했으나, 교과서 단원에 깔끔히 매핑되는 **수학·사회는 다시 "지역=단원"으로 재편**(`plan-unit-regions.md`). 단순 복귀가 아니라 tier에 의존하던 시스템(적응 난이도·테라·전설·대시보드)과의 충돌을 푼 재설계 — 영어·국어는 영역/기능 기반이라 tier 모델 유지(이중 모드).
+
+- **P1 엔진 이중 모드:** `weightedQuestion`이 `AREAS[area].gen`이면 단원 생성기로(없으면 `genQuestion(tier)`), `effectiveTier`가 `diffMax`로 단원 내 난이도 클램프. `renderUnitMap`이 `semester` 있으면 2단 맵(학기 탭→단원 카드). `markTier`가 단원 지역은 '단원명 난이도'로 키잉. 합성 지역 headless 검증 후 실게임 점진 이주.
+- **P2 콘텐츠:** 수학 12단원(`genLarge·genMove·genRule·genBar`(4-1) + `genFrac·genTri·genDec·genQuad·genLine·genPoly`(4-2)) + 사회 단원 이주 6단원(`genTopic` 주제별 + 4-2 신규 `RURAL/ECON/SOCIETY` 24문항 사실검수). 정답 오라클(`chkEq/chkAns`)이 못 보는 한글 수읽기·도형 변환·분수·소수는 진리표/표본으로 직접 검산, 해설은 단일 연산식만 노출해 검산 활용. 테라 라벨 단원화(`teraTypeName`/`teraLabel`). 간헐 버그 1건(`genDec` 정수 피연산자가 `X.YZ − 1`을 `YZ−1`로 오인) pre-commit 검출·수정.
+- **P3/P4 엔드게임 회복:** `raidAvailable`에 `RAIDS[key]` 가드(완성 단원 진입 크래시 수정). 단원별 VMAX 레이드(`startRaid`가 `area.gen` 4단계), 학기별 전설(`legendUnlocked(legendKey)` 학기 필터·`genSemesterMix` 종합), `renderUnitMap` 레이드/전설 배지. 대시보드 `tierStats` '단원명' 키를 단원별 정답률로 묶어 표시.
+- **P5 검증·정본:** headless 구조 불변 가드(모든 지역 `gen·diffMax·BRIEFINGS·TERA` 배선 + `RAIDS` 키 실재) → 배선 누락 회귀 차단. 정본(§1-3·§9-1)에 단원 모델 반영. `npm run check` 그린(headless 288).
+
 ## social 패리티 백포트 (초기)
 
 **이력:** `social-4-1-catch.html`(716줄)은 구버전 템플릿에서 갈라져 커밋 `8ae497a`의 오답 학습 흐름·분할 공격이 빠져 있었으나, 이후 `retryBattle`(재시도, 깎은 HP 유지)과 보기-좁히기 분할 공격을 백포트해 패리티를 맞췄다. 트레이너 카드는 처음부터 `goTrainer`로 구현돼 있었다(함수명만 다름).
