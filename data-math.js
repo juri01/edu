@@ -58,6 +58,13 @@ const AREAS = {
         pool: [
             { id: 32, name: '니드런♂' }, { id: 33, name: '니드리노' }, { id: 45, name: '라플레시아' }, { id: 51, name: '닥트리오' },
             { id: 61, name: '슈륙챙이' }, { id: 72, name: '왕눈해' }, { id: 73, name: '독파리' }, { id: 79, name: '야돈' } ]
+    },
+    'm42-tri': {
+        semester: '4-2', unit: '삼각형', name: '삼각형 신전', bg: 'bg-dojo',
+        hits: 2, lv: [15, 25], tier: 2, diffMax: 5, gen: genTri,
+        pool: [
+            { id: 80, name: '야도란' }, { id: 82, name: '레어코일' }, { id: 86, name: '쥬쥬' }, { id: 87, name: '쥬레곤' },
+            { id: 88, name: '질퍽이' }, { id: 89, name: '질뻐기' }, { id: 92, name: '고오스' }, { id: 93, name: '고우스트' } ]
     }
 };
 
@@ -572,6 +579,67 @@ function genMove(diff) {
         hint: `한 번 뒤집고 또 뒤집으면 원래대로 돌아와!`, principle: `같은 뒤집기를 <b>두 번</b> 하면 <b>처음과 똑같아져</b>! 거울에 비친 걸 다시 거울에 비추면 원래 모습이 되는 것과 같아.` };
 }
 
+// ── 삼각형 단원(m42-tri, 4-2) 생성기 — [4수03-08~09·25] 변/각에 따른 분류·내각의 합 ──
+// 변: 이등변·정삼각형 / 각: 예각·직각·둔각삼각형 / 내각합 180°. 각도는 정수로 생성(합 180 보장)해 해설 식이 검산되게.
+function triByType(t) { // t:1 예각 2 직각 3 둔각 — 합 180, 각 정수
+    if (t === 2) { const y = ri(25, 65); return [90, y, 90 - y]; }
+    if (t === 3) { const o = ri(95, 130), x = ri(20, 160 - o); return [o, x, 180 - o - x]; }
+    let x, y, z; do { x = ri(40, 80); y = ri(40, 80); z = 180 - x - y; } while (z < 40 || z >= 90);
+    return [x, y, z];
+}
+function genTri(diff) {
+    const d = Math.max(1, Math.min((diff | 0) || 1, 5));
+    if (d === 1) {
+        // 변에 따른 분류 (MC)
+        if (Math.random() < 0.5)
+            return { type: 'mc', cat: 'triSide', text: `세 변의 길이가 <b>모두 같은</b> 삼각형은?`, answer: '정삼각형', choices: shuffle(['정삼각형', '이등변삼각형', '직각삼각형']),
+                hint: `세 변이 다 같으면 가장 반듯한 삼각형이야.`, principle: `<b>정삼각형</b>은 세 변의 길이가 모두 같아(그래서 세 각도 모두 60°)! 두 변만 같으면 이등변삼각형이야.` };
+        return { type: 'mc', cat: 'triSide', text: `<b>두 변</b>의 길이가 같은 삼각형을 무엇이라고 할까?`, answer: '이등변삼각형', choices: shuffle(['이등변삼각형', '정삼각형', '둔각삼각형']),
+            hint: `'이등변' = 길이가 같은 변이 둘!`, principle: `<b>이등변삼각형</b>은 두 변의 길이가 같아! 길이가 같은 두 변이 마주 보는 <b>두 밑각도 서로 같아</b>.` };
+    }
+    if (d === 2) {
+        // 각에 따른 분류 (MC) — 세 각을 주고 분류
+        const t = ri(1, 3), ang = triByType(t), label = ['예각삼각형', '직각삼각형', '둔각삼각형'][t - 1];
+        return { type: 'mc', cat: 'triAngle', text: `세 각이 ${ang[0]}°, ${ang[1]}°, ${ang[2]}°인 삼각형은?`, answer: label, choices: shuffle(['예각삼각형', '직각삼각형', '둔각삼각형']),
+            hint: `가장 큰 각을 90°와 비교! 작으면 예각, 같으면 직각, 크면 둔각삼각형.`, principle: `삼각형은 <b>가장 큰 각</b>으로 분류해! 가장 큰 각이 90°보다 작으면 <b>예각</b>, 딱 90°면 <b>직각</b>, 90°보다 크면 <b>둔각</b>삼각형이야.` };
+    }
+    if (d === 3) {
+        // 내각의 합 — 나머지 한 각
+        const ang = triByType(ri(1, 3)), x = ang[0], y = ang[1], rest = ang[2];
+        return { type: 'input', cat: 'triSum', text: `삼각형의 두 각이 <b>${x}°</b>와 <b>${y}°</b>예요. 나머지 한 각은 몇 도?`, answer: String(rest), placeholder: '각도(°)',
+            steps: [
+                { text: `①단계 — 두 각의 합! ${x} + ${y} 는?`, answer: String(x + y), placeholder: '합', hint: `${x} + ${y} = ?` },
+                { text: `②단계 — 세 각의 합은 180°! 180 − ${x + y} 는?`, answer: String(rest), placeholder: '각도(°)', hint: `180 − ${x + y} = ?` }
+            ],
+            solution: `두 각의 합 ${x} + ${y} = ${x + y}, 180 − ${x + y} = <b>${rest}</b>°`, hint: `삼각형 세 각의 합은 180°! 180 − (${x} + ${y})`,
+            principle: `<b>삼각형 세 각의 합은 언제나 180°</b>! 두 각을 더해 180°에서 빼면 나머지 한 각이 나와.` };
+    }
+    if (d === 4) {
+        // 이등변삼각형의 밑각/꼭지각
+        if (Math.random() < 0.5) {
+            const base = ri(35, 75), apex = 180 - 2 * base;
+            return { type: 'input', cat: 'triIso', text: `이등변삼각형의 두 밑각이 각각 <b>${base}°</b>예요. 꼭지각은 몇 도?`, answer: String(apex), placeholder: '각도(°)',
+                solution: `두 밑각의 합 ${base} + ${base} = ${2 * base}, 180 − ${2 * base} = <b>${apex}</b>°`, hint: `밑각 둘을 더하고 180에서 빼! ${base} + ${base} = ${2 * base}.`,
+                principle: `이등변삼각형은 <b>두 밑각이 같아</b>! 세 각의 합 180°에서 두 밑각(${base}°+${base}°)을 빼면 꼭지각이야.` };
+        }
+        const apex = pick([20, 30, 40, 50, 70, 80, 100]), base = (180 - apex) / 2;
+        return { type: 'input', cat: 'triIso', text: `이등변삼각형의 꼭지각이 <b>${apex}°</b>예요. 두 밑각은 같아요. 한 밑각은 몇 도?`, answer: String(base), placeholder: '각도(°)',
+            solution: `180 − ${apex} = ${180 - apex}, 두 밑각이 같으니 ${180 - apex} ÷ 2 = <b>${base}</b>°`, hint: `180에서 꼭지각을 빼고 2로 나눠! 180 − ${apex} = ${180 - apex}.`,
+            principle: `이등변삼각형의 <b>두 밑각은 같아</b>! 180°에서 꼭지각을 뺀 나머지를 둘로 똑같이 나누면 한 밑각이야.` };
+    }
+    // d === 5: 특수 삼각형 (정삼각형·직각삼각형)
+    const v = ri(1, 3);
+    if (v === 1) return { type: 'input', cat: 'triSide', text: `정삼각형의 한 각의 크기는 몇 도일까?`, answer: '60', placeholder: '각도(°)',
+        solution: `세 각이 모두 같고 합이 180° → 180 ÷ 3 = <b>60</b>°`, hint: `세 각이 다 같아! 180 ÷ 3 = ?`,
+        principle: `<b>정삼각형은 세 각이 모두 같아</b>! 180° ÷ 3 = 60°라서 어떤 정삼각형이든 한 각은 늘 60°야.` };
+    if (v === 2) return { type: 'input', cat: 'triAngle', text: `직각삼각형에서 <b>직각이 아닌 두 각</b>의 크기의 합은 몇 도?`, answer: '90', placeholder: '각도(°)',
+        solution: `세 각의 합 180°에서 직각 90°를 빼면 → 180 − 90 = <b>90</b>°`, hint: `세 각 합 180°에서 직각 90°를 빼면?`,
+        principle: `직각삼각형은 한 각이 90°! 세 각의 합이 180°니까 <b>나머지 두 각의 합은 90°</b>(180−90)야.` };
+    return { type: 'input', cat: 'triIso', text: `한 각이 직각인 <b>직각이등변삼각형</b>이에요. 직각이 아닌 두 밑각은 각각 몇 도?`, answer: '45', placeholder: '각도(°)',
+        solution: `직각 90°를 뺀 90°를 두 밑각이 똑같이 나눠 → 90 ÷ 2 = <b>45</b>°`, hint: `직각 빼고 남은 90°를 둘로 나눠! 90 ÷ 2 = ?`,
+        principle: `직각이등변삼각형은 직각(90°) + 같은 두 밑각! 남은 90°를 둘로 나눠 <b>각 45°</b>가 돼.` };
+}
+
 // ── 분수의 덧셈과 뺄셈 단원(m42-frac, 4-2) 생성기 — [4수01-15] 분모가 같은 분수의 덧셈·뺄셈 ──
 // 분수는 'a/b' 텍스트. '/'가 정수 정규식을 끊어 chkEq/chkAns 오라클엔 안 걸리므로 분수 계산은 내가 보증(같은 분모라 분자만).
 // 단, 해설의 '분자끼리' 정수식(예 2 + 4 = 6)은 일부러 노출해 오라클이 검산하게 둠. 약분은 4학년 범위 밖이라 하지 않음.
@@ -953,6 +1021,10 @@ const BRIEFINGS = {
                  &#x2461; 분자 &lt; 분모면 <b>진분수</b>, 분자 ≥ 분모면 <b>가분수</b>!<br>
                  &#x2462; 단위분수 1/■이 ●개면 ●/■!<br>
                  &#x2463; 빈칸은 <b>분자끼리의 식</b>을 거꾸로 풀면 나와!`,
+    'm42-tri': `&#x2460; 변으로 분류: 두 변 같으면 <b>이등변</b>, 세 변 같으면 <b>정삼각형</b>(세 각 60°)!<br>
+                &#x2461; 각으로 분류: 가장 큰 각이 90°보다 작으면 <b>예각</b>, 90°면 <b>직각</b>, 크면 <b>둔각</b>삼각형!<br>
+                &#x2462; <b>세 각의 합은 언제나 180°</b>!<br>
+                &#x2463; 이등변삼각형은 <b>두 밑각이 같아</b>!`,
     grass: `&#x2460; 곱셈은 <b>일 → 십 → 백</b> 자리 순서로! 받아올림 조심!<br>
             &#x2461; 나눗셈은 반대로 <b>높은 자리부터</b> 나눠!`,
     cave: `&#x2460; 몇십을 곱할 땐 <b>(몇)을 곱하고 0 붙이기</b>! 0을 빠뜨리면 10배 작아져!<br>
@@ -1125,7 +1197,7 @@ function genRaidScenario() {
 const TERA_TYPES = { 1: '기초 연산', 2: '곱셈·나눗셈', 3: '몫과 나머지', 4: '문장제', 5: '각도' };
 // 테라 타입은 지역 난이도를 넘지 않게 (초보 지역에 각도·심화가 튀어나오지 않도록)
 // 단원 모델: 테라는 그 단원 안의 (보통 더 높은) 난이도로 고정 출제. m41-mul=곱셈·나눗셈 난이도 2~4, m41-ang=각도(diff5=각도 라벨).
-const TERA_CANDIDATES = { 'm41-num': [3, 4], 'm41-mul': [2, 3, 4], 'm41-ang': [5], 'm41-move': [3, 4], 'm41-rule': [3, 4], 'm41-bar': [2, 4], 'm42-frac': [2, 3] };
+const TERA_CANDIDATES = { 'm41-num': [3, 4], 'm41-mul': [2, 3, 4], 'm41-ang': [5], 'm41-move': [3, 4], 'm41-rule': [3, 4], 'm41-bar': [2, 4], 'm42-frac': [2, 3], 'm42-tri': [3, 4] };
 
 // 테라 타입 라벨(단원 모델): genQuestion tier에 매인 TERA_TYPES는 곱셈·각도엔 맞지만 큰 수엔 안 맞아
 // 단원별로 그 단원 안 난이도의 의미를 라벨링. engine teraTypeName이 이 함수를 우선 사용(없는 과목은 TERA_TYPES 폴백).
@@ -1136,6 +1208,7 @@ function teraLabel(diff, areaKey) {
     if (a && a.unit === '규칙 찾기') return ({ 3: '대응 관계', 4: '도형 규칙' })[diff] || '규칙';
     if (a && a.unit === '막대그래프') return ({ 2: '차이 구하기', 4: '눈금 읽기' })[diff] || '그래프';
     if (a && a.unit === '분수의 덧셈과 뺄셈') return ({ 2: '분수 덧셈', 3: '분수 뺄셈' })[diff] || '분수';
+    if (a && a.unit === '삼각형') return ({ 3: '내각의 합', 4: '이등변삼각형' })[diff] || '삼각형';
     return (TERA_TYPES && TERA_TYPES[diff]) || '문제';
 }
 
@@ -1247,6 +1320,10 @@ const CATS = [
     ['fracAdd',   '분수 덧셈',    '🏞 분수의 호수'],
     ['fracSub',   '분수 뺄셈',    '🏞 분수의 호수'],
     ['fracFill',  '분수 빈칸',    '🏞 분수의 호수'],
+    ['triSide',   '변 분류',      '🔺 삼각형 신전'],
+    ['triAngle',  '각 분류',      '🔺 삼각형 신전'],
+    ['triSum',    '내각의 합',    '🔺 삼각형 신전'],
+    ['triIso',    '이등변삼각형', '🔺 삼각형 신전'],
     ['multBasic', '곱셈 기초',   '🌿 풀숲 · ⛰ 동굴'],
     ['multAdv',   '곱셈 고급',   '🐉 용의 둥지'],
     ['divBasic',  '나눗셈 기초', '🌿 풀숲 · ⛰ 동굴'],
