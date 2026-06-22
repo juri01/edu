@@ -2,26 +2,26 @@
   "_doc": "사실 검수(§5-2) 박제. 콘텐츠 해시가 바뀌면 verify가 재검수 WARN. 검수 후 `node verify.mjs --bless`로 갱신.",
   "subjects": {
     "math": {
-      "sha": "77d5e07388a63099",
-      "verifiedAt": "2026-06-18",
+      "sha": "c85fc5e6aff2475d",
+      "verifiedAt": "2026-06-22",
       "by": "사람검수",
       "note": ""
     },
     "english": {
       "sha": "a599f25f9c5161c0",
-      "verifiedAt": "2026-06-18",
+      "verifiedAt": "2026-06-22",
       "by": "사람검수",
       "note": ""
     },
     "korean": {
       "sha": "1b6d08ec553f1f42",
-      "verifiedAt": "2026-06-18",
+      "verifiedAt": "2026-06-22",
       "by": "사람검수",
       "note": ""
     },
     "social": {
       "sha": "89b82a1a3fc45f50",
-      "verifiedAt": "2026-06-18",
+      "verifiedAt": "2026-06-22",
       "by": "사람검수",
       "note": ""
     }
