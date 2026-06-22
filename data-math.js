@@ -1239,12 +1239,20 @@ const EVOLVE = {10:{to:11,name:'단데기',cost:12},16:{to:17,name:'피죤',cost
 // save()는 engine.js로 이동 (4게임 공통 — STORE 프리픽스만 위에서 정의).
 
 // ════ VMAX 레이드 보스 (지역 포켓몬을 모두 잡으면 출현) ════
+// 단원별 VMAX 레이드 보스 (P3, 2026-06-22) — 단원 도감을 다 모으면 그 단원의 보스가 출현. id는 4게임 비중복(기존 보스 재사용 + 미사용 전설).
 const RAIDS = {
-    grass:  { id: 12,  name: '버터플',   lv: 45 },
-    cave:   { id: 248, name: '마기라스', lv: 55 },
-    dragon: { id: 384, name: '레쿠쟈',   lv: 70 },
-    angle:  { id: 68,  name: '괴력몬',   lv: 60 },
-    legend: { id: 890, name: '무한다이노', lv: 90 }  // 다이맥스 현상의 근원 — VMAX 보스로 고증 정확
+    'm41-num':  { id: 150, name: '뮤츠',   lv: 60 },
+    'm41-mul':  { id: 384, name: '레쿠쟈', lv: 55 },
+    'm41-ang':  { id: 68,  name: '괴력몬', lv: 55 },
+    'm41-move': { id: 151, name: '뮤',     lv: 60 },
+    'm41-rule': { id: 149, name: '망나뇽', lv: 58 },
+    'm41-bar':  { id: 248, name: '마기라스', lv: 58 },
+    'm42-frac': { id: 146, name: '파이어', lv: 62 },
+    'm42-tri':  { id: 144, name: '프리져', lv: 62 },
+    'm42-dec':  { id: 12,  name: '버터플', lv: 60 },
+    'm42-quad': { id: 376, name: '메타그로스', lv: 65 },
+    'm42-line': { id: 145, name: '썬더',   lv: 62 },
+    'm42-poly': { id: 890, name: '무한다이노', lv: 70 }
 };
 
 
@@ -1358,7 +1366,9 @@ function startRaid(key) {
     game.area = key;
     const area = AREAS[key];
     const boss = RAIDS[key];
-    game.raidSteps = key === 'angle' ? genAngleRaid() : genRaidScenario();
+    // 단원 모델: 그 단원 생성기로 4단계(단원 내 최고 난이도). 구형(tier) 경로는 폴백 유지.
+    game.raidSteps = area.gen ? [0, 1, 2, 3].map(() => area.gen(area.diffMax || 5))
+        : (key === 'angle' ? genAngleRaid() : genRaidScenario());
     game.raidSteps.forEach(s => { if (!s.cat) s.cat = 'word'; });
 
     game.enemy = {

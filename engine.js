@@ -287,7 +287,8 @@ function playSound(kind) {
 }
 
 function raidAvailable(key) {
-    return AREAS[key].pool.every(p => game.caught.has(p.id)) && !game.vmaxCleared.has(key);
+    // RAIDS[key]가 있어야 레이드 가능 — 없으면(레이드 미배정 단원) 일반 인카운터로. 완성 단원 진입 시 startRaid 크래시 방지.
+    return !!(typeof RAIDS !== 'undefined' && RAIDS[key]) && AREAS[key].pool.every(p => game.caught.has(p.id)) && !game.vmaxCleared.has(key);
 }
 
 // 전설 영역 해금 — 전설 외 모든 지역의 VMAX 레이드를 클리어해야 열린다(엔드게임 보상).
@@ -687,9 +688,18 @@ function renderUnitMap() {
     if (!game.curSemester || sems.indexOf(game.curSemester) < 0) game.curSemester = sems[0];
     const cont = $('unitMap'); if (!cont) return;
     const tabs = sems.map(s => `<button class="sem-tab${s === game.curSemester ? ' active' : ''}" onclick="selectSemester('${s}')">${s}</button>`).join('');
+    const bdg = 'font-size:.7rem;font-weight:800;border-radius:6px;padding:1px 6px;margin-top:3px;display:inline-block;';
     const cards = Object.entries(AREAS).filter(([k, a]) => a.semester === game.curSemester).map(([k, a]) => {
+        if (a.legend) { // 학기별 전설 카드 (그 학기 단원 VMAX를 다 깨면 해금)
+            const open = legendUnlocked(k);
+            const need = Object.keys(AREAS).filter(x => AREAS[x].semester === a.semester && !AREAS[x].legend);
+            const done = need.filter(x => game.vmaxCleared.has(x)).length;
+            return `<button class="unit-card${open ? '' : ' locked'}" onclick="enterArea('${k}')"><div class="unit-name">✨ ${a.name || a.unit}</div><div class="unit-prog">${open ? '도전 가능!' : `VMAX ${done}/${need.length}`}</div></button>`;
+        }
         const got = a.pool.filter(p => game.caught.has(p.id)).length;
-        return `<button class="unit-card" onclick="enterArea('${k}')"><div class="unit-name">${a.name || a.unit}</div><div class="unit-prog">${got}/${a.pool.length}마리</div></button>`;
+        const badge = raidAvailable(k) ? `<div style="${bdg}background:#ffe2a8;color:#a25b00;">⚡VMAX 레이드!</div>`
+            : game.vmaxCleared.has(k) ? `<div style="${bdg}background:#d7f0d0;color:#2a7a1e;">VMAX ✓</div>` : '';
+        return `<button class="unit-card" onclick="enterArea('${k}')"><div class="unit-name">${a.name || a.unit}</div><div class="unit-prog">${got}/${a.pool.length}마리</div>${badge}</button>`;
     }).join('');
     cont.innerHTML = `<div class="sem-tabs">${tabs}</div><div class="unit-grid">${cards}</div>`;
 }

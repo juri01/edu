@@ -310,20 +310,21 @@ const EVOLVE = { 152: { to: 153, name: '베이리프', cost: 15 }, 155: { to: 15
 
 // save()는 engine.js로 이동 (4게임 공통 — STORE 프리픽스만 위에서 정의).
 
-// VMAX 레이드 보스 (영역별) — 4게임과 겹치지 않는 전설
+// 단원별 VMAX 레이드 보스 (P3, 2026-06-22) — 단원 도감 완성 시 출현. 4게임 비중복(기존 보스 재사용 + 구 전설 풀 id 재활용).
 const RAIDS = {
-    grass: { id: 249, name: '루기아', lv: 45 },
-    cave: { id: 250, name: '칠색조', lv: 50 },
-    dragon: { id: 245, name: '스이쿤', lv: 60 },
-    angle: { id: 483, name: '디아루가', lv: 70 },
-    legend: { id: 484, name: '펄기아', lv: 90 }
+    's41-map': { id: 249, name: '루기아', lv: 45 },
+    's41-his': { id: 250, name: '칠색조', lv: 48 },
+    's41-gov': { id: 245, name: '스이쿤', lv: 50 },
+    's42-rural': { id: 483, name: '디아루가', lv: 60 },
+    's42-econ': { id: 484, name: '펄기아', lv: 62 },
+    's42-society': { id: 486, name: '레지기가스', lv: 65 }
 };
 
 // ════ VMAX 레이드: 해당 영역 난이도 종합 4문제 (한 문제 = 한 타격) ════
 function startRaid(key) {
     game.area = key;
     const area = AREAS[key], boss = RAIDS[key];
-    game.raidSteps = [0, 1, 2, 3].map(() => prepQ(genQuestion(area.tier)));
+    game.raidSteps = [0, 1, 2, 3].map(() => prepQ(area.gen ? area.gen(area.diffMax || 5) : genQuestion(area.tier)));
     game.enemy = { id: boss.id, name: boss.name, lv: boss.lv, maxHp: 4, hp: 4, raid: true };
     game.hearts = 3; game.missStreak = 0; game.phase = 'question';
     const st = $('battleStage'); st.className = 'battle-stage ' + area.bg;
