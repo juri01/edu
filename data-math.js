@@ -436,6 +436,13 @@ function genQuestion(tier, roll) {
     }
 }
 
+// ── 단원 모델(P1 슬라이스4) 생성기 — 기존 genQuestion 재사용(얇은 래퍼, 콘텐츠 위험 0) ──
+// 단원 내 난이도(diff 1~5)로 호출. genMul=곱셈·나눗셈(어림·문장제 포함, 산술 tier 1~4 매핑),
+// genAngle=각도(tier 5). 전환(4b) 때 단원 지역의 area.gen이 이걸 가리킨다.
+// (각도의 diff별 세분화는 P2 콘텐츠에서 — 지금은 모델 검증용으로 tier5 내부 랜덤을 그대로 쓴다.)
+function genMul(diff) { return genQuestion(Math.max(1, Math.min((diff | 0) || 1, 4))); }
+function genAngle(diff) { return genQuestion(5); }
+
 // ════ 게임 상태 ════
 const game = {
     caught: new Set(JSON.parse(localStorage.getItem(STORE + 'dex') || '[]')),

@@ -336,6 +336,18 @@ function runSubject(key) {
     delete ctx.AREAS.__um;
   } catch (e) { fail++; console.log('  ❌ P1 tierStats 단원별 throw:', e.message); }
 
+  // ── 16) P1 슬라이스4a: 단원 생성기 genMul(산술)·genAngle(각도) — 기존 genQuestion 래퍼 (math만) ──
+  if (key === 'math') try {
+    const arith = new Set(['multBasic', 'divBasic', 'multAdv', 'divAdv', 'inverse', 'word']);
+    let mulOK = true, angOK = true;
+    for (let d = 1; d <= 5; d++) for (let i = 0; i < 30; i++) {
+      const qm = ctx.genMul(d); if (!qm || !arith.has(qm.cat)) mulOK = false;
+      const qa = ctx.genAngle(d); if (!qa || qa.cat !== 'angle') angOK = false;
+    }
+    ok(mulOK, 'P1-4a: genMul은 산술 단원(곱셈·나눗셈, 각도 아님)만 출제');
+    ok(angOK, 'P1-4a: genAngle은 각도 단원만 출제');
+  } catch (e) { fail++; console.log('  ❌ P1-4a 단원 생성기 throw:', e.message); }
+
   // ── 12) 유창성(자동화): 느린 정답은 박스 승급 보류, 비대상 유형은 느려도 승급 (math만) ──
   if (key === 'math') try {
     const T = ctx.todayNum();

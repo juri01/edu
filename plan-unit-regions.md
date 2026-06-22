@@ -62,7 +62,9 @@ AREAS = {
 1. ✅ **엔진 단원 디스패치**(2026-06-22): `weightedQuestion`이 `AREAS[game.area].gen`이 있으면 그 단원 생성기로 출제, `effectiveTier`가 `area.diffMax`로 단원 내 난이도 클램프. 합성 지역으로 headless 검증, 실제 4게임 무변.
 2. ✅ **엔진 2단 맵 UI**(2026-06-22): `updateMapUI`가 `semester` 있으면 `renderUnitMap`(학기 탭 + 그 학기 단원 카드, `selectSemester` 전환)으로 동적 렌더, 없으면 기존 하드코딩 맵. `#unitMap` 컨테이너에 그림. engine.css에 스타일. 합성 지역으로 headless 검증, 실제 게임 무변.
 3. ✅ **tierStats 단원별 재정의**(2026-06-22): `markTier`가 단원 지역에선 '단원명 난이도'로 키잉(난이도가 단원마다 의미 다름), 단원 아니면 기존 숫자 키 유지(대시보드 호환). 전설(학기별)은 전설 지역 키·레이드 등 실데이터 형태에 강하게 묶여 **슬라이스4로 이동**(추측 구현 시 재작업 위험).
-4. ⬜ 수학 데이터 이주(곱셈나눗셈·각도 2단원으로 모델 검증, `#unitMap` 컨테이너 HTML 추가) **+ 전설 학기별** + 대시보드 단원별 표시 → 이후 P2가 단원 채움.
+4. 수학 데이터 이주(곱셈나눗셈·각도 2단원) — 전환이 원자적(semester 붙는 순간 전 단원 경로 활성)이라 둘로 나눔:
+   - 4a. ✅ **단원 생성기**(2026-06-22): `genMul(diff)`=산술(곱셈·나눗셈, genQuestion tier1~4 래퍼)·`genAngle(diff)`=각도(tier5 래퍼). 기존 genQuestion 재사용이라 콘텐츠 위험 0. headless 검증, 수학은 아직 tier 모드(미전환). ⚠️ 4b에서 가동 시 genAngle의 diff별 세분화·난이도 매핑은 §9 검수 대상.
+   - 4b. ⬜ **전환**: math AREAS를 단원 구조(semester/unit/gen/diffMax/tier/pool)로 + `#unitMap` HTML + 전설 학기별(legendUnlocked 학기 인식) + 대시보드 단원별 표시 + 포켓몬 재배분. 이때 게임에서 2단 맵 실제 가동.
 
 ## 진행 로그
 - 2026-06-18: 계획 수립, 결정 3건 확정. P0(교육과정 추출) 완료.
