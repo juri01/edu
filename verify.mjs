@@ -60,6 +60,8 @@ const ENGINE_FUNCS = [
   'welcomeGreeting',
   // 세션 요약 리포트(SESS-SUMMARY, 2026-06-23) — 맵 복귀 시 누적≥3이면 1회 "오늘 한 만큼". 런타임 카운터·무압박.
   'sessionState','sessionSummary','maybeSessionSummary',
+  // 복습 정착도 시각화(REVIEW-VIZ, 2026-06-23) — Leitner 박스→성장 단계. 맵 배너 한 줄(대시보드는 독립 매핑).
+  'reviewBoxStage','reviewGrowthSummary',
   // 동기 절벽 대응(2026-06-23) — 스트릭 용서·내일 예고·수집 이정표. engine.js 단일 소스(4게임 자동).
   'tomorrowTeaser','catchMilestone',
   // 보상-학습 재정렬(2026-06-23) — 분할 완료 공용 헬퍼(막다른 길 해소). 숙달콤보는 resolveAnswer 내.

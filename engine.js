@@ -693,6 +693,8 @@ function updateMapUI() {
         + (_rg ? ((d.reviewMissionDone || _rd >= _rg)
                   ? `<br>🔁 오늘의 복습 완료! 👏`
                   : `<br>🔁 오늘의 복습 <b>${_rd}/${_rg}</b> — 아무 사냥터나 가면 약점부터 나와!`) : '')
+        // 복습 정착도(REVIEW-VIZ): 유형별 Leitner 박스를 성장 단계로 한 줄 요약(낮은 박스=새싹·높은 박스=정착)
+        + (() => { const g = reviewGrowthSummary(); return g ? `<br>🌳 복습 정착도: ${g}` : ''; })()
         // 엔드게임: 도감을 거의 다 모으면 '반짝이 도감'을 새 목표로 제시(콘텐츠 절벽 완화)
         + (_total > 0 && _caught >= _total * 0.8
             ? `<br>✨ 반짝이 도감 <b>${game.shinySet.size}/${_total}</b> — 다 모으면 진정한 마스터!`
@@ -1092,6 +1094,27 @@ function reviewPriority(cat) {
 function reviewDueCount() {
     const t = todayNum();
     return Object.values(reviewState()).filter(r => r && r.due <= t).length;
+}
+
+// ════ 복습 정착도 시각화(REVIEW-VIZ, 2026-06-23) — Leitner 박스를 '성장 단계'로 보여 자기조절학습 강화 ════
+// 박스(0~4) → 성장 단계. 낮을수록 아직 약함(자주 복습), 높을수록 정착. dashboard.html이 같은 매핑을 독립 보유(부모 화면).
+const REVIEW_STAGES = [
+    { max: 1,  key: 'sprout',  label: '🌱 새싹',      color: 'var(--hp-red)' },    // box 0~1: 아직 약함(자주 복습)
+    { max: 3,  key: 'growing', label: '🌿 자라는 중', color: 'var(--hp-yellow)' }, // box 2~3: 익히는 중
+    { max: 99, key: 'rooted',  label: '🌳 정착',      color: 'var(--hp-green)' },  // box 4: 튼튼히 정착
+];
+function reviewBoxStage(box) {
+    const b = Math.max(0, box || 0);
+    return REVIEW_STAGES.find(s => b <= s.max) || REVIEW_STAGES[REVIEW_STAGES.length - 1];
+}
+// 맵 배너 한 줄 요약 — 단계별 유형 수(0인 단계는 생략). 복습 기록 없으면 빈 문자열.
+function reviewGrowthSummary() {
+    const R = reviewState();
+    const cnt = { sprout: 0, growing: 0, rooted: 0 };
+    let any = false;
+    for (const k in R) { const r = R[k]; if (!r) continue; any = true; cnt[reviewBoxStage(r.box).key]++; }
+    if (!any) return '';
+    return REVIEW_STAGES.filter(s => cnt[s.key]).map(s => `${s.label} <b>${cnt[s.key]}</b>`).join(' · ');
 }
 
 // ════ 급소(약점 정복) — 자주 틀리던 유형을 첫 시도에 맞히면 포획률↑+돌(데미지 아님, 페이싱/연습량 보존) ════
