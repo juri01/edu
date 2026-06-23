@@ -47,46 +47,8 @@
                 </div>
                 <div id="dailyBanner" class="daily-banner"></div>
             </div>
-            <div class="area-card area-grass" onclick="enterArea('grass')">
-                <div class="area-icon">&#x1F33F;</div>
-                <div>
-                    <div class="area-name">단어의 풀숲 <span class="vmax-badge" id="vmaxBadge_grass" style="display:none;"></span></div>
-                    <div class="area-desc">기초 단어 &middot; 그림·듣기로 뜻 익히기</div>
-                </div>
-                <div class="area-preview" id="previewGrass"></div>
-            </div>
-            <div class="area-card area-cave" onclick="enterArea('cave')">
-                <div class="area-icon">&#x26F0;</div>
-                <div>
-                    <div class="area-name">스펠링 동굴 <span class="vmax-badge" id="vmaxBadge_cave" style="display:none;"></span></div>
-                    <div class="area-desc">단어 철자 쓰기 &middot; 듣고 받아쓰기</div>
-                </div>
-                <div class="area-preview" id="previewCave"></div>
-            </div>
-            <div class="area-card area-dragon" onclick="enterArea('dragon')">
-                <div class="area-icon">&#x1F409;</div>
-                <div>
-                    <div class="area-name">회화의 둥지 <span class="vmax-badge" id="vmaxBadge_dragon" style="display:none;"></span></div>
-                    <div class="area-desc">인사·질문·대답 &middot; 대화 완성하기</div>
-                </div>
-                <div class="area-preview" id="previewDragon"></div>
-            </div>
-            <div class="area-card area-dojo" onclick="enterArea('angle')">
-                <div class="area-icon">&#x1F94B;</div>
-                <div>
-                    <div class="area-name">문장의 도장 <span class="vmax-badge" id="vmaxBadge_angle" style="display:none;"></span></div>
-                    <div class="area-desc">빈칸 채우기 &middot; 바른 어순 고르기</div>
-                </div>
-                <div class="area-preview" id="previewAngle"></div>
-            </div>
-            <div class="area-card area-legend" id="legendCard" onclick="enterArea('legend')" data-lockmsg="모든 지역 VMAX 레이드를 깨면 열려요!">
-                <div class="area-icon">&#x2728;</div>
-                <div>
-                    <div class="area-name">전설의 제단 <span class="vmax-badge" id="vmaxBadge_legend" style="display:none;"></span></div>
-                    <div class="area-desc">듣기 종합 보스 &middot; 전설의 포켓몬!</div>
-                </div>
-                <div class="area-preview" id="previewLegend"></div>
-            </div>
+            <!-- 배지 루트(BADGE_ROUTE 영어 파일럿): 지역을 '여정 루트 + 숙달 배지'로 엔진(renderBadgeRoute)이 동적 렌더 -->
+            <div id="unitMap"></div>
             <div class="area-card area-school" onclick="openSchool()">
                 <div class="area-icon">&#x1F3EB;</div>
                 <div>

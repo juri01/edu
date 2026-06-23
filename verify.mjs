@@ -86,6 +86,8 @@ const ENGINE_FUNCS = [
   'stampDays','stampCount','recordStamp','rewardMilestones','rewardGiven','rewardRoadmapLine',
   // 아이용 도장판(2026-06-23) — 모은 도장+다음 보상까지 시각화. 4게임 맵의 🎟️ 도장판 버튼(goStamps).
   'rewardEntries','renderStampBoard','goStamps',
+  // 배지 루트(2026-06-23 영어 파일럿) — 스킬 과목 맵을 '여정 루트+숙달 배지'로. 과목 플래그 BADGE_ROUTE로 켬(engine 단일 소스).
+  'areaBadgeState','renderBadgeRoute',
 ];
 
 // ── 결과 수집 ──────────────────────────────────────────────

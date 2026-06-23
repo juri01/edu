@@ -829,6 +829,8 @@ function updateMapUI() {
         + (() => { const w = weakCatLabels(3); return w.length ? `<br>💥 급소 찬스: <b>${w.join('·')}</b> — 맞히면 포획률 ↑!` : ''; })();
     $('trainerRank').textContent = trainerRank() + (hasMegaStone() ? ' 💎' : '');
     $('trainerCatches').textContent = game.caught.size + '마리';
+    // 배지 루트(BADGE_ROUTE, 영어 파일럿): 단원이 아닌 스킬 과목은 '여정 루트 + 숙달 배지' 동적 맵. semester 검사보다 먼저(영어는 semester 없음).
+    if (typeof BADGE_ROUTE !== 'undefined' && BADGE_ROUTE) { renderBadgeRoute(); return; }
     // 단원 모델(P1, 이중 모드): 지역에 semester가 있으면 동적 2단 맵(학기→단원). 없으면 아래 기존 하드코딩 미리보기.
     if (Object.values(AREAS).some(a => a.semester)) { renderUnitMap(); return; }
     // 지역 미리보기 스프라이트 (잡은 건 컬러, 못 잡은 건 실루엣)
@@ -894,6 +896,59 @@ function renderUnitMap() {
     cont.innerHTML = `<div class="sem-tabs">${tabs}</div>${cards}`;
 }
 function selectSemester(s) { game.curSemester = s; renderUnitMap(); }
+
+// 배지 루트(BADGE_ROUTE, 영어 파일럿 2026-06-23) — 단원으로 나누기 힘든 스킬 과목을 '연결된 여정 루트 + 영역별 숙달 배지'로.
+// 소프트 진행: 모든 노드 입장 가능(약점 우선 SRS 그대로), 화살표=추천 순서·배지=숙달 목표만. 하드 잠금 아님.
+// 영역↔tier(1:1)라 숙달 신호 = tierStats[tier] 첫시도 정답률(정착=정답률≥0.8·표본≥8). 전설은 종합 보스라 VMAX 클리어를 배지로.
+function areaBadgeState(key) {
+    const a = (typeof AREAS !== 'undefined') && AREAS[key]; if (!a) return 'none';
+    if (a.legend || key === 'legend') return (legendUnlocked(key) && game.vmaxCleared.has(key)) ? 'badge' : (legendUnlocked(key) ? 'learning' : 'locked');
+    const s = tierStatsState()[String(a.tier)] || { c: 0, t: 0 };
+    if (s.t >= 8 && s.c / s.t >= 0.8) return 'badge';
+    return s.t > 0 ? 'learning' : 'none';
+}
+function renderBadgeRoute() {
+    const cont = $('unitMap'); if (!cont) return;
+    const ICON = { 'bg-grass': '🌿', 'bg-cave': '⛰️', 'bg-dragon': '🐉', 'bg-dojo': '🥋', 'bg-legend': '✨' };
+    const MARK = { badge: '🥇', learning: '🌱', none: '⚪', locked: '🔒' };
+    const areaCls = bg => 'area-' + String(bg || 'bg-grass').replace('bg-', '');
+    const preview = a => a.pool.slice(0, 3).map(p =>
+        `<img class="pixel-sprite" src="${SPRITE}${p.id}.png" style="${game.caught.has(p.id) ? '' : 'filter:brightness(0) opacity(0.4);'}" alt="">`).join('');
+    const ordered = Object.entries(AREAS).sort((x, y) => (x[1].tier || 0) - (y[1].tier || 0));
+    const nextEntry = ordered.find(([k]) => areaBadgeState(k) !== 'badge');
+    const nextKey = nextEntry ? nextEntry[0] : null;
+    let badges = 0;
+    const nodes = ordered.map(([k, a], i) => {
+        const st = areaBadgeState(k); if (st === 'badge') badges++;
+        const s = tierStatsState()[String(a.tier)] || { c: 0, t: 0 };
+        const pct = s.t ? Math.round(s.c / s.t * 100) : 0;
+        const isNext = k === nextKey;
+        let desc;
+        if (st === 'locked') {
+            const need = Object.keys(AREAS).filter(x => x !== k && !AREAS[x].legend && x !== 'legend');
+            const done = need.filter(x => game.vmaxCleared.has(x)).length;
+            desc = `🔒 ${need.length}개 영역 정복하면 열려 (${done}/${need.length})`;
+        } else if (st === 'badge') desc = `🥇 정착!${s.t ? ` (정답률 ${pct}%)` : ''}`;
+        else if (st === 'learning') desc = `🌱 배우는 중${s.t ? ` (정답률 ${pct}%)` : ''}`;
+        else desc = '아직 시작 안 했어';
+        const link = i < ordered.length - 1 ? '<div class="route-link">┃</div>' : '';
+        return `<div class="area-card ${areaCls(a.bg)} route-node${isNext ? ' route-next' : ''}" onclick="enterArea('${k}')">`
+            + `<div class="route-mark">${MARK[st]}</div>`
+            + `<div class="area-icon">${ICON[a.bg] || '📘'}</div>`
+            + `<div><div class="area-name">${a.name}${isNext ? ' <span class="route-goal">👉 다음 목표</span>' : ''}</div><div class="area-desc">${desc}</div></div>`
+            + `<div class="area-preview">${preview(a)}</div></div>${link}`;
+    }).join('');
+    const header = `<div class="route-head">🏅 배지 <b>${badges}/${ordered.length}</b>`
+        + (nextKey ? ` · 다음 목표 → <b>${AREAS[nextKey].name}</b>` : ' · 전부 정착! 🏆') + '</div>';
+    const css = '<style>'
+        + '.route-head{text-align:center;font-weight:800;margin:6px 0 10px;font-size:.95rem;}'
+        + '.route-mark{flex-shrink:0;width:1.5em;text-align:center;font-size:1.3rem;line-height:1;}'
+        + '.route-goal{font-size:.72rem;color:#1565c0;font-weight:800;}'
+        + '.route-next{outline:3px solid #1565c0;outline-offset:2px;}'
+        + '.route-link{text-align:center;color:#9bb;line-height:.6;font-size:1.1rem;margin:1px 0;}'
+        + '</style>';
+    cont.innerHTML = css + header + nodes;
+}
 
 // 후보 3개를 뽑아 복습 우선순위(reviewPriority: 복습 due 지배 + 약한 유형 가산)가 가장 높은 문제를 낸다.
 // 가끔(20%)은 순수 랜덤으로 다양성을 남긴다. 4게임 공통(social도 이 함수를 호출).

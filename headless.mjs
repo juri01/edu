@@ -263,6 +263,22 @@ function runSubject(key) {
     ok(dboard.includes('작은 선물'), '도장판: 부모 미설정 시 기본 상품명 표시(라벨 안 빔)');
   } catch (e) { fail++; console.log('  ❌ 실물 보상 도장 throw:', e.message); }
 
+  // ── 6c) 배지 루트(영어 파일럿): 영역↔tier 숙달 배지 판정 + 루트 렌더(소프트 진행) ──
+  if (key === 'english') try {
+    G().tierStats = { '1': { c: 9, t: 10 }, '2': { c: 3, t: 10 }, '3': { c: 0, t: 0 } };
+    G().vmaxCleared = new Set();
+    ok(ctx.areaBadgeState('grass') === 'badge', '배지: tier1 정답률90%·표본10 → 정착(배지)');
+    ok(ctx.areaBadgeState('cave') === 'learning', '배지: tier2 정답률30% → 배우는 중');
+    ok(ctx.areaBadgeState('dragon') === 'none', '배지: tier3 표본0 → 아직');
+    ok(ctx.areaBadgeState('legend') === 'locked', '배지: 전설은 영역 정복 전 잠김');
+    G().tierStats['1'] = { c: 1, t: 10 };
+    ok(ctx.areaBadgeState('grass') === 'learning', '배지: 정답률 낮아지면 배지 해제(자기조절)');
+    ctx.renderBadgeRoute();
+    const rb = (els.unitMap && els.unitMap.innerHTML) || '';
+    ok(/배지 <b>0\//.test(rb), '배지 루트: 헤더에 배지 수 표시');
+    ok(rb.includes('다음 목표'), '배지 루트: 다음 목표 안내(소프트 진행)');
+  } catch (e) { fail++; console.log('  ❌ 배지 루트 throw:', e.message); }
+
   // ── 7-0) 난이도(tier) 보정: markTier가 _tier·첫시도 기준으로 tier별 정답률 누적 ──
   // (단원 키잉은 블록15에서 별도 검증 — 여기선 비단원 지역으로 고정해 숫자 키 경로를 검증)
   try {
