@@ -59,6 +59,11 @@ footer a{color:var(--accent);}
     <div class="intro">집 PC의 로컬 게임 기록을 그대로 보여줍니다. 출석·오늘의 미션·도감 수집·단원별 이해도(정답률)·<b>오늘 복습이 필요한 영역(🔁)</b>을 한눈에. 아이 기록과 글은 이 PC에만 있습니다.</div>
     <div class="grid" id="grid"></div>
     <section class="card" style="margin-top:14px;">
+        <h2>🎁 실물 보상</h2>
+        <div class="note">아이가 <b>오늘의 미션(정답 12개)을 다 푼 날</b>마다 미션 도장 1개가 쌓여요 (단순 접속이 아니라 그날 할당량을 끝내야 1개 · 하루 1개·과목 무관 — 어느 과목이든 미션을 끝내면 그날 1개). 정한 도장 수에 닿으면 실물 보상을 챙겨 주세요. 목록과 도장 수는 자유롭게 바꿀 수 있어요.</div>
+        <div id="rewards"></div>
+    </section>
+    <section class="card" style="margin-top:14px;">
         <h2>💾 데이터 백업</h2>
         <div class="note" id="backupStatus">백업 상태 확인 중…</div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;">
@@ -250,6 +255,74 @@ function gameFile(key){ return { math:'pokemon-math-catch.html', social:'social-
 function render() {
     document.getElementById('today').textContent = todayKey() + ' 기준';
     document.getElementById('grid').innerHTML = GAMES.map(card).join('');
+    renderRewards();
+}
+
+// ── 실물 보상(도장) ─────────────────────────────────────
+// 전역 키 edu:stamps({days:[...]}) / edu:rewards({list:[{at,label}],given:[at,...]}) — engine.js와 동일 스키마.
+// 도장 적립은 게임(engine.js)만, 대시보드는 누적 표시 + 보상 목록 편집 + 지급(redeem) 기록.
+const REWARD_DEFAULTS = [
+    { at: 10, label: '작은 선물 (간식·스티커 등)' },
+    { at: 25, label: '중간 선물' },
+    { at: 50, label: '큰 선물' },
+];
+function stampCount() {
+    try { const s = JSON.parse(localStorage.getItem('edu:stamps')); return (s && Array.isArray(s.days)) ? s.days.length : 0; }
+    catch (e) { return 0; }
+}
+function loadRewards() {
+    try { const r = JSON.parse(localStorage.getItem('edu:rewards'));
+          if (r && Array.isArray(r.list)) return { list: r.list, given: Array.isArray(r.given) ? r.given.map(Number) : [] }; }
+    catch (e) {}
+    return { list: REWARD_DEFAULTS.map(x => ({ ...x })), given: [] };
+}
+function persistRewards(r) { localStorage.setItem('edu:rewards', JSON.stringify(r)); autoBackup(); }
+function saveRewards(r) { persistRewards(r); renderRewards(); }
+function giveReward(at) { const r = loadRewards(); if (!r.given.includes(at)) r.given.push(at); saveRewards(r); }
+function ungiveReward(at) { const r = loadRewards(); r.given = r.given.filter(x => x !== at); saveRewards(r); }
+function addReward() { const r = loadRewards(); r.list.push({ at: 0, label: '' }); saveRewards(r); }
+function removeReward(i) { const r = loadRewards(); r.list.splice(i, 1); saveRewards(r); }
+function editReward(i, field, val) {
+    const r = loadRewards();
+    if (!r.list[i]) return;
+    if (field === 'at') r.list[i].at = Math.max(0, parseInt(val, 10) || 0);
+    else r.list[i].label = val;
+    persistRewards(r); // 입력 포커스 유지 위해 여기선 저장만 — at 변경 시 onchange가 renderRewards 호출
+}
+function renderRewards() {
+    const el = document.getElementById('rewards');
+    if (!el) return;
+    const count = stampCount();
+    const r = loadRewards();
+    const sorted = r.list.slice().filter(x => +x.at > 0).sort((a, b) => a.at - b.at);
+    const due = sorted.filter(x => count >= +x.at && !r.given.includes(+x.at));
+    const dueHtml = due.length
+        ? `<div style="background:#fff7e6;border:1.5px solid #ffd591;border-radius:10px;padding:10px 12px;margin:10px 0;">`
+          + due.map(x => `<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:4px 0;flex-wrap:wrap;">
+              <span>🎁 <b>${esc(x.label || '보상')}</b> — 도장 ${x.at}개 달성! 지급할 차례예요.</span>
+              <button class="refresh" onclick="giveReward(${+x.at})">✅ 지급 완료</button></div>`).join('')
+          + `</div>`
+        : '';
+    const next = sorted.find(x => +x.at > count);
+    const nextHtml = next
+        ? `<div class="note">다음 보상까지 도장 <b>${next.at - count}</b>개 — 「${esc(next.label || '보상')}」</div>`
+        : (sorted.length ? `<div class="note">설정한 보상을 모두 달성했어요 🏆</div>` : '<div class="note">아직 설정한 보상이 없어요. 아래에서 추가해 주세요.</div>');
+    const rows = r.list.map((x, i) => {
+        const given = +x.at > 0 && r.given.includes(+x.at);
+        return `<div style="display:flex;align-items:center;gap:8px;padding:5px 0;flex-wrap:wrap;">
+            <input type="number" min="1" value="${x.at || ''}" style="width:64px;padding:5px;border:1.5px solid var(--line);border-radius:7px;" onchange="editReward(${i},'at',this.value);renderRewards()">
+            <span style="color:#778;">도장</span>
+            <input type="text" value="${esc(x.label || '')}" placeholder="보상 내용(예: 아이스크림)" style="flex:1;min-width:140px;padding:5px;border:1.5px solid var(--line);border-radius:7px;" onchange="editReward(${i},'label',this.value)">
+            ${given ? `<button class="refresh" title="지급 취소" onclick="ungiveReward(${+x.at})">✅ 지급됨</button>` : ''}
+            <button class="refresh" onclick="removeReward(${i})">🗑️</button>
+        </div>`;
+    }).join('');
+    el.innerHTML = `
+        <div style="font-size:1.5rem;font-weight:800;margin:8px 0;">🎟️ 모은 도장 ${count}개</div>
+        ${dueHtml}
+        ${nextHtml}
+        <div style="margin-top:12px;">${rows}</div>
+        <button class="refresh" style="margin-top:8px;" onclick="addReward()">＋ 보상 추가</button>`;
 }
 
 // ── 데이터 백업/복원 ──────────────────────────────────────

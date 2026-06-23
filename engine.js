@@ -268,6 +268,119 @@ function flee() {
     setTimeout(goMap, 700);
 }
 
+// ── 실물 보상 도장 (4게임 공유 · 전역 저장) ──
+// 단순 출석이 아니라 '오늘의 미션(정답 DAILY_TARGET개) 완료'한 날만 도장 1개 — 하루 통합 1개(과목 무관, 날짜 dedup).
+// 과목 프리픽스(STORE)가 아닌 전역 키에 저장해 4게임이 같은 도장통을 공유한다(그래서 save()가 아니라 recordStamp 전용 경로).
+// 부모는 dashboard.html에서 보상 목록(REWARD_DEFAULTS 기본)을 편집하고 지급(redeem) 기록을 남긴다. /backup이 전역 키도 자동 포함.
+const STAMP_KEY = 'edu:stamps';       // {days:[YMD,...]} — 누적 도장 = days.length
+const REWARD_KEY = 'edu:rewards';     // {list:[{at,label}], given:[at,...]} — 부모 편집/지급 기록(대시보드)
+// 기본 보상(부모가 대시보드에서 아직 안 정했을 때). 라벨도 함께 둬서 아이 도장판에 상품명이 비지 않게 — 대시보드 기본값과 동일 유지.
+const REWARD_DEFAULT_LIST = [
+    { at: 10, label: '작은 선물 (간식·스티커 등)' },
+    { at: 25, label: '중간 선물' },
+    { at: 50, label: '큰 선물' },
+];
+const REWARD_DEFAULTS = REWARD_DEFAULT_LIST.map(x => x.at); // 마일스톤 수만 [10,25,50] (rewardMilestones 호환)
+
+function stampDays() {
+    try { const s = JSON.parse(localStorage.getItem(STAMP_KEY)); return (s && Array.isArray(s.days)) ? s.days : []; }
+    catch (e) { return []; }
+}
+function stampCount() { return stampDays().length; }
+// 오늘의 미션 완료 시 1회 호출 — 오늘 날짜가 없으면 도장 1개 적립. 다른 과목이 오늘 먼저 완료했으면 false(하루 1개).
+function recordStamp() {
+    const t = todayKey();
+    const days = stampDays();
+    if (days.includes(t)) return false;
+    days.push(t);
+    try { localStorage.setItem(STAMP_KEY, JSON.stringify({ days })); } catch (e) {}
+    return true;
+}
+// 부모가 정한 마일스톤(도장 수) 오름차순. 없으면 기본값.
+function rewardMilestones() {
+    try { const r = JSON.parse(localStorage.getItem(REWARD_KEY));
+          if (r && Array.isArray(r.list) && r.list.length)
+              return r.list.map(x => +x.at).filter(n => n > 0).sort((a, b) => a - b); }
+    catch (e) {}
+    return REWARD_DEFAULTS.slice();
+}
+function rewardGiven() {
+    try { const r = JSON.parse(localStorage.getItem(REWARD_KEY)); return (r && Array.isArray(r.given)) ? r.given.map(Number) : []; }
+    catch (e) { return []; }
+}
+// 아이용 로드맵 한 줄: 받을 차례 / 다음 보상까지 도장 N개 / 전부 달성.
+function rewardRoadmapLine() {
+    const count = stampCount();
+    const ats = rewardMilestones();
+    if (!ats.length) return '';
+    const given = rewardGiven();
+    if (ats.some(a => count >= a && !given.includes(a))) return `🎁 <b>실물 보상 받을 차례!</b> 부모님께 보여줘 (도장 ${count}개 달성)`;
+    const next = ats.find(a => a > count);
+    if (next != null) return `🎁 실물 보상까지 도장 <b>${next - count}</b>개! (모은 도장 ${count}개)`;
+    return `🎁 실물 보상 전부 달성! 대단해 🏆 (도장 ${count}개)`;
+}
+// 도장판/대시보드 공용: 마일스톤+라벨+지급여부를 오름차순으로. 부모 미설정 시 기본 마일스톤(라벨 없음).
+function rewardEntries() {
+    let list = null, given = [];
+    try { const r = JSON.parse(localStorage.getItem(REWARD_KEY));
+          if (r && Array.isArray(r.list)) { list = r.list; given = Array.isArray(r.given) ? r.given.map(Number) : []; } }
+    catch (e) {}
+    if (!list || !list.length) list = REWARD_DEFAULT_LIST.map(x => ({ ...x }));
+    return list.map(x => ({ at: +x.at, label: x.label || '', given: given.includes(+x.at) }))
+               .filter(x => x.at > 0).sort((a, b) => a.at - b.at);
+}
+// 아이용 도장판 — '진짜 도장판' 느낌이 핵심: 동그란 칸에 빨간 인장(★)이 꾹 찍힌다(오늘 받은 건 찍히는 연출).
+// 빈 칸=점선 동그라미, 보상 칸=🎁 표시. 읽기 전용(편집·지급은 부모 대시보드). CSS는 innerHTML 내 <style>로(외부 의존 0).
+function renderStampBoard() {
+    const el = $('stampBoard'); if (!el) return;
+    const esc = s => String(s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+    const count = stampCount();
+    const entries = rewardEntries();
+    const next = entries.find(e => e.at > count) || null;
+    // 카드는 '이번 목표 칸'까지만 채워 동기를 모음(다음 보상=한 장 완성). 보상 다 모았으면 마지막 마일스톤까지.
+    const cap = Math.max(next ? next.at : (entries.length ? entries[entries.length - 1].at : count), count, 1);
+    const goalAts = new Set(entries.map(e => e.at)); // 어느 칸이 보상 지점인지
+    let slots = '';
+    for (let i = 0; i < cap; i++) {
+        const n = i + 1, stamped = i < count, isGoal = goalAts.has(n);
+        const fresh = stamped && i === count - 1;      // 가장 최근 도장 → '쾅' 찍히는 연출
+        const rot = ((i * 37) % 11) - 5;               // 결정적 -5~+5도(손도장처럼 살짝 삐뚤)
+        slots += stamped
+            ? `<div class="stamp-slot stamped${fresh ? ' stamp-fresh' : ''}" style="--rot:${rot}deg;"><span class="stamp-seal">★</span>${isGoal ? '<span class="stamp-goal">🎁</span>' : ''}</div>`
+            : `<div class="stamp-slot empty">${isGoal ? '<span class="slot-goal">🎁</span>' : `<span class="slot-num">${n}</span>`}</div>`;
+    }
+    const head = `<div style="font-size:1.4rem; font-weight:900; text-align:center; margin:4px 0;">미션 도장 <span style="color:#e3350d;">${count}</span>개 모았어!</div>`
+        + `<div style="text-align:center; font-size:.82rem; color:#888; margin-bottom:2px;">🎯 오늘의 미션(정답 ${DAILY_TARGET}개)을 다 풀면 도장 1개!</div>`;
+    const goal = next
+        ? `<div style="text-align:center; font-weight:800; margin:6px 0;">🎁 이 도장판을 다 채우면 <b>${next.at - count}</b>개 뒤 보상!${next.label ? ' — ' + esc(next.label) : ''}</div>`
+        : (entries.length ? `<div style="text-align:center; font-weight:800; margin:6px 0;">🏆 보상을 모두 모았어! 대단해!</div>` : '');
+    const card = `<div class="stamp-card">${slots}</div>`;
+    const rows = entries.map(e => {
+        const reached = count >= e.at;
+        const icon = e.given ? '✅' : (reached ? '🎁' : '🔒');
+        const tail = e.given ? '받음' : (reached ? '받을 차례! 부모님께 보여줘' : `도장 ${e.at - count}개 더`);
+        return `<div style="padding:4px 2px; border-bottom:1px solid #eee;">${icon} <b>${e.at}개</b>${e.label ? ' — ' + esc(e.label) : ''} <span style="color:#888; font-size:.85rem;">· ${tail}</span></div>`;
+    }).join('');
+    const css = `<style>
+      .stamp-card{display:flex;flex-wrap:wrap;gap:9px;justify-content:center;padding:14px;margin:10px auto;max-width:420px;
+        background:repeating-linear-gradient(45deg,#fffdf5,#fffdf5 14px,#fdf7e6 14px,#fdf7e6 28px);
+        border:2px dashed #e0c9a0;border-radius:14px;}
+      .stamp-slot{width:52px;height:52px;border-radius:50%;display:flex;align-items:center;justify-content:center;position:relative;}
+      .stamp-slot.empty{border:2px dashed #d8d2c4;}
+      .stamp-slot.empty .slot-num{color:#cdc6b6;font-weight:700;font-size:.95rem;}
+      .stamp-slot.empty .slot-goal{font-size:1.5rem;opacity:.5;}
+      .stamp-seal{display:flex;align-items:center;justify-content:center;width:48px;height:48px;border-radius:50%;
+        border:3px solid #e3350d;color:#e3350d;font-size:1.6rem;font-weight:900;line-height:1;
+        transform:rotate(var(--rot));opacity:.92;box-shadow:inset 0 0 0 2px rgba(227,53,13,.28);
+        background:radial-gradient(circle,rgba(227,53,13,.12),transparent 72%);text-shadow:0 0 1px rgba(227,53,13,.5);}
+      .stamp-goal{position:absolute;top:-9px;right:-7px;font-size:1rem;}
+      @keyframes stampPop{0%{transform:scale(2.6) rotate(var(--rot));opacity:0;}55%{transform:scale(.82) rotate(var(--rot));opacity:1;}100%{transform:scale(1) rotate(var(--rot));opacity:.92;}}
+      .stamp-fresh .stamp-seal{animation:stampPop .5s cubic-bezier(.3,1.4,.5,1) both;}
+    </style>`;
+    el.innerHTML = css + head + goal + card + (rows ? `<div style="margin-top:8px;">${rows}</div>`
+        : `<div style="text-align:center; color:#888; margin-top:8px;">아직 정한 보상이 없어요. 부모님께 보상을 정해 달라고 해 보자!</div>`);
+}
+
 function gainProgress() {
     if (game.daily && !game.daily.done) {
         game.dust = (game.dust || 0) + 1; // 진화의 돌는 하루 미션 분량까지만 (몰아치기 방지 → 진화는 여러 날에 걸쳐)
@@ -275,7 +388,8 @@ function gainProgress() {
         if (game.daily.count >= game.daily.target) {
             game.daily.done = true;
             game.dust += 10;
-            toast(`🎯 <b>오늘의 미션 완료!</b><br><span style="font-size:0.85rem;">진화의 돌 +10 🔮 · 오늘은 이로치(반짝이) 확률 UP!<br>🔮 ${tomorrowTeaser()}</span>`);
+            const gotStamp = recordStamp(); // 실물 보상 도장 1개(하루 통합·과목 무관 dedup)
+            toast(`🎯 <b>오늘의 미션 완료!</b><br><span style="font-size:0.85rem;">진화의 돌 +10 🔮${gotStamp ? ' · 미션 도장 1개 🎟️' : ''} · 오늘은 이로치(반짝이) 확률 UP!<br>🔮 ${tomorrowTeaser()}</span>`);
         }
     }
     save();
@@ -298,6 +412,8 @@ function goMap() {
 function goTitle() { showScreen('titleScreen'); }
 
 function goTrainer() { renderTrainer(); showScreen('trainerScreen'); }
+
+function goStamps() { renderStampBoard(); showScreen('stampScreen'); }
 
 function hasMegaStone() { return game.vmaxCleared.size > 0; }
 
@@ -701,6 +817,8 @@ function updateMapUI() {
         + (_rg ? ((d.reviewMissionDone || _rd >= _rg)
                   ? `<br>🔁 오늘의 복습 완료! 👏`
                   : `<br>🔁 오늘의 복습 <b>${_rd}/${_rg}</b> — 아무 사냥터나 가면 약점부터 나와!`) : '')
+        // 실물 보상 로드맵: 모은 도장과 '다음 보상까지' 한 줄(받을 차례면 부모님께 보여주라고 안내)
+        + (() => { const r = rewardRoadmapLine(); return r ? `<br>${r}` : ''; })()
         // 복습 정착도(REVIEW-VIZ): 유형별 Leitner 박스를 성장 단계로 한 줄 요약(낮은 박스=새싹·높은 박스=정착)
         + (() => { const g = reviewGrowthSummary(); return g ? `<br>🌳 복습 정착도: ${g}` : ''; })()
         // 엔드게임: 도감을 거의 다 모으면 '반짝이 도감'을 새 목표로 제시(콘텐츠 절벽 완화)

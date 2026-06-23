@@ -31,6 +31,17 @@ const HOST = process.env.HOST || '127.0.0.1';
 const API_KEY = process.env.ANTHROPIC_API_KEY;            // 없으면 /grade 는 폴백 응답 → 게임이 객관조건 채점
 const GRADE_MODEL = process.env.GRADE_MODEL || 'claude-haiku-4-5'; // 초4 짧은 문장·실시간이라 Haiku 4.5. 더 풍부한 피드백 원하면 GRADE_MODEL=claude-opus-4-8
 const GRADE_TIMEOUT_MS = 9000;
+// 부모 대시보드 보호 — 설정 시 /dashboard.html 에 Basic 인증(아이 접근·보상 조작 차단). 미설정 시 공개(기존 동작).
+// 예: DASH_PASSWORD=우리집비번 node server.mjs  (LAN 노출 HOST=0.0.0.0 일 때 특히 권장)
+const DASH_PASSWORD = process.env.DASH_PASSWORD;
+// Basic 인증 검사 — username 무시, password만 비교(부모가 외우기 쉬운 한 단어면 충분, 위협=어린 자녀).
+function dashAuthed(req) {
+  const m = String(req.headers['authorization'] || '').match(/^Basic\s+(.+)$/i);
+  if (!m) return false;
+  let decoded = '';
+  try { decoded = Buffer.from(m[1], 'base64').toString('utf8'); } catch { return false; }
+  return decoded.slice(decoded.indexOf(':') + 1) === DASH_PASSWORD;
+}
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -62,7 +73,7 @@ function indexPage() {
 h1{font-size:20px}a{color:#2563eb}li{margin:.3em 0}small{color:#777}</style>
 <h1>🎮 캐치 게임 — 로컬 서버</h1><ul>${links}</ul>
 <p><small>로컬 우선 아키텍처. 서술형 AI 채점: <code>POST /grade</code> (${API_KEY ? '활성 · ' + GRADE_MODEL : '키 없음 → 객관조건 폴백'}).
-부모 대시보드: <a href="/dashboard.html">/dashboard.html</a>.</small></p>`;
+부모 대시보드: <a href="/dashboard.html">/dashboard.html</a> (${DASH_PASSWORD ? '🔒 비밀번호 보호' : '공개 — DASH_PASSWORD 설정 시 잠금'}).</small></p>`;
 }
 
 async function readGradeBody(req) {
@@ -150,6 +161,13 @@ const server = createServer(async (req, res) => {
   try {
     const url = new URL(req.url, 'http://localhost'); // pathname 만 사용
 
+    // 부모 대시보드 잠금 — DASH_PASSWORD 설정 시 /dashboard.html 만 Basic 인증(게임·/grade·/backup 무영향).
+    if (DASH_PASSWORD && url.pathname === '/dashboard.html' && !dashAuthed(req)) {
+      res.writeHead(401, { 'WWW-Authenticate': 'Basic realm="부모 대시보드", charset="UTF-8"',
+        'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' });
+      return res.end('부모용 화면입니다 — 비밀번호가 필요해요.');
+    }
+
     // ── 서술형 채점 엔드포인트 ([4국03] AI 채점, 키는 서버 보관) ──
     if (url.pathname === '/grade') {
       if (req.method !== 'POST') return send(res, 405, 'POST only');
@@ -229,6 +247,7 @@ function listen(port, attemptsLeft) {
   server.listen(port, HOST, () => {
     console.log(`▶ 캐치 게임 로컬 서버: http://${HOST}:${port}/`);
     for (const [f, n] of GAMES) console.log(`   ${n}: http://${HOST}:${port}/${f}`);
+    console.log(`   부모 대시보드: http://${HOST}:${port}/dashboard.html ${DASH_PASSWORD ? '(🔒 비밀번호 보호 켜짐)' : '(공개 — DASH_PASSWORD 설정 시 잠금)'}`);
   });
 }
 listen(PORT, 10);

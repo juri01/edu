@@ -230,6 +230,39 @@ function runSubject(key) {
     ok(cfg.prefix + 'recent' in sb.localStorage._m, 'save: 적응 난이도 윈도(recent) 키 저장');
   } catch (e) { fail++; console.log('  ❌ save 라운드트립 throw:', e.message); }
 
+  // ── 6b) 실물 보상 도장: 미션 완료한 날만 1개·하루 통합 dedup·부모 편집 마일스톤/지급 제외 ──
+  try {
+    sb.localStorage._m = {};
+    ok(ctx.stampCount() === 0, '도장: 초기 0개');
+    ok(ctx.recordStamp() === true && ctx.stampCount() === 1, '도장: 첫 적립(true)으로 1개');
+    ok(ctx.recordStamp() === false && ctx.stampCount() === 1, '도장: 같은 날 재적립 false — 하루 통합 1개');
+    ok(ctx.rewardMilestones().join(',') === '10,25,50', '보상: 기본 마일스톤 10,25,50');
+    ok(/도장 <b>9<\/b>개/.test(ctx.rewardRoadmapLine()), '보상: 다음 보상까지 9개(현재 1)');
+    sb.localStorage._m['edu:rewards'] = JSON.stringify({ list: [{ at: 1, label: '간식' }, { at: 3, label: '장난감' }], given: [] });
+    ok(ctx.rewardMilestones().join(',') === '1,3', '보상: 부모 편집 마일스톤 반영');
+    ok(/받을 차례/.test(ctx.rewardRoadmapLine()), '보상: 도달(미지급)이면 받을 차례 안내');
+    sb.localStorage._m['edu:rewards'] = JSON.stringify({ list: [{ at: 1, label: '간식' }, { at: 3, label: '장난감' }], given: [1] });
+    ok(/도장 <b>2<\/b>개/.test(ctx.rewardRoadmapLine()), '보상: 지급완료(1) 제외 → 다음(3)까지 2개');
+    sb.localStorage._m = {}; G().dust = 0;
+    G().daily = { date: ctx.todayKey(), streak: 1, best: 1, target: 2, count: 1, done: false };
+    ctx.gainProgress();
+    ok(G().daily.done === true && ctx.stampCount() === 1, '도장: 미션 완료 시 gainProgress가 도장 적립');
+    // 도장판 렌더: 모은 도장 수·보상 라벨 표시(읽기 전용 아이 화면)
+    sb.localStorage._m = {};
+    sb.localStorage._m['edu:stamps'] = JSON.stringify({ days: ['x', 'y', 'z'] });
+    sb.localStorage._m['edu:rewards'] = JSON.stringify({ list: [{ at: 5, label: '간식 보상' }], given: [] });
+    ctx.renderStampBoard();
+    const board = (els.stampBoard && els.stampBoard.innerHTML) || '';
+    ok(/미션 도장/.test(board) && board.includes('>3<'), '도장판: 미션 도장 3개 표시');
+    ok(board.includes('간식 보상'), '도장판: 부모가 정한 보상 라벨 표시');
+    // 기본 보상(부모 미설정): 라벨이 비지 않고 기본 상품명이 도장판에 나와야 함(엔진↔대시보드 기본값 일치)
+    sb.localStorage._m = {};
+    sb.localStorage._m['edu:stamps'] = JSON.stringify({ days: ['a'] });
+    ctx.renderStampBoard();
+    const dboard = (els.stampBoard && els.stampBoard.innerHTML) || '';
+    ok(dboard.includes('작은 선물'), '도장판: 부모 미설정 시 기본 상품명 표시(라벨 안 빔)');
+  } catch (e) { fail++; console.log('  ❌ 실물 보상 도장 throw:', e.message); }
+
   // ── 6c) 배지 루트(영어 파일럿): 영역↔tier 숙달 배지 판정 + 루트 렌더(소프트 진행) ──
   if (key === 'english') try {
     G().tierStats = { '1': { c: 9, t: 10 }, '2': { c: 3, t: 10 }, '3': { c: 0, t: 0 } };
