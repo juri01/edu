@@ -324,6 +324,36 @@ function runSubject(key) {
     ok(G().greeted === true, '환영: 재진입은 greeted 유지(반복 환영 없음)');
   } catch (e) { fail++; console.log('  ❌ 환영 인사 throw:', e.message); }
 
+  // ── 12-c) 세션 요약(SESS-SUMMARY, 2026-06-23): 누적≥3 임계 1회 노출 · 빈 항목 줄 생략 · 환영과 상호배타 ──
+  try {
+    // 임계: 직전 노출 이후 푼 문제 3개 이상 쌓여야 노출
+    G().session = null; ctx.sessionState().solved = 2;
+    ok(ctx.maybeSessionSummary() === '', '세션요약: 누적 2개(<3)면 노출 안 함');
+    ctx.sessionState().solved = 3;
+    const sm1 = ctx.maybeSessionSummary();
+    ok(/푼 문제/.test(sm1), '세션요약: 누적 3개면 요약 노출');
+    ok(ctx.sessionState().shownAt === 3, '세션요약: 노출 후 shownAt 갱신');
+    ok(ctx.maybeSessionSummary() === '', '세션요약: 직후 재호출은 비노출(과노출 방지)');
+    ctx.sessionState().solved = 6;
+    ok(/푼 문제/.test(ctx.maybeSessionSummary()), '세션요약: +3 더 쌓이면 다시 노출');
+
+    // 빈 항목(0) 줄 생략 — 복습·약점·친구 0이면 그 줄 없음
+    G().session = { solved: 5, reviewed: 0, weakImproved: 0, caught: 0, shownAt: 0 };
+    const bare = ctx.sessionSummary();
+    ok(/푼 문제/.test(bare) && !/복습/.test(bare) && !/약점/.test(bare) && !/친구/.test(bare), '세션요약: 0 항목은 줄 생략');
+    G().session = { solved: 5, reviewed: 2, weakImproved: 1, caught: 3, shownAt: 0 };
+    const full = ctx.sessionSummary();
+    ok(/복습/.test(full) && /약점/.test(full) && /친구/.test(full), '세션요약: 값 있으면 해당 줄 표시');
+
+    // 환영(첫 진입)과 상호배타: greeted=false면 goMap이 요약 대신 환영 → shownAt 미갱신
+    G().session = { solved: 10, reviewed: 0, weakImproved: 0, caught: 0, shownAt: 0 };
+    G().greeted = false; ctx.goMap();
+    ok(ctx.sessionState().shownAt === 0, '세션요약: 첫 진입(환영)에선 요약 미노출');
+    // 이후 복귀(greeted=true)엔 누적≥3이라 요약 노출 → shownAt 갱신
+    ctx.goMap();
+    ok(ctx.sessionState().shownAt === 10, '세션요약: 전투 복귀 시 누적≥3이면 노출');
+  } catch (e) { fail++; console.log('  ❌ 세션 요약 throw:', e.message); }
+
   // ── 12-b) 동기 절벽 대응(2026-06-23): 스트릭 용서 · 내일 예고 · 수집 이정표 ──
   try {
     // 스트릭 1일 용서: 어제(+1) / 하루 결석(유지·forgiven) / 2일+ 결석(리셋)

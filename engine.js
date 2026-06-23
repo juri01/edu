@@ -133,6 +133,7 @@ function catchSuccess() {
 
     const isNew = !game.caught.has(game.enemy.id);
     game.caught.add(game.enemy.id);
+    sessionState().caught++; // 세션 요약: 이번 세션 함께한 친구 누적(런타임)
     if (game.enemy.tera) game.teraSet.add(game.enemy.id);
     if (game.enemy.shiny) game.shinySet.add(game.enemy.id);
     else game.normalSet.add(game.enemy.id); // 일반 색 개체도 따로 추적(둘 다 보유 판별용)
@@ -282,7 +283,8 @@ function goMap() {
     endMega(); // 메가 진화는 배틀이 끝나면 해제 (콤보는 유지)
     updateMapUI();
     showScreen('mapScreen');
-    if (!game.greeted) { game.greeted = true; const g = welcomeGreeting(); if (g) toast(g, 4500); } // 세션 첫 진입 1회 환영(파일럿, math만) — 이미지·2줄이라 넉넉히 4.5s
+    if (!game.greeted) { game.greeted = true; const g = welcomeGreeting(); if (g) toast(g, 4500); } // 세션 첫 진입 1회 환영(4과목) — 이미지·2줄이라 넉넉히 4.5s
+    else { const sm = maybeSessionSummary(); if (sm) toast(sm, 4500); } // 전투 복귀 시 가끔(누적≥3) 세션 요약 — 첫 진입(환영)과 상호배타·무압박
 }
 
 function goTitle() { showScreen('titleScreen'); }
@@ -846,6 +848,7 @@ function resolveAnswer(correct) {
     const wasWeak = isWeakCat(statCat); // 급소 판정 — 이 답을 stats에 반영하기 '전' 기준(약점 극복 순간 발화)
     const st = game.stats[statCat] || (game.stats[statCat] = { c: 0, t: 0 });
     st.t++; if (correct) st.c++;
+    if (correct) sessionState().solved++; // 세션 요약: 푼 문제 누적(런타임)
     updateReview(game.currentQ && game.currentQ.cat, correct && !game.retryUsed); // 간격 반복: 첫 시도 정답=승급, 그 외=박스0
     markTier(correct); // 난이도(tier)별 첫시도 정답률 누적 — 라벨 보정 리포트용
     if (correct) {
@@ -865,6 +868,7 @@ function resolveAnswer(correct) {
         // 급소: 자주 틀리던(약한) 유형을 첫 시도에 맞히면 포획률↑+돌(캡 존중)+연출. 데미지 아님 → 전투 길이·연습량 보존.
         let critMsg = '';
         if (wasWeak && !game.retryUsed && !game.enemy.raid) {
+            sessionState().weakImproved++;                                       // 세션 요약: 약점 돌파 누적(급소 조건과 동일)
             game.ballBonus = (game.ballBonus || 0) + 0.12;                       // pickBall이 포획률에 더함
             if (game.daily && !game.daily.done) game.dust = (game.dust || 0) + 1; // §8 daily 캡 존중
             critMsg = `<br>💥 <b>급소!</b> 약했던 '${catLabel(statCat)}'를 맞혔어 — 포획률 ↑!`;
@@ -1057,7 +1061,7 @@ function updateReview(cat, clean) {
     else r.box = Math.min(r.box + 1, REVIEW_INTERVALS.length - 1);
     r.due = todayNum() + REVIEW_INTERVALS[r.box];
     r.seen = todayNum();
-    if (wasDue) markReviewProgress(); // 오늘 due였던 유형을 풀면 복습 미션 진척
+    if (wasDue) { markReviewProgress(); if (clean) sessionState().reviewed++; } // 오늘 due였던 유형을 풀면 복습 미션 진척 + 세션 요약 복습 카운트(첫시도 정답만)
     save(); // 스케줄·미션 진척을 매 답안마다 영속(오답 경로엔 별도 save가 없으므로)
 }
 
@@ -1169,6 +1173,29 @@ function welcomeGreeting() {
     const star = nameMap[pick3[0]];
     const line = star ? `<b>${star}</b>와 친구 ${ids.length}마리가 반겨요!` : `친구 ${ids.length}마리가 반겨요!`;
     return `👋 어서 와!<br>${sprites}<br>${line} 오늘도 같이 풀어 보자! 😊`;
+}
+
+// ════ 세션 요약(SESS-SUMMARY, 2026-06-23) — 이번 세션에 한 만큼을 맵 복귀 시 가끔 비춰 주는 무압박 리포트 ════
+// 런타임 카운터(영속 안 함 — game.greeted처럼 save 대상 아님). 보상·페널티·페이즈 변화 없음(환영 인사와 동일 패턴).
+function sessionState() {
+    if (!game.session) game.session = { solved: 0, reviewed: 0, weakImproved: 0, caught: 0, shownAt: 0 };
+    return game.session;
+}
+// 빈 항목(0)은 줄 생략 — 0마리/0복습이면 그 줄을 안 보여 과장하지 않음.
+function sessionSummary() {
+    const s = sessionState();
+    const parts = [`🎯 푼 문제 <b>${s.solved}</b>개`];
+    if (s.reviewed) parts.push(`🔁 복습 <b>${s.reviewed}</b>번`);
+    if (s.weakImproved) parts.push(`💪 약점 돌파 <b>${s.weakImproved}</b>번`);
+    if (s.caught) parts.push(`🤝 함께한 친구 <b>${s.caught}</b>마리`);
+    return `📋 <b>오늘 한 만큼!</b><br>${parts.join(' · ')}<br><span style="font-size:0.85rem;">잘하고 있어 — 잠깐 쉬어도 좋아! 😊</span>`;
+}
+// 맵 복귀 시 호출. 직전 노출 이후 푼 문제가 3개 이상 쌓였을 때만 1회 노출(과노출 방지). 미달이면 빈 문자열.
+function maybeSessionSummary() {
+    const s = sessionState();
+    if (s.solved - s.shownAt < 3) return '';
+    s.shownAt = s.solved;
+    return sessionSummary();
 }
 
 // 유창성(자동화) — 기초-연산 유형만(과목 data FLUENCY_CATS). 플래그 없는 과목은 자동 비대상.
