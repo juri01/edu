@@ -329,6 +329,31 @@ function runSubject(key) {
     ok(G().greeted === true, '환영: 재진입은 greeted 유지(반복 환영 없음)');
   } catch (e) { fail++; console.log('  ❌ 환영 인사 throw:', e.message); }
 
+  // ── 12-b) 동기 절벽 대응(2026-06-23): 스트릭 용서 · 내일 예고 · 수집 이정표 ──
+  try {
+    // 스트릭 1일 용서: 어제(+1) / 하루 결석(유지·forgiven) / 2일+ 결석(리셋)
+    G().daily = { date: ctx.ymdShift(-1), streak: 7, best: 7 }; ctx.checkDaily();
+    ok(G().daily.streak === 8 && !G().daily.forgiven, '스트릭: 어제 출석 → +1');
+    G().daily = { date: ctx.ymdShift(-2), streak: 7, best: 7 }; ctx.checkDaily();
+    ok(G().daily.streak === 7 && G().daily.forgiven === true, '스트릭: 하루 결석은 용서(유지)');
+    G().daily = { date: ctx.ymdShift(-3), streak: 7, best: 7 }; ctx.checkDaily();
+    ok(G().daily.streak === 1, '스트릭: 2일 이상 결석은 리셋');
+
+    // 내일 예고: 항상 문구 반환 + 도감 가득이면 반짝이 헌트로 유인
+    G().caught = new Set([1]);
+    ok(typeof ctx.tomorrowTeaser() === 'string' && ctx.tomorrowTeaser().length > 0, '내일 예고: 문구 반환');
+    G().caught = new Set(Array.from({ length: ctx.dexTotal() }, (_, i) => 90000 + i));
+    ok(/반짝이 도감/.test(ctx.tomorrowTeaser()), '내일 예고: 도감 가득 → 반짝이 헌트 유인');
+
+    // 수집 이정표: 교차 순간 1회 보상(+돌), 이정표 아닌 수는 발화 안 함
+    G().caught = new Set(Array.from({ length: 10 }, (_, i) => 80000 + i)); G().dust = 0; G().enemy = { shiny: false };
+    ok(/도감 10마리/.test(ctx.catchMilestone(true)) && G().dust === 5, '이정표: 도감 10마리 1회 보상(+돌)');
+    G().caught = new Set(Array.from({ length: 11 }, (_, i) => 80000 + i)); G().dust = 0;
+    ok(ctx.catchMilestone(true) === '', '이정표: 이정표 아닌 수는 발화 안 함');
+    G().shinySet = new Set(Array.from({ length: 5 }, (_, i) => 70000 + i)); G().caught = new Set([1]); G().dust = 0; G().enemy = { shiny: true };
+    ok(/반짝이 5마리/.test(ctx.catchMilestone(false)) && G().dust === 5, '이정표: 반짝이 5마리 1회 보상(+돌)');
+  } catch (e) { fail++; console.log('  ❌ 동기 절벽 throw:', e.message); }
+
   // ── 13) P1 단원 모델 디스패치(이중 모드): area.gen으로 출제 + 단원 내 난이도(diffMax) 클램프 ──
   // 합성 단원 지역을 주입해 새 경로만 검증(실제 4게임 AREAS엔 gen/diffMax 없어 기존 경로 그대로).
   try {

@@ -147,6 +147,7 @@ function catchSuccess() {
     }
     if (game.enemy.tera) extra += '<br>&#x2726; 테라스탈 개체! 도감에 빛나는 기록이 남았어!';
     if (game.enemy.shiny) extra += '<br>&#x2728; <b>이로치 획득!</b> 색이 다른 귀한 개체를 도감에 기록했어!';
+    extra += catchMilestone(isNew); // 수집 이정표(도감·이로치) 1회 축하
     save();
 
     setTimeout(() => {
@@ -161,14 +162,51 @@ function catchSuccess() {
 function checkDaily() {
     const t = todayKey();
     if (!game.daily || game.daily.date !== t) {
-        const cont = game.daily && game.daily.date === ymdShift(-1);
-        const streak = cont ? (game.daily.streak + 1) : 1;
-        const best = Math.max(streak, (game.daily && game.daily.best) || 0);
+        const prev = game.daily;
+        // 스트릭 1일 용서: 어제 했으면 +1, '하루만' 결석했으면 스트릭 유지(증가 안 함), 2일 이상 결석이면 1로 리셋.
+        // (아이가 아프거나 주말 한 번 빠져도 오래 쌓은 출석이 한 번에 사라지지 않게 — 이탈 방지)
+        const playedYesterday = prev && prev.date === ymdShift(-1);
+        const missedOneDay = prev && prev.date === ymdShift(-2);
+        let streak, forgiven = false;
+        if (playedYesterday) streak = prev.streak + 1;
+        else if (missedOneDay) { streak = prev.streak || 1; forgiven = true; }
+        else streak = 1;
+        const best = Math.max(streak, (prev && prev.best) || 0);
         // 복습 미션: 하루 시작 시 '오늘 복습 예정(due)' 유형 수를 목표로 스냅샷 (당일엔 줄기만 함).
         game.daily = { date: t, streak, best, target: DAILY_TARGET, count: 0, done: false,
-                       reviewGoal: reviewDueCount(), reviewDone: 0, reviewMissionDone: false };
+                       reviewGoal: reviewDueCount(), reviewDone: 0, reviewMissionDone: false, forgiven };
         save();
     }
+}
+
+// 내일 다시 올 이유 — 변동 보상(이로치·테라·희귀)을 구체적으로 예고해 기대감(anticipation)을 만든다.
+// 결정적(todayNum 회전)이라 테스트 가능. 도감이 다 차면 '반짝이 헌트'로 유인(엔드게임 연결).
+const TEASER_LINES = [
+    '내일은 ✨이로치(반짝이) 친구를 만날지도 몰라!',
+    '내일 사냥터에 ✦테라스탈 개체가 나타날 수 있어!',
+    '내일도 오면 새로운 도전이 기다리고 있어!'
+];
+function tomorrowTeaser() {
+    const total = dexTotal(), caught = game.caught ? game.caught.size : 0;
+    if (total > 0 && caught >= total) return '내일은 ✨반짝이 도감을 채울 절호의 기회! 색다른 친구를 노려 봐!';
+    return TEASER_LINES[todayNum() % TEASER_LINES.length];
+}
+
+// 엔드게임 수집 이정표 — 도감/이로치가 일정 수에 처음 닿는 순간 1회 축하(+돌).
+// Set 크기는 '새 포획'에만 늘어 교차 순간이 유일 → 영속 '발화 여부' 키 없이도 1회만 뜬다.
+const DEX_MILESTONES = [10, 25, 50, 100, 150];
+const SHINY_MILESTONES = [5, 15, 30, 50];
+function catchMilestone(isNew) {
+    let msg = '';
+    if (isNew && DEX_MILESTONES.includes(game.caught.size)) {
+        game.dust = (game.dust || 0) + 5;
+        msg += `<br>🏅 <b>도감 ${game.caught.size}마리</b> 달성! 진화의 돌 +5 🔮`;
+    }
+    if (game.enemy && game.enemy.shiny && SHINY_MILESTONES.includes(game.shinySet.size)) {
+        game.dust = (game.dust || 0) + 5;
+        msg += `<br>✨ <b>반짝이 ${game.shinySet.size}마리</b> 수집! 진화의 돌 +5 🔮`;
+    }
+    return msg;
 }
 
 function confirmBriefing() {
@@ -228,7 +266,7 @@ function gainProgress() {
         if (game.daily.count >= game.daily.target) {
             game.daily.done = true;
             game.dust += 10;
-            toast('🎯 <b>오늘의 미션 완료!</b><br><span style="font-size:0.85rem;">진화의 돌 +10 🔮 · 오늘은 이로치(반짝이) 확률 UP! 내일도 만나자!</span>');
+            toast(`🎯 <b>오늘의 미션 완료!</b><br><span style="font-size:0.85rem;">진화의 돌 +10 🔮 · 오늘은 이로치(반짝이) 확률 UP!<br>🔮 ${tomorrowTeaser()}</span>`);
         }
     }
     save();
@@ -645,12 +683,18 @@ function updateMapUI() {
     checkDaily();
     const d = game.daily || {};
     const _rg = d.reviewGoal || 0, _rd = d.reviewDone || 0;
+    const _total = dexTotal(), _caught = game.caught.size;
     $('dailyBanner').innerHTML = `🔥 <b>${d.streak || 1}일</b> 연속 출석 · 최고 ${d.best || 1}일 · 🔮 진화의 돌 <b>${game.dust || 0}</b><br>`
-        + (d.done ? '🎯 오늘의 미션 완료! 내일도 만나자!'
+        + (d.forgiven ? `🛡️ 하루 쉬었지만 출석은 그대로 이어졌어!<br>` : '')
+        + (d.done ? `🎯 오늘의 미션 완료! 🔮 ${tomorrowTeaser()}`
                   : `🎯 오늘의 미션: 정답 <b>${d.count || 0}/${d.target || DAILY_TARGET}</b> 맞히기`)
         + (_rg ? ((d.reviewMissionDone || _rd >= _rg)
                   ? `<br>🔁 오늘의 복습 완료! 👏`
-                  : `<br>🔁 오늘의 복습 <b>${_rd}/${_rg}</b> — 아무 사냥터나 가면 약점부터 나와!`) : '');
+                  : `<br>🔁 오늘의 복습 <b>${_rd}/${_rg}</b> — 아무 사냥터나 가면 약점부터 나와!`) : '')
+        // 엔드게임: 도감을 거의 다 모으면 '반짝이 도감'을 새 목표로 제시(콘텐츠 절벽 완화)
+        + (_total > 0 && _caught >= _total * 0.8
+            ? `<br>✨ 반짝이 도감 <b>${game.shinySet.size}/${_total}</b> — 다 모으면 진정한 마스터!`
+            : '');
     $('trainerRank').textContent = trainerRank() + (hasMegaStone() ? ' 💎' : '');
     $('trainerCatches').textContent = game.caught.size + '마리';
     // 단원 모델(P1, 이중 모드): 지역에 semester가 있으면 동적 2단 맵(학기→단원). 없으면 아래 기존 하드코딩 미리보기.
