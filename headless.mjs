@@ -374,6 +374,17 @@ function runSubject(key) {
     ok(/정착/.test(only) && !/새싹/.test(only) && !/자라는 중/.test(only), '정착도: 0인 단계는 줄 생략');
   } catch (e) { fail++; console.log('  ❌ 복습 정착도 throw:', e.message); }
 
+  // ── 12-e) 변형 재시도 극복(RETRY-VARIANT, 2026-06-23): 같은 유형 변형 재시도 성공 시에만 무낙인 격려 ──
+  try {
+    G().enemy = { raid: false }; G().currentQ = { cat: 'etc' };
+    G().retryUsed = false;
+    ok(ctx.overcomeMessage() === '', 'RETRY-VARIANT: 첫 시도 정답엔 극복 메시지 없음(보상 없음)');
+    G().retryUsed = true;
+    ok(/극복/.test(ctx.overcomeMessage()), 'RETRY-VARIANT: 변형 재시도 성공 시 극복 격려 발화');
+    G().enemy = { raid: true };
+    ok(ctx.overcomeMessage() === '', 'RETRY-VARIANT: 레이드(단계 학습)는 변형 재시도 극복 제외');
+  } catch (e) { fail++; console.log('  ❌ 변형 재시도 극복 throw:', e.message); }
+
   // ── 12-b) 동기 절벽 대응(2026-06-23): 스트릭 용서 · 내일 예고 · 수집 이정표 ──
   try {
     // 스트릭 1일 용서: 어제(+1) / 하루 결석(유지·forgiven) / 2일+ 결석(리셋)
