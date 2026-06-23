@@ -82,6 +82,8 @@ const ENGINE_FUNCS = [
   'tierStatsState','markTier',
   // 테라 타입 라벨 단원화(P2, 2026-06-22) — 과목 teraLabel 훅 우선, 없으면 TERA_TYPES 폴백. engine.js 단일 소스.
   'teraTypeName',
+  // 배지 루트(2026-06-23 영어 파일럿) — 스킬 과목 맵을 '여정 루트+숙달 배지'로. 과목 플래그 BADGE_ROUTE로 켬(engine 단일 소스).
+  'areaBadgeState','renderBadgeRoute',
 ];
 
 // ── 결과 수집 ──────────────────────────────────────────────
