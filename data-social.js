@@ -443,9 +443,12 @@ function landHit(assisted) {
     else { game.combo++; if (game.currentQ && !game.currentQ._eased && !game.enemy.raid) game.masteryCombo = (game.masteryCombo || 0) + 1; }
     game.missStreak = 0;
     gainProgress();
+    sessionState().solved++; // 세션 요약/그리움(engine resolveAnswer 패리티) — social은 자체 채점 경로라 여기서 푼 문제 누적
+    { const lr = longingRecoveryToast(); if (lr) toast(lr, 3500); } // 그리움 회복: 비웠다 돌아와 첫 정답에 1회
     // 급소(engine 패리티): 약점 유형을 첫 시도(비보조)에 맞히면 포획률↑+돌(캡). 데미지 아님 → 페이싱/연습량 보존.
     let critMsg = '';
     if (!assisted && game._wasWeak && !game.enemy.raid) {
+        sessionState().weakImproved++; // 세션 요약: 약점 돌파 누적(engine resolveAnswer 패리티)
         game.ballBonus = (game.ballBonus || 0) + 0.12;
         if (game.daily && !game.daily.done) game.dust = (game.dust || 0) + 1;
         critMsg = `<br>💥 <b>급소!</b> 약했던 '${catLabel(topicOf(game.currentQ.cat))}'를 맞혔어 — 포획률 ↑!`;
