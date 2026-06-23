@@ -34,17 +34,16 @@ body {
     color: #2b2d42;
 }
 
-/* ====== 소프트 키보드 대응(아이패드 가로 등) ======
-   입력 포커스 시 JS(visualViewport)가 body.kb-open을 토글한다. 배틀 스테이지(포켓몬 그림)를 접어
-   질문·입력칸을 키보드 바로 위로 올리고, 화면을 시각 뷰포트 높이(--vvh)에 맞춰 압축해 페이지가 위로 밀리지 않게 한다. */
-body.kb-open { align-items: flex-start; padding: 4px 8px 0; min-height: 0; }
-body.kb-open .game-console { padding: 6px 10px 8px; }
-body.kb-open .console-top { display: none; }
-body.kb-open .game-screen { min-height: 0; max-height: calc(var(--vvh, 100dvh) - 20px); overflow: hidden; }
-body.kb-open .screen { min-height: 0; }
-body.kb-open .screen.active { height: 100%; }
-body.kb-open #battleScreen .battle-stage { height: 84px; transition: height 0.18s ease; }
-body.kb-open #battleScreen .battle-panel { flex: 1 1 auto; overflow-y: auto; }
+/* ====== 소프트 키보드 대응(플로팅 입력바) ======
+   답 입력에 포커스되면 JS(visualViewport)가 .battle-panel만 키보드 바로 위로 띄운다(position:fixed, 위치·크기는 JS가 인라인 지정).
+   게임 화면(포켓몬 그림)은 그대로 — 접거나 압축하지 않는다. 실제 입력칸·확인 버튼이 그대로 떠올라 제출 로직 무변경. */
+body.kb-open #battleScreen .battle-panel {
+    box-shadow: 0 -8px 24px rgba(0,0,0,0.28);
+    border-top: 5px solid var(--frame);
+    border-radius: 12px 12px 0 0;
+}
+/* 바를 컴팩트하게 — 서술 대사는 숨기고 질문·입력칸·확인만(미리보기의 '질문… [입력칸] [확인]' 형태) */
+body.kb-open #battleScreen .battle-dialog { display: none; }
 
 /* ====== 게임기 프레임 ====== */
 .game-console {

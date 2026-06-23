@@ -1523,41 +1523,57 @@ function effectiveTier(tier) {
     return tier;
 }
 
-// ── 소프트 키보드 뷰포트 컨트롤러 (아이패드 가로 등) ──
-// 서술형/숫자/분할풀이 입력에 포커스되면 body.kb-open을 켜 배틀 스테이지를 접고(CSS), 화면을 '보이는 영역'
-// (visualViewport) 높이에 맞춰 압축해 페이지가 위로 밀리지 않게 한다. iOS Safari는 키보드가 레이아웃 뷰포트를
-// 줄이지 않고 visualViewport만 줄이므로, --vvh로 직접 높이를 맞추고 입력칸을 화면 중앙으로 스크롤한다.
+// ── 소프트 키보드 플로팅 입력바 (아이패드 가로 등) ──
+// 답 입력(서술형/숫자/분할풀이)에 포커스되면 .battle-panel만 키보드 바로 위로 띄운다(position:fixed).
+// 게임 화면(포켓몬 그림)은 손대지 않는다 — 접거나 압축하지 않음. 실제 입력칸·확인 버튼이 그대로 떠올라 제출 로직 무변경.
+// iOS Safari는 키보드가 레이아웃 뷰포트를 안 줄이고 visualViewport만 줄이므로, 그 높이차로 키보드 높이를 구해 바를 그 위에 고정.
 (function () {
     if (typeof document === 'undefined' || typeof document.addEventListener !== 'function') return;
     const vv = (typeof window !== 'undefined' && window.visualViewport) || null;
     let blurTimer = null;
+    const BAR_PROPS = ['position', 'left', 'width', 'bottom', 'top', 'zIndex', 'maxHeight', 'overflowY'];
     // 배틀 패널 안의 입력 요소인지 (전투 중 답 입력만 대상 — 다른 화면엔 입력칸이 없음)
     function isAnswerField(el) {
         return el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') && el.closest && el.closest('.battle-panel');
     }
-    function syncVVH() {
-        const h = vv ? vv.height : window.innerHeight;
-        document.documentElement.style.setProperty('--vvh', h + 'px');
-    }
-    function openFor(el) {
-        if (blurTimer) { clearTimeout(blurTimer); blurTimer = null; }
+    function panelEl() { return document.querySelector('#battleScreen .battle-panel'); }
+    // 키보드 높이 ≈ 레이아웃 뷰포트 − 보이는 영역(visualViewport). 0이면(데스크톱 등) 띄우지 않음.
+    function kbHeight() { return vv ? Math.max(0, window.innerHeight - vv.height - vv.offsetTop) : 0; }
+    function placeBar() {
+        const p = panelEl(); if (!p) return;
+        const kb = kbHeight();
+        if (kb <= 0) { clearBar(); return; } // 키보드 없음 → 게임 그대로(플로팅 안 함)
+        const screen = document.getElementById('battleScreen');
+        const r = screen.getBoundingClientRect(); // 게임 프레임과 가로 정렬(좌·폭만 사용)
+        p.style.position = 'fixed';
+        p.style.left = r.left + 'px';
+        p.style.width = r.width + 'px';
+        p.style.bottom = kb + 'px';          // 키보드 바로 위
+        p.style.top = 'auto';
+        p.style.zIndex = '50';
+        p.style.maxHeight = Math.round((vv ? vv.height : window.innerHeight) * 0.62) + 'px';
+        p.style.overflowY = 'auto';          // 서술형 등 길면 바 안에서만 스크롤
         document.body.classList.add('kb-open');
-        syncVVH();
-        // 레이아웃 반영 후 입력칸을 보이는 영역 가운데로 — 키보드가 올라온 뒤에도 한 번 더(딜레이 2단계).
-        const bring = () => { try { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) {} };
-        setTimeout(bring, 60);
-        setTimeout(bring, 320);
     }
-    document.addEventListener('focusin', e => { if (isAnswerField(e.target)) openFor(e.target); });
+    function clearBar() {
+        const p = panelEl();
+        if (p) for (const k of BAR_PROPS) p.style[k] = '';
+        document.body.classList.remove('kb-open');
+    }
+    function openFor() {
+        if (blurTimer) { clearTimeout(blurTimer); blurTimer = null; }
+        placeBar();
+        setTimeout(placeBar, 60);   // 키보드 애니메이션 후 높이 확정 시 재배치
+        setTimeout(placeBar, 320);
+    }
+    document.addEventListener('focusin', e => { if (isAnswerField(e.target)) openFor(); });
     document.addEventListener('focusout', e => {
         if (!isAnswerField(e.target)) return;
-        // 입력칸 사이 이동 시 깜빡임 방지 — 잠깐 뒤 새 포커스가 없으면 닫는다.
-        blurTimer = setTimeout(() => {
-            if (!isAnswerField(document.activeElement)) document.body.classList.remove('kb-open');
-        }, 120);
+        // 입력칸 사이 이동 시 깜빡임 방지 — 잠깐 뒤 새 포커스가 없으면 바를 내린다.
+        blurTimer = setTimeout(() => { if (!isAnswerField(document.activeElement)) clearBar(); }, 120);
     });
     if (vv) {
-        const onVV = () => { if (document.body.classList.contains('kb-open')) syncVVH(); };
+        const onVV = () => { if (document.body.classList.contains('kb-open')) placeBar(); };
         vv.addEventListener('resize', onVV);
         vv.addEventListener('scroll', onVV);
     }
