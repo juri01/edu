@@ -385,6 +385,42 @@ function runSubject(key) {
     ok(ctx.overcomeMessage() === '', 'RETRY-VARIANT: 레이드(단계 학습)는 변형 재시도 극복 제외');
   } catch (e) { fail++; console.log('  ❌ 변형 재시도 극복 throw:', e.message); }
 
+  // ── 12-f) 그리움 신호(LONGING, 2026-06-23): 2일+ 결석 후 복귀 그리움 인사 + 첫 정답 회복(되돌릴 수 있음) ──
+  try {
+    G().caught = new Set([25, 1]);
+    // 2일 이상(마지막 플레이 3일 전) → 그리움
+    G().daily = { date: ctx.ymdShift(-3), streak: 5, best: 5 }; ctx.checkDaily();
+    ok(G().longing && G().longing.days >= 3, 'LONGING: 2일+ 결석이면 그리움 플래그(days≥3)');
+    ok(/보고 싶었어|기다/.test(ctx.welcomeGreeting()), 'LONGING: 그리움 환영 인사');
+    // 어제 출석 → 그리움 아님(일반 환영)
+    G().daily = { date: ctx.ymdShift(-1), streak: 5, best: 5 }; ctx.checkDaily();
+    ok(!G().longing, 'LONGING: 어제 출석은 그리움 아님');
+    ok(/반겨요/.test(ctx.welcomeGreeting()), 'LONGING: 갭 없으면 기존 환영 유지');
+    // 하루 결석(스트릭 용서) → 그리움 아님
+    G().daily = { date: ctx.ymdShift(-2), streak: 5, best: 5 }; ctx.checkDaily();
+    ok(!G().longing, 'LONGING: 하루 결석(스트릭 용서)은 그리움 아님');
+    // 첫 플레이(이전 기록 없음) → 그리움 아님
+    G().daily = null; ctx.checkDaily();
+    ok(!G().longing, 'LONGING: 첫 플레이는 그리움 아님');
+    // 회복 토스트: 첫 정답 1회만
+    G().longing = { days: 3, recovered: false }; G().caught = new Set([1, 2]);
+    ok(/신났어/.test(ctx.longingRecoveryToast()), 'LONGING: 복귀 후 첫 정답에 회복 토스트');
+    ok(G().longing.recovered === true, 'LONGING: 회복 후 recovered=true');
+    ok(ctx.longingRecoveryToast() === '', 'LONGING: 회복은 1회만(재호출 비발화)');
+    G().longing = null;
+    ok(ctx.longingRecoveryToast() === '', 'LONGING: 그리움 아니면 회복 토스트 없음');
+    // social 파리티: 자체 채점 경로(landHit)도 푼 문제 누적 + 첫 정답 회복을 발화해야 함(engine resolveAnswer와 동등)
+    if (key === 'social') {
+      G().session = null; G().longing = { days: 3, recovered: false };
+      G().enemy = { hp: 1, name: '테스트', raid: false }; G().currentQ = { cat: 'map', _eased: false };
+      G()._wasWeak = false; G().mega = false; G().combo = 0;
+      const before = ctx.sessionState().solved;
+      ctx.landHit(false);
+      ok(ctx.sessionState().solved === before + 1, 'LONGING/SESS(social): landHit이 푼 문제 누적(파리티)');
+      ok(G().longing.recovered === true, 'LONGING(social): landHit 첫 정답에 회복(파리티)');
+    }
+  } catch (e) { fail++; console.log('  ❌ 그리움 신호 throw:', e.message); }
+
   // ── 12-b) 동기 절벽 대응(2026-06-23): 스트릭 용서 · 내일 예고 · 수집 이정표 ──
   try {
     // 스트릭 1일 용서: 어제(+1) / 하루 결석(유지·forgiven) / 2일+ 결석(리셋)

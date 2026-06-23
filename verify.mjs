@@ -58,6 +58,8 @@ const ENGINE_FUNCS = [
   'selfExplainCue',
   // 환영 인사 파일럿(2026-06-18, 2026-06-23 4과목 확장) — 과목 플래그 GREET_FRIENDS로 켬(세션 첫 맵 진입 환영).
   'welcomeGreeting',
+  // 그리움 신호(LONGING, 2026-06-23) — 2일+ 결석 후 복귀 시 welcomeGreeting 그리움 인사 + 첫 정답 회복 토스트(되돌릴 수 있음).
+  'longingRecoveryToast',
   // 세션 요약 리포트(SESS-SUMMARY, 2026-06-23) — 맵 복귀 시 누적≥3이면 1회 "오늘 한 만큼". 런타임 카운터·무압박.
   'sessionState','sessionSummary','maybeSessionSummary',
   // 복습 정착도 시각화(REVIEW-VIZ, 2026-06-23) — Leitner 박스→성장 단계. 맵 배너 한 줄(대시보드는 독립 매핑).

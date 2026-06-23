@@ -173,6 +173,14 @@ function checkDaily() {
         else if (missedOneDay) { streak = prev.streak || 1; forgiven = true; }
         else streak = 1;
         const best = Math.max(streak, (prev && prev.best) || 0);
+        // 그리움 신호(LONGING, 2026-06-23): 2일 이상 비웠으면(어제·하루 결석 아님 = missed ≥2일) 친구가 '기다렸다'.
+        // 되돌릴 수 있음(영구 손실 0) — welcomeGreeting이 그리움 인사로, 세션 첫 정답에 회복 토스트. 런타임만(영속 안 함).
+        // 첫 플레이(prev 없음)·어제 출석·하루 결석(스트릭 용서)은 그리움 아님.
+        if (prev && !playedYesterday && !missedOneDay) {
+            const p = String(prev.date).split('-').map(Number);
+            const days = todayNum() - dayNum(new Date(p[0], p[1] - 1, p[2])); // 마지막 플레이 이후 지난 날 수
+            game.longing = { days, recovered: false };
+        } else { game.longing = null; }
         // 복습 미션: 하루 시작 시 '오늘 복습 예정(due)' 유형 수를 목표로 스냅샷 (당일엔 줄기만 함).
         game.daily = { date: t, streak, best, target: DAILY_TARGET, count: 0, done: false,
                        reviewGoal: reviewDueCount(), reviewDone: 0, reviewMissionDone: false, forgiven };
@@ -851,6 +859,7 @@ function resolveAnswer(correct) {
     const st = game.stats[statCat] || (game.stats[statCat] = { c: 0, t: 0 });
     st.t++; if (correct) st.c++;
     if (correct) sessionState().solved++; // 세션 요약: 푼 문제 누적(런타임)
+    if (correct) { const lr = longingRecoveryToast(); if (lr) toast(lr, 3500); } // 그리움 회복: 비웠다 돌아와 첫 정답에 1회
     updateReview(game.currentQ && game.currentQ.cat, correct && !game.retryUsed); // 간격 반복: 첫 시도 정답=승급, 그 외=박스0
     markTier(correct); // 난이도(tier)별 첫시도 정답률 누적 — 라벨 보정 리포트용
     if (correct) {
@@ -1203,8 +1212,20 @@ function welcomeGreeting() {
     const pick3 = ids.slice().sort(() => Math.random() - 0.5).slice(0, 3);
     const sprites = pick3.map(id => `<img class="pixel-sprite" src="${SPRITE}${id}.png" style="width:46px;height:46px;" alt="">`).join('');
     const star = nameMap[pick3[0]];
-    const line = star ? `<b>${star}</b>와 친구 ${ids.length}마리가 반겨요!` : `친구 ${ids.length}마리가 반겨요!`;
-    return `👋 어서 와!<br>${sprites}<br>${line} 오늘도 같이 풀어 보자! 😊`;
+    const who = star ? `<b>${star}</b>와 친구 ${ids.length}마리가` : `친구 ${ids.length}마리가`;
+    // 그리움 신호(LONGING): 2일 이상 비웠으면 '기다렸다' 인사로 — 처벌 아닌 따뜻한 당김(되돌릴 수 있음).
+    if (game.longing) {
+        const dayPart = game.longing.days ? `${game.longing.days}일 동안 ` : '';
+        return `🥺 보고 싶었어!<br>${sprites}<br>${who} ${dayPart}너를 기다렸어 — 오늘 한 판 풀어 주면 다시 신나할 거야! 😊`;
+    }
+    return `👋 어서 와!<br>${sprites}<br>${who} 반겨요! 오늘도 같이 풀어 보자! 😊`;
+}
+// 그리움 회복(LONGING): 비웠다 돌아와 이번 세션 첫 정답을 풀면 1회 발화하는 회복 토스트(영구 손실 0, 즉시 회복).
+function longingRecoveryToast() {
+    if (!game.longing || game.longing.recovered) return '';
+    game.longing.recovered = true;
+    const n = game.caught ? game.caught.size : 0;
+    return `🎉 친구들이 다시 신났어!${n ? ` (${n}마리)` : ''} 와 줘서 고마워 😊`;
 }
 
 // ════ 세션 요약(SESS-SUMMARY, 2026-06-23) — 이번 세션에 한 만큼을 맵 복귀 시 가끔 비춰 주는 무압박 리포트 ════
