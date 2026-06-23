@@ -1091,6 +1091,8 @@ function writeContinue() {
 // 과목별 차이만 상수로 주입: 복습 버튼 라벨 / 분할 입력 숫자 키패드 여부.
 const REVIEW_BTN = '&#x1F4D2; 학습 노트 보기';
 const SPLIT_NUMERIC = false;
+const SELF_EXPLAIN = true; // 자기설명 프롬프트 — 4과목 확장(2026-06-23). engine selfExplainCue가 currentQ.principle 있는 정답에 가끔 노출.
+const GREET_FRIENDS = true; // 환영 인사 — 4과목 확장(2026-06-23). engine welcomeGreeting이 세션 첫 맵 진입에 모은 친구 환영.
 
 // ════ 포획 ════
 
