@@ -82,6 +82,10 @@ const ENGINE_FUNCS = [
   'tierStatsState','markTier',
   // 테라 타입 라벨 단원화(P2, 2026-06-22) — 과목 teraLabel 훅 우선, 없으면 TERA_TYPES 폴백. engine.js 단일 소스.
   'teraTypeName',
+  // 실물 보상 도장(2026-06-23) — 미션 완료한 날만 도장 1개(하루 통합·과목 무관 전역 키). 부모는 대시보드에서 보상 편집/지급.
+  'stampDays','stampCount','recordStamp','rewardMilestones','rewardGiven','rewardRoadmapLine',
+  // 아이용 도장판(2026-06-23) — 모은 도장+다음 보상까지 시각화. 4게임 맵의 🎟️ 도장판 버튼(goStamps).
+  'rewardEntries','renderStampBoard','goStamps',
 ];
 
 // ── 결과 수집 ──────────────────────────────────────────────
