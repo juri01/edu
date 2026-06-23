@@ -875,6 +875,7 @@ function resolveAnswer(correct) {
             if (game.daily && !game.daily.done) game.dust = (game.dust || 0) + 1; // §8 daily 캡 존중
             critMsg = `<br>💥 <b>급소!</b> 약했던 '${catLabel(statCat)}'를 맞혔어 — 포획률 ↑!`;
         }
+        const overcameMsg = overcomeMessage(); // 변형 재시도 극복(RETRY-VARIANT) — 첫 오답 후 같은 유형 변형을 맞혔을 때만
 
         // 데미지: 메가 진화 중엔 2 (레이드는 단계 학습이라 항상 1)
         const wasMega = game.mega;
@@ -892,14 +893,14 @@ function resolveAnswer(correct) {
         updateBattleUI();
 
         if (game.enemy.hp <= 0) {
-            setDialog(`효과는 굉장했다! <span class="em">${game.enemy.name}</span>${ga(game.enemy.name)} 비틀거린다... 지금이 기회야!${critMsg}`);
+            setDialog(`효과는 굉장했다! <span class="em">${game.enemy.name}</span>${ga(game.enemy.name)} 비틀거린다... 지금이 기회야!${critMsg}${overcameMsg}`);
             readyCatch();
         } else {
             const hitMsg = wasMega && dmg === 2
                 ? `<b>메가 펀치!</b> 데미지 2! (남은 HP ${game.enemy.hp})`
                 : `명중! ${game.enemy.name}의 HP가 줄었다! (남은 HP ${game.enemy.hp})`;
             const seCue = (!game.retryUsed && Math.random() < 0.2) ? selfExplainCue() : '';
-            setDialog(hitMsg + megaMsg + critMsg + fluencyCue() + seCue);
+            setDialog(hitMsg + megaMsg + critMsg + overcameMsg + fluencyCue() + seCue);
             setTimeout(nextQuestion, seCue ? 2200 : 1300); // 자기설명 유도 시 읽을 여유
         }
     } else {
@@ -1129,6 +1130,14 @@ function isWeakCat(statKey, reviewKey) {
 }
 // cat/topic 키 → 사람이 읽는 라벨(과목 data의 CATS 재사용)
 function catLabel(key) { const c = (typeof CATS !== 'undefined') && CATS.find(x => x[0] === key); return (c && c[1]) || key; }
+// 변형 재시도 극복(RETRY-VARIANT, 2026-06-23) — 첫 오답 후 같은 유형 변형(forceCat→retryUsed)을 맞혔을 때만 발화하는
+// 무낙인 격려. 보상 없음(연습량 보존 — 보상-학습 재정렬 기조). social의 '차근차근 잘 풀었어!'(보기 좁히기 성공)와 패리티.
+// 레이드(단계 학습)는 변형 재시도 개념 밖이라 제외.
+function overcomeMessage() {
+    if (!game.retryUsed || (game.enemy && game.enemy.raid)) return '';
+    const cat = (game.currentQ && game.currentQ.cat) || 'etc';
+    return `<br>💪 <b>${catLabel(cat)}</b>를 다시 풀어 극복했어!`;
+}
 // 현재 약점(만성) 유형 — 정답률 낮은 순. CATS 라벨 재사용(trio=cat·social=topic 키).
 function weakCatsRanked() {
     if (typeof CATS === 'undefined') return [];
