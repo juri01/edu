@@ -202,6 +202,14 @@ function card(g) {
             ${bandNote(bandWarn)}` : '';
     }
 
+    // 복습 정착도(REVIEW-VIZ): 유형별 Leitner 박스 → 성장 단계 + 다음 복습일. engine reviewBoxStage와 같은 매핑(독립 보유).
+    const reviewStageOf = box => { const b = Math.max(0, box || 0); return b <= 1 ? { label: '🌱 새싹', color: '#f05038' } : b <= 3 ? { label: '🌿 자라는 중', color: '#f8d030' } : { label: '🌳 정착', color: '#30d860' }; };
+    const dueDateStr = dueNum => { const d = new Date(); d.setDate(d.getDate() + (dueNum - tN)); return (d.getMonth() + 1) + '/' + d.getDate(); };
+    const reviewRows = Object.keys(review).map(k => { const r = review[k]; return r ? { label: lbl(labels, k), box: r.box || 0, due: r.due, overdue: r.due <= tN } : null; }).filter(Boolean).sort((a, b) => a.box - b.box || a.due - b.due);
+    const reviewVizBlock = reviewRows.length ? `
+        <div class="acc-title">복습 정착도 (망각곡선 · 박스 0~4)</div>
+        ${reviewRows.map(r => { const st = reviewStageOf(r.box); return `<div class="acc-row"><div class="acc-name" title="${esc(r.label)}">${esc(r.label)}</div><span style="font-size:.74rem;font-weight:700;color:${st.color};white-space:nowrap;">${st.label}</span><div class="acc-val">박스 ${r.box} · ${r.overdue ? '<b style="color:#f05038;">오늘 복습</b>' : esc(dueDateStr(r.due)) + ' 예정'}</div></div>`; }).join('')}` : '';
+
     // 오늘 복습이 필요한(due) 영역 — 부모가 오프라인으로 보충할 거리
     const dueLabels = [...new Set(Object.keys(review).filter(k => review[k] && review[k].due <= tN).map(k => lbl(labels, k)))];
     const reviewBlock = Object.keys(review).length
@@ -233,6 +241,7 @@ function card(g) {
         </div>
         <div class="acc-title">단원·영역별 이해도 (정답률, 낮은 순)</div>
         ${accRows}
+        ${reviewVizBlock}
         ${tierBlock}
     </div>`;
 }

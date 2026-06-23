@@ -354,6 +354,26 @@ function runSubject(key) {
     ok(ctx.sessionState().shownAt === 10, '세션요약: 전투 복귀 시 누적≥3이면 노출');
   } catch (e) { fail++; console.log('  ❌ 세션 요약 throw:', e.message); }
 
+  // ── 12-d) 복습 정착도 시각화(REVIEW-VIZ, 2026-06-23): 박스→성장 단계 매핑 · 맵 배너 한 줄 요약 ──
+  try {
+    // 박스 → 단계: 0~1 새싹 / 2~3 자라는 중 / 4+ 정착
+    ok(ctx.reviewBoxStage(0).key === 'sprout' && ctx.reviewBoxStage(1).key === 'sprout', '정착도: 박스 0~1 = 새싹');
+    ok(ctx.reviewBoxStage(2).key === 'growing' && ctx.reviewBoxStage(3).key === 'growing', '정착도: 박스 2~3 = 자라는 중');
+    ok(ctx.reviewBoxStage(4).key === 'rooted' && ctx.reviewBoxStage(9).key === 'rooted', '정착도: 박스 4+ = 정착');
+    ok(ctx.reviewBoxStage(undefined).key === 'sprout', '정착도: 박스 없음/음수는 새싹으로 클램프');
+    // 요약: 기록 없으면 빈 문자열
+    G().review = {};
+    ok(ctx.reviewGrowthSummary() === '', '정착도: 복습 기록 없으면 빈 요약');
+    // 단계별 집계 + 0인 단계 줄 생략
+    G().review = { a: { box: 0 }, b: { box: 2 }, c: { box: 4 }, d: { box: 4 } };
+    const sum = ctx.reviewGrowthSummary();
+    ok(/새싹/.test(sum) && /자라는 중/.test(sum) && /정착/.test(sum), '정착도: 세 단계 모두 집계');
+    ok(/정착 <b>2<\/b>/.test(sum), '정착도: 같은 단계 유형 수 합산(정착 2)');
+    G().review = { a: { box: 4 } };
+    const only = ctx.reviewGrowthSummary();
+    ok(/정착/.test(only) && !/새싹/.test(only) && !/자라는 중/.test(only), '정착도: 0인 단계는 줄 생략');
+  } catch (e) { fail++; console.log('  ❌ 복습 정착도 throw:', e.message); }
+
   // ── 12-b) 동기 절벽 대응(2026-06-23): 스트릭 용서 · 내일 예고 · 수집 이정표 ──
   try {
     // 스트릭 1일 용서: 어제(+1) / 하루 결석(유지·forgiven) / 2일+ 결석(리셋)
