@@ -786,9 +786,7 @@ function nextQuestion() {
         </div>`;
         setTimeout(() => { const i = $('qInput'); if (i) i.focus(); }, 100);
     }
-    $('battleActions').innerHTML = `
-        <button class="pixel-btn gold" onclick="showHintLine()">힌트</button>
-        <button class="pixel-btn" onclick="flee()">도망가기</button>`;
+    renderBattleActions(); // 공통 chrome(힌트·도망 + 약점공략) — engine 단일 소스
 
     if (q.tts) setTimeout(() => speak(q.tts), 450); // 듣기 문제는 자동으로 한 번 읽어 주기
 

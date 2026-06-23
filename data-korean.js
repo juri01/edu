@@ -933,12 +933,7 @@ function nextQuestion() {
         </div>`;
         setTimeout(() => { const i = $('qInput'); if (i) i.focus(); }, 100);
     }
-    $('battleActions').innerHTML = q.type === 'write'
-        ? `<button class="pixel-btn red" onclick="resolveWrite(false)">&#x270D;&#xFE0F; 제출!</button>
-           <button class="pixel-btn gold" onclick="showHintLine()">힌트</button>
-           <button class="pixel-btn" onclick="flee()">도망가기</button>`
-        : `<button class="pixel-btn gold" onclick="showHintLine()">힌트</button>
-           <button class="pixel-btn" onclick="flee()">도망가기</button>`;
+    renderBattleActions(q.type === 'write' ? '<button class="pixel-btn red" onclick="resolveWrite(false)">&#x270D;&#xFE0F; 제출!</button>' : ''); // 공통 chrome — write는 '제출' 선행
 
     if (q.tts) setTimeout(() => speak(q.tts), 450); // 듣기 문제는 자동으로 한 번 읽어 주기
 

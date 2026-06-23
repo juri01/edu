@@ -778,7 +778,7 @@ function weightedQuestion(tier) {
     const eased = t < tier; // 적응 난이도로 명목보다 쉬워진 문제 — 숙달 콤보(메가/마스터볼)에서 제외해 보상을 '실제 난도 정복'에 묶음
     // 변형 재시도: forceCat이 있으면 같은 유형(새 숫자/보기)을 우선 출제하고 1회 소비. 못 찾으면 일반 가중으로 폴백(폴백도 reviewPriority가 그 유형을 선호).
     const force = game.forceCat; game.forceCat = null;
-    if (force) { for (let i = 0; i < 24; i++) { const q = genQ(t); if (q.cat === force) { q._tier = t; q._eased = eased; return q; } } }
+    if (force) { for (let i = 0; i < 24; i++) { const q = genQ(t); if (q.cat === force || (q.cat && q.cat.split('-')[0] === force)) { q._tier = t; q._eased = eased; return q; } } } // 정확(trio) 또는 topic 접두(social) 매칭
     const cand = [genQ(t), genQ(t), genQ(t)];
     if (Math.random() < 0.2) { cand[0]._tier = t; cand[0]._eased = eased; return cand[0]; }
     let best = cand[0], bs = reviewPriority(best.cat);
@@ -1102,13 +1102,34 @@ function isWeakCat(statKey, reviewKey) {
 }
 // cat/topic 키 → 사람이 읽는 라벨(과목 data의 CATS 재사용)
 function catLabel(key) { const c = (typeof CATS !== 'undefined') && CATS.find(x => x[0] === key); return (c && c[1]) || key; }
-// 현재 약점(만성) 유형 라벨 상위 N — 맵 배너 '급소 찬스' 상시 노출용(A: 가시성)
-function weakCatLabels(n) {
+// 현재 약점(만성) 유형 — 정답률 낮은 순. CATS 라벨 재사용(trio=cat·social=topic 키).
+function weakCatsRanked() {
     if (typeof CATS === 'undefined') return [];
     const out = [];
-    for (const [key, label] of CATS) { const st = game.stats[key]; if (st && st.t >= 3 && (st.c / st.t) < 0.6) out.push({ label, acc: st.c / st.t }); }
+    for (const [key, label] of CATS) { const st = game.stats[key]; if (st && st.t >= 3 && (st.c / st.t) < 0.6) out.push({ key, label, acc: st.c / st.t }); }
     out.sort((a, b) => a.acc - b.acc);
-    return out.slice(0, n || 3).map(x => x.label);
+    return out;
+}
+function weakCatLabels(n) { return weakCatsRanked().slice(0, n || 3).map(x => x.label); } // 맵 배너 '급소 찬스' 상시 노출(A)
+function weakCatKeys(n) { return weakCatsRanked().slice(0, n || 3).map(x => x.key); }      // 약점 공략(C)이 강제할 키
+
+// 약점 공략(TE-C, agency) — 약점 유형을 골라 다음 출제를 그 유형으로 강제(forceCat 재사용). 무제한.
+function focusWeak() {
+    if (game.phase !== 'question') return;
+    const keys = weakCatKeys(1);
+    if (!keys.length) return;
+    game.forceCat = keys[0];   // weightedQuestion이 소비(trio=정확·social=topic 접두 매칭)
+    nextQuestion();            // 현재(미응답) 문제를 약점 유형으로 교체
+}
+
+// 전투 액션 바(공통 chrome) — 4과목 nextQuestion이 복붙하던 힌트·도망 단일화 + 약점공략 버튼(전투 중 단일 소스).
+// extra=과목별 선행 버튼(korean write의 '제출' 등). 약점 있으면 '약점 공략' 노출.
+function renderBattleActions(extra) {
+    const focus = weakCatKeys(1).length ? '<button class="pixel-btn" onclick="focusWeak()">💥 약점 공략</button>' : '';
+    $('battleActions').innerHTML = (extra || '')
+        + '<button class="pixel-btn gold" onclick="showHintLine()">힌트</button>'
+        + '<button class="pixel-btn" onclick="flee()">도망가기</button>'
+        + focus;
 }
 
 // ── 적응 난이도 — 최근 성적(첫 시도 정답)으로 명목 티어를 ±1 (4게임 공통, 2026-06-18) ──

@@ -1486,9 +1486,7 @@ function nextQuestion() {
         </div>`;
         setTimeout(() => { const i = $('qInput'); if (i) i.focus(); }, 100);
     }
-    $('battleActions').innerHTML = `
-        <button class="pixel-btn gold" onclick="showHintLine()">힌트</button>
-        <button class="pixel-btn" onclick="flee()">도망가기</button>`;
+    renderBattleActions(); // 공통 chrome(힌트·도망 + 약점공략) — engine 단일 소스
 
     // 연속 2회 오답 → 피카츄가 먼저 힌트를 들고 온다 (좌절 방지)
     if (game.missStreak >= 2 && q.hint) {

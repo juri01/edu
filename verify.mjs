@@ -63,7 +63,9 @@ const ENGINE_FUNCS = [
   // 보상-학습 재정렬(2026-06-23) — 분할 완료 공용 헬퍼(막다른 길 해소). 숙달콤보는 resolveAnswer 내.
   'splitComplete',
   // 급소(약점 정복, 2026-06-23) — 약점 유형 첫시도 정답 시 포획률↑+돌. engine 단일 소스(+social 어댑터).
-  'isWeakCat','catLabel','weakCatLabels',
+  'isWeakCat','catLabel','weakCatsRanked','weakCatLabels',
+  // 약점 공략(TE-C, 2026-06-23) — 약점 유형 강제 출제(agency) + 공통 액션바 chrome 단일화.
+  'weakCatKeys','focusWeak','renderBattleActions',
   // 단원별 지역 재편(P1, 2026-06-22) — semester 있는 게임만 동적 2단 맵. engine.js 단일 소스.
   'renderUnitMap','selectSemester',
   // 유창성(자동화, 2026-06-18) — 과목 FLUENCY_CATS로 대상 지정.
