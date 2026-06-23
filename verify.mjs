@@ -82,10 +82,12 @@ const ENGINE_FUNCS = [
   'tierStatsState','markTier',
   // 테라 타입 라벨 단원화(P2, 2026-06-22) — 과목 teraLabel 훅 우선, 없으면 TERA_TYPES 폴백. engine.js 단일 소스.
   'teraTypeName',
-  // 실물 보상 도장(2026-06-23) — 미션 완료한 날만 도장 1개(하루 통합·과목 무관 전역 키). 부모는 대시보드에서 보상 편집/지급.
-  'stampDays','stampCount','recordStamp','rewardMilestones','rewardGiven','rewardRoadmapLine',
+  // 실물 보상 도장(2026-06-23, 과목별 전환) — 그 과목 미션 완료한 날만 그 과목 도장 1개(과목별·날짜 dedup). 부모는 대시보드에서 과목별 보상 편집/지급.
+  'stampStore','stampDays','stampCount','recordStamp','rewardSlot','rewardMilestones','rewardGiven','rewardRoadmapLine',
   // 아이용 도장판(2026-06-23) — 모은 도장+다음 보상까지 시각화. 4게임 맵의 🎟️ 도장판 버튼(goStamps).
   'rewardEntries','renderStampBoard','goStamps',
+  // 파트너 포켓몬(2026-06-23, 외형만) — 도감 확대 보기에서 잡은 포켓몬을 골라 함께 모험. 배틀 스프라이트·트레이너·브리핑 반영.
+  'partnerId','nameOf','applyPartnerSprite','setPartner',
   // 배지 루트(2026-06-23 영어 파일럿) — 스킬 과목 맵을 '여정 루트+숙달 배지'로. 과목 플래그 BADGE_ROUTE로 켬(engine 단일 소스).
   'areaBadgeState','renderBadgeRoute',
 ];

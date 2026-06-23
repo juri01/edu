@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content">
 <title>포켓몬 사회 탐험 — 사회를 맞히고 포켓몬을 잡아라!</title>
 <link rel="stylesheet" href="engine.css">
 <style>
@@ -127,7 +127,7 @@
                 <div class="dex-progress" id="trainerCardRank">-</div>
             </div>
             <div class="trainer-profile">
-                <img class="pixel-sprite" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/25.png" alt="파트너 피카츄">
+                <img class="pixel-sprite" id="trainerPartnerImg" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/25.png" alt="파트너 피카츄">
                 <div>
                     <div style="font-weight:900; font-size:1.05rem;" id="trainerCardTitle">새내기 트레이너</div>
                     <div style="font-size:0.85rem; color:#666;" id="trainerCardSub"></div>
@@ -144,8 +144,8 @@
         <!-- ════ 작전 브리핑 ════ -->
         <div class="briefing-overlay" id="briefingOverlay">
             <div class="briefing-box">
-                <img class="pixel-sprite" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/25.png" alt="피카츄">
-                <h2>피카츄의 작전 브리핑!</h2>
+                <img class="pixel-sprite" id="briefPartnerImg" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/25.png" alt="피카츄">
+                <h2 id="briefTitle">피카츄의 작전 브리핑!</h2>
                 <div class="b-area" id="briefArea"></div>
                 <div class="briefing-points" id="briefPoints"></div>
                 <button class="pixel-btn red" onclick="confirmBriefing()" style="width:100%;">알겠어, 가자!</button>

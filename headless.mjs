@@ -243,6 +243,11 @@ function runSubject(key) {
     ok(/받을 차례/.test(ctx.rewardRoadmapLine()), '보상: 도달(미지급)이면 받을 차례 안내');
     sb.localStorage._m['edu:rewards'] = JSON.stringify({ list: [{ at: 1, label: '간식' }, { at: 3, label: '장난감' }], given: [1] });
     ok(/도장 <b>2<\/b>개/.test(ctx.rewardRoadmapLine()), '보상: 지급완료(1) 제외 → 다음(3)까지 2개');
+    // 과목별 분리: 다른 과목 적립은 현재 과목 도장 수에 영향 없음(다과목 학습 유도 핵심)
+    sb.localStorage._m = {};
+    ok(ctx.recordStamp() === true && ctx.stampCount() === 1, '도장(과목별): 현재 과목 첫 적립 1개');
+    ctx.recordStamp('english'); ctx.recordStamp('korean');
+    ok(ctx.stampCount() === 1, '도장(과목별): 다른 과목 적립은 현재 과목 수에 영향 없음');
     sb.localStorage._m = {}; G().dust = 0;
     G().daily = { date: ctx.todayKey(), streak: 1, best: 1, target: 2, count: 1, done: false };
     ctx.gainProgress();
@@ -262,6 +267,16 @@ function runSubject(key) {
     const dboard = (els.stampBoard && els.stampBoard.innerHTML) || '';
     ok(dboard.includes('작은 선물'), '도장판: 부모 미설정 시 기본 상품명 표시(라벨 안 빔)');
   } catch (e) { fail++; console.log('  ❌ 실물 보상 도장 throw:', e.message); }
+
+  // ── 6b2) 파트너(외형만): 기본 25·저장 반영·이름 조회 ──
+  try {
+    delete sb.localStorage._m[cfg.prefix + 'partner'];
+    ok(ctx.partnerId() === 25, '파트너: 기본 피카츄(25)');
+    sb.localStorage._m[cfg.prefix + 'partner'] = '1';
+    ok(ctx.partnerId() === 1, '파트너: 저장된 id 반영');
+    ok(ctx.nameOf(25) === '피카츄', '파트너: nameOf(25)=피카츄');
+    delete sb.localStorage._m[cfg.prefix + 'partner'];
+  } catch (e) { fail++; console.log('  ❌ 파트너 throw:', e.message); }
 
   // ── 6c) 배지 루트(영어 파일럿): 영역↔tier 숙달 배지 판정 + 루트 렌더(소프트 진행) ──
   if (key === 'english') try {

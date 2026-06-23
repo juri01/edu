@@ -6,6 +6,7 @@
 // ── 엔진계층 상수 (4게임 공통 — 단일 소스) ──
 const SPRITE = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/';
 const SHINY_SPRITE = SPRITE.replace('/pokemon/', '/pokemon/shiny/');
+const BACK_SPRITE = SPRITE + 'back/'; // 배틀에서 '내 포켓몬'의 뒷모습 (없는 세대는 앞모습 좌우반전 폴백)
 const DAILY_TARGET = 12;    // 하루 미션 정답 목표
 // 본편식 도망 — 볼 등급별 '빗나갈 때 도망갈' 확률(일반 야생만 적용). 좋은 볼=잘 싸움 → 덜 도망.
 const FLEE_ON_MISS = { '몬스터볼': 0.55, '슈퍼볼': 0.45, '하이퍼볼': 0.30, '마스터볼': 0 };
@@ -32,6 +33,38 @@ const MEGA = {
     359:[{s:10057,n:'메가 앱솔'}], 380:[{s:10062,n:'메가 라티아스'}], 381:[{s:10063,n:'메가 라티오스'}],
     384:[{s:10079,n:'메가 레쿠쟈'}], 445:[{s:10058,n:'메가 한카리아스'}], 448:[{s:10059,n:'메가 루카리오'}],
 };
+
+// ── 파트너 포켓몬 (외형만) ──
+// 아이가 도감(확대 보기)에서 잡은 포켓몬을 골라 '함께 모험'. 배틀의 내 스프라이트·트레이너 카드·브리핑/원리 노트에 반영.
+// 게임 밸런스(전투 수치·난이도·포획)는 무변 — 순수 외형. 저장은 과목별 키(STORE+'partner'), 기본 25(피카츄).
+function partnerId() {
+    const v = parseInt(localStorage.getItem(STORE + 'partner'), 10);
+    return (v > 0) ? v : 25;
+}
+// 전국번호 → 한글명: 풀(잡은 종)·레이드 보스·진화 결과명 순으로 조회, 없으면 폴백(25는 피카츄).
+function nameOf(id) {
+    if (id === 25) return '피카츄';
+    if (typeof AREAS !== 'undefined') for (const area of Object.values(AREAS)) for (const p of area.pool) if (p.id === id) return p.name;
+    if (typeof RAIDS !== 'undefined') for (const b of Object.values(RAIDS)) if (b.id === id) return b.name;
+    if (typeof EVOLVE !== 'undefined') for (const k in EVOLVE) if (EVOLVE[k].to === id) return EVOLVE[k].name;
+    return '파트너';
+}
+// 배틀 내 스프라이트를 파트너 뒷모습으로. 뒷모습이 없으면(404) 앞모습 + 좌우반전 폴백.
+function applyPartnerSprite() {
+    const el = $('playerSprite'); if (!el) return;
+    const id = partnerId();
+    el.classList.remove('mirror');
+    el.onerror = function () { el.onerror = null; el.src = SPRITE + id + '.png'; el.classList.add('mirror'); };
+    el.src = BACK_SPRITE + id + '.png';
+    el.alt = '내 ' + nameOf(id);
+}
+// 파트너 교체 — 저장 후 현재 화면 외형 갱신(배틀 스프라이트·확대 보기 버튼 상태) + 격려 토스트.
+function setPartner(id) {
+    try { localStorage.setItem(STORE + 'partner', String(id)); } catch (e) {}
+    applyPartnerSprite();
+    if (typeof _zoomCtx !== 'undefined' && _zoomCtx) renderZoom(-1); // 확대 보기에 '현재 파트너' 배지 반영
+    toast(`🤝 이제 <b>${nameOf(id)}</b>와 함께 모험!`);
+}
 
 // 진행 저장 — 키 프리픽스(STORE)만 과목별 data가 정의한다(예: 'pokemath-').
 function save() {
@@ -268,12 +301,14 @@ function flee() {
     setTimeout(goMap, 700);
 }
 
-// ── 실물 보상 도장 (4게임 공유 · 전역 저장) ──
-// 단순 출석이 아니라 '오늘의 미션(정답 DAILY_TARGET개) 완료'한 날만 도장 1개 — 하루 통합 1개(과목 무관, 날짜 dedup).
-// 과목 프리픽스(STORE)가 아닌 전역 키에 저장해 4게임이 같은 도장통을 공유한다(그래서 save()가 아니라 recordStamp 전용 경로).
-// 부모는 dashboard.html에서 보상 목록(REWARD_DEFAULTS 기본)을 편집하고 지급(redeem) 기록을 남긴다. /backup이 전역 키도 자동 포함.
-const STAMP_KEY = 'edu:stamps';       // {days:[YMD,...]} — 누적 도장 = days.length
-const REWARD_KEY = 'edu:rewards';     // {list:[{at,label}], given:[at,...]} — 부모 편집/지급 기록(대시보드)
+// ── 실물 보상 도장 (4게임 공유 키 · 과목별 칸) ──
+// 단순 출석이 아니라 '오늘의 미션(정답 DAILY_TARGET개) 완료'한 날만 그 과목 도장 1개 — 과목별·날짜 dedup(과목당 하루 1개).
+// 전역 키 edu:stamps 안에 과목 칸(subs)을 둔다: 한 과목을 풀면 그 과목만 +1 → 4과목을 다 하면 하루 4개(다과목 학습 유도).
+// 보상도 과목별(edu:rewards[과목]). 부모는 dashboard.html에서 과목별로 편집·지급. /backup이 전역 키도 자동 포함.
+const STAMP_KEY = 'edu:stamps';       // {subs:{math:[YMD,...],...}, days:[...legacy...]} — 과목별 누적
+const REWARD_KEY = 'edu:rewards';     // {math:{list:[{at,label}],given:[at,...]}, ...} — 과목별 부모 편집/지급
+const SUBJECTS = ['math', 'social', 'english', 'korean'];
+const SUBJECT_LABELS = { math: '수학', social: '사회', english: '영어', korean: '국어' };
 // 기본 보상(부모가 대시보드에서 아직 안 정했을 때). 라벨도 함께 둬서 아이 도장판에 상품명이 비지 않게 — 대시보드 기본값과 동일 유지.
 const REWARD_DEFAULT_LIST = [
     { at: 10, label: '작은 선물 (간식·스티커 등)' },
@@ -281,51 +316,74 @@ const REWARD_DEFAULT_LIST = [
     { at: 50, label: '큰 선물' },
 ];
 const REWARD_DEFAULTS = REWARD_DEFAULT_LIST.map(x => x.at); // 마일스톤 수만 [10,25,50] (rewardMilestones 호환)
+function curSubject() { return (typeof SUBJECT !== 'undefined') ? SUBJECT : 'math'; }
 
-function stampDays() {
-    try { const s = JSON.parse(localStorage.getItem(STAMP_KEY)); return (s && Array.isArray(s.days)) ? s.days : []; }
-    catch (e) { return []; }
+// 도장 저장 읽기 + 1회 마이그레이션: 구 {days:[...]}(전역 통합)는 4과목 각각에 복제 시드(아이가 이미 받은 도장 보존).
+// 과목별 보상이라 합산이 아니라 과목 독립 — 시드 중복으로 보상이 과하게 빨라지지 않는다.
+function stampStore() {
+    let s = null;
+    try { s = JSON.parse(localStorage.getItem(STAMP_KEY)); } catch (e) {}
+    if (!s || typeof s !== 'object') s = {};
+    if (!s.subs || typeof s.subs !== 'object') {
+        const legacy = Array.isArray(s.days) ? s.days.slice() : [];
+        s.subs = {};
+        for (const k of SUBJECTS) s.subs[k] = legacy.slice();
+        try { localStorage.setItem(STAMP_KEY, JSON.stringify(s)); } catch (e) {}
+    }
+    return s;
 }
-function stampCount() { return stampDays().length; }
-// 오늘의 미션 완료 시 1회 호출 — 오늘 날짜가 없으면 도장 1개 적립. 다른 과목이 오늘 먼저 완료했으면 false(하루 1개).
-function recordStamp() {
-    const t = todayKey();
-    const days = stampDays();
-    if (days.includes(t)) return false;
-    days.push(t);
-    try { localStorage.setItem(STAMP_KEY, JSON.stringify({ days })); } catch (e) {}
+function stampDays(subject) {
+    const s = stampStore(), k = subject || curSubject();
+    return Array.isArray(s.subs[k]) ? s.subs[k] : [];
+}
+function stampCount(subject) { return stampDays(subject).length; }
+// 오늘의 미션 완료 시 1회 호출 — 그 과목에 오늘 날짜가 없으면 도장 1개 적립. 같은 과목 오늘 두 번째면 false.
+function recordStamp(subject) {
+    const t = todayKey(), k = subject || curSubject();
+    const s = stampStore();
+    if (!Array.isArray(s.subs[k])) s.subs[k] = [];
+    if (s.subs[k].includes(t)) return false;
+    s.subs[k].push(t);
+    try { localStorage.setItem(STAMP_KEY, JSON.stringify(s)); } catch (e) {}
     return true;
 }
+// 과목별 보상 칸 읽기. 과목 칸이 있으면 그것을, 없고 구 평면 {list,given}이면 폴백(부모가 과목별 편집 전까지), 아니면 null.
+function rewardSlot(subject) {
+    const k = subject || curSubject();
+    let r = null;
+    try { r = JSON.parse(localStorage.getItem(REWARD_KEY)); } catch (e) {}
+    if (r && typeof r === 'object') {
+        if (r[k] && Array.isArray(r[k].list)) return { list: r[k].list, given: Array.isArray(r[k].given) ? r[k].given : [] };
+        if (Array.isArray(r.list)) return { list: r.list, given: Array.isArray(r.given) ? r.given : [] }; // 구 평면 스키마
+    }
+    return null;
+}
 // 부모가 정한 마일스톤(도장 수) 오름차순. 없으면 기본값.
-function rewardMilestones() {
-    try { const r = JSON.parse(localStorage.getItem(REWARD_KEY));
-          if (r && Array.isArray(r.list) && r.list.length)
-              return r.list.map(x => +x.at).filter(n => n > 0).sort((a, b) => a - b); }
-    catch (e) {}
+function rewardMilestones(subject) {
+    const slot = rewardSlot(subject);
+    if (slot && slot.list.length) return slot.list.map(x => +x.at).filter(n => n > 0).sort((a, b) => a - b);
     return REWARD_DEFAULTS.slice();
 }
-function rewardGiven() {
-    try { const r = JSON.parse(localStorage.getItem(REWARD_KEY)); return (r && Array.isArray(r.given)) ? r.given.map(Number) : []; }
-    catch (e) { return []; }
+function rewardGiven(subject) {
+    const slot = rewardSlot(subject);
+    return (slot && Array.isArray(slot.given)) ? slot.given.map(Number) : [];
 }
-// 아이용 로드맵 한 줄: 받을 차례 / 다음 보상까지 도장 N개 / 전부 달성.
-function rewardRoadmapLine() {
-    const count = stampCount();
-    const ats = rewardMilestones();
+// 아이용 로드맵 한 줄: 받을 차례 / 다음 보상까지 도장 N개 / 전부 달성. (현재 과목 기준)
+function rewardRoadmapLine(subject) {
+    const count = stampCount(subject);
+    const ats = rewardMilestones(subject);
     if (!ats.length) return '';
-    const given = rewardGiven();
+    const given = rewardGiven(subject);
     if (ats.some(a => count >= a && !given.includes(a))) return `🎁 <b>실물 보상 받을 차례!</b> 부모님께 보여줘 (도장 ${count}개 달성)`;
     const next = ats.find(a => a > count);
     if (next != null) return `🎁 실물 보상까지 도장 <b>${next - count}</b>개! (모은 도장 ${count}개)`;
     return `🎁 실물 보상 전부 달성! 대단해 🏆 (도장 ${count}개)`;
 }
-// 도장판/대시보드 공용: 마일스톤+라벨+지급여부를 오름차순으로. 부모 미설정 시 기본 마일스톤(라벨 없음).
-function rewardEntries() {
-    let list = null, given = [];
-    try { const r = JSON.parse(localStorage.getItem(REWARD_KEY));
-          if (r && Array.isArray(r.list)) { list = r.list; given = Array.isArray(r.given) ? r.given.map(Number) : []; } }
-    catch (e) {}
-    if (!list || !list.length) list = REWARD_DEFAULT_LIST.map(x => ({ ...x }));
+// 도장판/대시보드 공용: 마일스톤+라벨+지급여부를 오름차순으로. 부모 미설정 시 기본 마일스톤(라벨 포함).
+function rewardEntries(subject) {
+    const slot = rewardSlot(subject);
+    let list = (slot && slot.list && slot.list.length) ? slot.list : REWARD_DEFAULT_LIST.map(x => ({ ...x }));
+    const given = (slot && Array.isArray(slot.given)) ? slot.given.map(Number) : [];
     return list.map(x => ({ at: +x.at, label: x.label || '', given: given.includes(+x.at) }))
                .filter(x => x.at > 0).sort((a, b) => a.at - b.at);
 }
@@ -349,8 +407,9 @@ function renderStampBoard() {
             ? `<div class="stamp-slot stamped${fresh ? ' stamp-fresh' : ''}" style="--rot:${rot}deg;"><span class="stamp-seal">★</span>${isGoal ? '<span class="stamp-goal">🎁</span>' : ''}</div>`
             : `<div class="stamp-slot empty">${isGoal ? '<span class="slot-goal">🎁</span>' : `<span class="slot-num">${n}</span>`}</div>`;
     }
-    const head = `<div style="font-size:1.4rem; font-weight:900; text-align:center; margin:4px 0;">미션 도장 <span style="color:#e3350d;">${count}</span>개 모았어!</div>`
-        + `<div style="text-align:center; font-size:.82rem; color:#888; margin-bottom:2px;">🎯 오늘의 미션(정답 ${DAILY_TARGET}개)을 다 풀면 도장 1개!</div>`;
+    const subjLabel = SUBJECT_LABELS[curSubject()] || '';
+    const head = `<div style="font-size:1.4rem; font-weight:900; text-align:center; margin:4px 0;">${subjLabel} 미션 도장 <span style="color:#e3350d;">${count}</span>개 모았어!</div>`
+        + `<div style="text-align:center; font-size:.82rem; color:#888; margin-bottom:2px;">🎯 ${subjLabel} 오늘의 미션(정답 ${DAILY_TARGET}개)을 다 풀면 도장 1개!</div>`;
     const goal = next
         ? `<div style="text-align:center; font-weight:800; margin:6px 0;">🎁 이 도장판을 다 채우면 <b>${next.at - count}</b>개 뒤 보상!${next.label ? ' — ' + esc(next.label) : ''}</div>`
         : (entries.length ? `<div style="text-align:center; font-weight:800; margin:6px 0;">🏆 보상을 모두 모았어! 대단해!</div>` : '');
@@ -573,15 +632,22 @@ function renderZoom(megaIdx) {
     const megaBtns = megas
         ? `<div class="dex-zoom-acts">${megas.map((g, i) => `<button class="dex-zoom-btn mega" onclick="event.stopPropagation();playSound('mega');renderZoom(${i})">⚡ ${megas.length > 1 ? g.n : '메가진화'}</button>`).join('')}</div>`
         : '';
+    // 파트너 교체(외형) — 확대한 이 포켓몬과 함께 모험. 이미 파트너면 배지로 표시.
+    const partnerHtml = (partnerId() === showId)
+        ? `<div class="dex-zoom-acts"><span class="dex-zoom-partner-cur">⭐ 지금 내 파트너</span></div>`
+        : `<div class="dex-zoom-acts"><button class="dex-zoom-btn partner" onclick="event.stopPropagation();setPartner(${showId})">🤝 이 포켓몬과 함께하기</button></div>`;
     ov.innerHTML = `<div class="dex-zoom-card${opts.shiny ? ' has-shiny' : ''}">
         ${body}
         <div class="dex-zoom-name">${nameBadge}${name}</div>
         ${megaBtns}
+        ${partnerHtml}
         <div class="dex-zoom-hint">${megas ? '⚡ 메가진화 버튼 · 바깥을 누르면 닫혀요' : '아무 곳이나 누르면 닫혀요'}</div>
     </div>`;
 }
 
 function renderTrainer() {
+    const _pid = partnerId(), _pimg = $('trainerPartnerImg');
+    if (_pimg) { _pimg.src = SPRITE + _pid + '.png'; _pimg.alt = '파트너 ' + nameOf(_pid); }
     $('trainerCardRank').textContent = game.caught.size + ' / ' + dexTotal();
     $('trainerCardTitle').textContent = trainerRank() + (hasMegaStone() ? ' 💎' : '');
     $('trainerCardSub').textContent =
@@ -639,6 +705,9 @@ function setDialog(html) { $('battleDialog').innerHTML = html; }
 
 function showBriefing(key) {
     game.pendingArea = key;
+    const _pid = partnerId(), _pn = nameOf(_pid);
+    const _pimg = $('briefPartnerImg'); if (_pimg) { _pimg.src = SPRITE + _pid + '.png'; _pimg.alt = _pn; }
+    const _ptitle = $('briefTitle'); if (_ptitle) _ptitle.textContent = _pn + '의 작전 브리핑!';
     $('briefArea').textContent = '─ ' + AREAS[key].name + ' 공략법 ─';
     $('briefPoints').innerHTML = BRIEFINGS[key];
     $('briefingOverlay').classList.add('show');
@@ -653,12 +722,13 @@ function showHintLine() {
 function showPrincipleCard(actionsHtml, bodyHtml, titleOverride) {
     $('hintLine').className = 'hint-line';
     const body = bodyHtml || (game.currentQ && game.currentQ.principle) || '';
-    const title = titleOverride || '피카츄의 원리 노트';
+    const _pid = partnerId(), _pn = nameOf(_pid);
+    const title = titleOverride || (_pn + '의 원리 노트');
     const sol = (game.currentQ && game.currentQ.solution)
         ? `<div class="p-solution">&#x1F4DD; <b>풀이</b><br>${game.currentQ.solution}</div>` : '';
     $('questionArea').innerHTML = `
         <div class="principle-card">
-            <img src="${SPRITE}25.png" alt="피카츄">
+            <img src="${SPRITE}${_pid}.png" alt="${_pn}">
             <div>
                 <div class="p-title">&#x1F4A1; ${title}</div>
                 <div class="p-body">${body}</div>
@@ -671,6 +741,7 @@ function showPrincipleCard(actionsHtml, bodyHtml, titleOverride) {
 function showScreen(id) {
     document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
     $(id).classList.add('active');
+    if (id === 'battleScreen') applyPartnerSprite(); // 야생·레이드 공통 진입점 — 내 스프라이트를 파트너로
 }
 
 function showSplitHint() {
@@ -1451,3 +1522,43 @@ function effectiveTier(tier) {
     if (acc <= 0.4) return Math.max(tier - 1, 1);      // 어려워함 → 한 단계 완화
     return tier;
 }
+
+// ── 소프트 키보드 뷰포트 컨트롤러 (아이패드 가로 등) ──
+// 서술형/숫자/분할풀이 입력에 포커스되면 body.kb-open을 켜 배틀 스테이지를 접고(CSS), 화면을 '보이는 영역'
+// (visualViewport) 높이에 맞춰 압축해 페이지가 위로 밀리지 않게 한다. iOS Safari는 키보드가 레이아웃 뷰포트를
+// 줄이지 않고 visualViewport만 줄이므로, --vvh로 직접 높이를 맞추고 입력칸을 화면 중앙으로 스크롤한다.
+(function () {
+    if (typeof document === 'undefined' || typeof document.addEventListener !== 'function') return;
+    const vv = (typeof window !== 'undefined' && window.visualViewport) || null;
+    let blurTimer = null;
+    // 배틀 패널 안의 입력 요소인지 (전투 중 답 입력만 대상 — 다른 화면엔 입력칸이 없음)
+    function isAnswerField(el) {
+        return el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') && el.closest && el.closest('.battle-panel');
+    }
+    function syncVVH() {
+        const h = vv ? vv.height : window.innerHeight;
+        document.documentElement.style.setProperty('--vvh', h + 'px');
+    }
+    function openFor(el) {
+        if (blurTimer) { clearTimeout(blurTimer); blurTimer = null; }
+        document.body.classList.add('kb-open');
+        syncVVH();
+        // 레이아웃 반영 후 입력칸을 보이는 영역 가운데로 — 키보드가 올라온 뒤에도 한 번 더(딜레이 2단계).
+        const bring = () => { try { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) {} };
+        setTimeout(bring, 60);
+        setTimeout(bring, 320);
+    }
+    document.addEventListener('focusin', e => { if (isAnswerField(e.target)) openFor(e.target); });
+    document.addEventListener('focusout', e => {
+        if (!isAnswerField(e.target)) return;
+        // 입력칸 사이 이동 시 깜빡임 방지 — 잠깐 뒤 새 포커스가 없으면 닫는다.
+        blurTimer = setTimeout(() => {
+            if (!isAnswerField(document.activeElement)) document.body.classList.remove('kb-open');
+        }, 120);
+    });
+    if (vv) {
+        const onVV = () => { if (document.body.classList.contains('kb-open')) syncVVH(); };
+        vv.addEventListener('resize', onVV);
+        vv.addEventListener('scroll', onVV);
+    }
+})();

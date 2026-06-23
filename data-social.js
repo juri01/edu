@@ -5,6 +5,7 @@
 // 저장 키 프리픽스 social41-. 포켓몬은 4게임과 비중복, PokeAPI 권위 한글명.
 
 const STORE = 'social41-';  // 저장 키 프리픽스 (engine.js의 save/load가 사용). SPRITE 등 엔진계층 상수는 engine.js.
+const SUBJECT = 'social';   // 과목 키 (engine.js의 과목별 도장/보상이 사용). 전역 edu:stamps/edu:rewards 안에서 이 과목 칸을 가리킨다.
 
 // ── 유틸 ──
 const $ = id => document.getElementById(id);
