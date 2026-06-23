@@ -415,6 +415,7 @@ function answer(el, i) {
     // 정답 공개는 맞혔거나 재시도(보기 좁히기)까지 쓴 뒤에만 — 첫 오답엔 스스로 고칠 기회
     if (correct || game.retryUsed) document.querySelectorAll('.q-option').forEach((o, idx) => { if (game.currentQ.opts[idx] === game.currentQ.answer) o.classList.add('correct'); });
     if (!correct) el.classList.add('wrong');
+    game._wasWeak = isWeakCat(topicOf(game.currentQ.cat), game.currentQ.cat); // 급소 판정 — bumpStat(stats 반영) 전 캡처
     bumpStat(correct);
     updateReview(game.currentQ && game.currentQ.cat, correct && !game.retryUsed); // 간격 반복(engine 공통) — social은 자체 채점 경로라 여기서 훅
     markTier(correct); // 난이도(tier)별 정답률(engine 공통) — social도 자체 경로라 여기서 훅
@@ -438,6 +439,13 @@ function landHit(assisted) {
     else { game.combo++; if (game.currentQ && !game.currentQ._eased && !game.enemy.raid) game.masteryCombo = (game.masteryCombo || 0) + 1; }
     game.missStreak = 0;
     gainProgress();
+    // 급소(engine 패리티): 약점 유형을 첫 시도(비보조)에 맞히면 포획률↑+돌(캡). 데미지 아님 → 페이싱/연습량 보존.
+    let critMsg = '';
+    if (!assisted && game._wasWeak && !game.enemy.raid) {
+        game.ballBonus = (game.ballBonus || 0) + 0.12;
+        if (game.daily && !game.daily.done) game.dust = (game.dust || 0) + 1;
+        critMsg = `<br>💥 <b>급소!</b> 약했던 '${catLabel(topicOf(game.currentQ.cat))}'를 맞혔어 — 포획률 ↑!`;
+    }
     const wasMega = game.mega;
     const dmg = (!assisted && game.mega && !game.enemy.raid) ? 2 : 1;
     game.enemy.hp = Math.max(0, game.enemy.hp - dmg);
@@ -447,11 +455,11 @@ function landHit(assisted) {
         else if ((game.masteryCombo || 0) === 3 && !hasMegaStone()) { megaMsg = ' <span style="font-size:.82rem;color:#888;">(메가스톤이 있다면 메가 진화했을 텐데! VMAX 레이드를 깨 보자)</span>'; }
     }
     updateBattleUI();
-    if (game.enemy.hp <= 0) { setDialog(`잘했어! <span class="em">${game.enemy.name}</span>${ga(game.enemy.name)} 지쳤다... 지금이 기회야!`); readyCatch(); }
+    if (game.enemy.hp <= 0) { setDialog(`잘했어! <span class="em">${game.enemy.name}</span>${ga(game.enemy.name)} 지쳤다... 지금이 기회야!${critMsg}`); readyCatch(); }
     else {
         const msg = assisted
             ? `&#x1F50D; 차근차근 잘 풀었어! ${game.enemy.name}의 HP가 줄었다! (남은 HP ${game.enemy.hp})`
-            : (wasMega && dmg === 2 ? `<b>메가 적중!</b> 데미지 2! ` : `정답! `) + `(남은 HP ${game.enemy.hp})` + megaMsg;
+            : (wasMega && dmg === 2 ? `<b>메가 적중!</b> 데미지 2! ` : `정답! `) + `(남은 HP ${game.enemy.hp})` + megaMsg + critMsg;
         setDialog(msg); setTimeout(nextQuestion, 1200);
     }
 }

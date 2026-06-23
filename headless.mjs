@@ -48,7 +48,7 @@ function buildContext(cfg) {
   sb.globalThis = sb; sb.self = sb;
   const ctx = vm.createContext(sb);
   // const(game/AREAS/PRINCIPLES)은 전역객체 프로퍼티가 아니므로 노출 라인 추가(함수선언은 자동 전역).
-  const expose = ['game', 'AREAS', 'RAIDS', 'TERA_CANDIDATES', 'BRIEFINGS', ...cfg.expose].map(n => `globalThis.${n}=${n};`).join('');
+  const expose = ['game', 'AREAS', 'RAIDS', 'TERA_CANDIDATES', 'BRIEFINGS', 'CATS', ...cfg.expose].map(n => `globalThis.${n}=${n};`).join('');
   vm.runInContext(`${engine}\n${data}\n;${expose}`, ctx, { filename: `${cfg.data}#bundle` });
   return { ctx, sb, doc, els };
 }
@@ -379,6 +379,44 @@ function runSubject(key) {
       ok(G().splitIdx === 1, '분할: 2회 막히면 답 공개 후 다음 단계로(막다른 길 해소)');
     }
   } catch (e) { fail++; console.log('  ❌ 보상-학습 재정렬 throw:', e.message); }
+
+  // ── 12-d) 급소(약점 정복, 2026-06-23): 약점 유형 첫시도 정답 → 포획률↑(ballBonus)+돌 ──
+  try {
+    // isWeakCat: 만성(stats)·복습 due·표본/강함 구분
+    G().stats = { wk: { c: 1, t: 5 } }; G().review = {};
+    ok(ctx.isWeakCat('wk'), '급소: 만성 약점(정답률<0.6·표본≥3) → 약점');
+    G().stats = { wk: { c: 5, t: 5 } };
+    ok(!ctx.isWeakCat('wk'), '급소: 강한 유형 → 약점 아님');
+    G().stats = { wk: { c: 0, t: 2 } };
+    ok(!ctx.isWeakCat('wk'), '급소: 표본<3 → 보류(약점 아님)');
+    G().stats = {}; G().review = { dc: { box: 1, due: ctx.todayNum() - 1 } };
+    ok(ctx.isWeakCat('dc'), '급소: 복습 due+박스낮음 → 약점');
+    ok(!ctx.isWeakCat('fresh'), '급소: 기록 없는 유형 → 약점 아님');
+
+    // weakCatLabels: CATS 라벨로 약점 상위 노출(A 가시성)
+    if (ctx.CATS && ctx.CATS[0]) {
+      G().stats = {}; G().stats[ctx.CATS[0][0]] = { c: 0, t: 5 };
+      ok(ctx.weakCatLabels(3).includes(ctx.CATS[0][1]), '급소: 약점 유형 라벨 상시 노출(weakCatLabels)');
+    }
+
+    // 보상: 약점(복습 due, 키=cat 균일) 첫시도 정답 → ballBonus↑ + 돌. 비약점·재시도 제외.
+    G().briefed.add(A0); G().caught = new Set(); ctx.enterArea(A0);
+    G().enemy.hp = 8; G().retryUsed = false; G().ballBonus = 0; G().dust = 0; G().daily = { done: false, count: 0, target: 12 };
+    G().stats = {}; G().review = {}; G().review[G().currentQ.cat] = { box: 1, due: ctx.todayNum() - 1 };
+    doAnswer(env, cfg, true);
+    ok(G().ballBonus >= 0.12 && G().dust >= 1, '급소: 약점 첫시도 정답 → 포획률↑(ballBonus)+돌');
+
+    G().enemy.hp = 8; G().ballBonus = 0; G().stats = {}; G().review = {};   // 약점 신호 없음
+    doAnswer(env, cfg, true);
+    ok(G().ballBonus === 0, '급소: 약점 아닌 유형 정답 → 급소 없음');
+
+    if (key !== 'social') {   // social의 '첫시도'는 assisted로 구분(retryUsed 미사용)
+      G().enemy.hp = 8; G().ballBonus = 0; G().retryUsed = true;
+      G().review = {}; G().review[G().currentQ.cat] = { box: 1, due: ctx.todayNum() - 1 };
+      doAnswer(env, cfg, true);
+      ok(G().ballBonus === 0, '급소(trio): 재시도(retry) 정답은 급소 없음');
+    }
+  } catch (e) { fail++; console.log('  ❌ 급소 throw:', e.message); }
 
   // ── 13) P1 단원 모델 디스패치(이중 모드): area.gen으로 출제 + 단원 내 난이도(diffMax) 클램프 ──
   // 합성 단원 지역을 주입해 새 경로만 검증(실제 4게임 AREAS엔 gen/diffMax 없어 기존 경로 그대로).

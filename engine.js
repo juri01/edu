@@ -694,7 +694,9 @@ function updateMapUI() {
         // 엔드게임: 도감을 거의 다 모으면 '반짝이 도감'을 새 목표로 제시(콘텐츠 절벽 완화)
         + (_total > 0 && _caught >= _total * 0.8
             ? `<br>✨ 반짝이 도감 <b>${game.shinySet.size}/${_total}</b> — 다 모으면 진정한 마스터!`
-            : '');
+            : '')
+        // 급소 찬스(A 상시 노출): 현재 약점 유형을 보여줘 "약점을 맞히면 급소(포획률↑)"를 인지시킴
+        + (() => { const w = weakCatLabels(3); return w.length ? `<br>💥 급소 찬스: <b>${w.join('·')}</b> — 맞히면 포획률 ↑!` : ''; })();
     $('trainerRank').textContent = trainerRank() + (hasMegaStone() ? ' 💎' : '');
     $('trainerCatches').textContent = game.caught.size + '마리';
     // 단원 모델(P1, 이중 모드): 지역에 semester가 있으면 동적 2단 맵(학기→단원). 없으면 아래 기존 하드코딩 미리보기.
@@ -841,6 +843,7 @@ function resolveAnswer(correct) {
     game.phase = 'resolving';
     // 유형별 학습 통계 누적 (트레이너 카드)
     const statCat = (game.currentQ && game.currentQ.cat) || 'etc';
+    const wasWeak = isWeakCat(statCat); // 급소 판정 — 이 답을 stats에 반영하기 '전' 기준(약점 극복 순간 발화)
     const st = game.stats[statCat] || (game.stats[statCat] = { c: 0, t: 0 });
     st.t++; if (correct) st.c++;
     updateReview(game.currentQ && game.currentQ.cat, correct && !game.retryUsed); // 간격 반복: 첫 시도 정답=승급, 그 외=박스0
@@ -859,6 +862,14 @@ function resolveAnswer(correct) {
         game.missStreak = 0;
         gainProgress();
 
+        // 급소: 자주 틀리던(약한) 유형을 첫 시도에 맞히면 포획률↑+돌(캡 존중)+연출. 데미지 아님 → 전투 길이·연습량 보존.
+        let critMsg = '';
+        if (wasWeak && !game.retryUsed && !game.enemy.raid) {
+            game.ballBonus = (game.ballBonus || 0) + 0.12;                       // pickBall이 포획률에 더함
+            if (game.daily && !game.daily.done) game.dust = (game.dust || 0) + 1; // §8 daily 캡 존중
+            critMsg = `<br>💥 <b>급소!</b> 약했던 '${catLabel(statCat)}'를 맞혔어 — 포획률 ↑!`;
+        }
+
         // 데미지: 메가 진화 중엔 2 (레이드는 단계 학습이라 항상 1)
         const wasMega = game.mega;
         const dmg = (game.mega && !game.enemy.raid) ? 2 : 1;
@@ -875,14 +886,14 @@ function resolveAnswer(correct) {
         updateBattleUI();
 
         if (game.enemy.hp <= 0) {
-            setDialog(`효과는 굉장했다! <span class="em">${game.enemy.name}</span>${ga(game.enemy.name)} 비틀거린다... 지금이 기회야!`);
+            setDialog(`효과는 굉장했다! <span class="em">${game.enemy.name}</span>${ga(game.enemy.name)} 비틀거린다... 지금이 기회야!${critMsg}`);
             readyCatch();
         } else {
             const hitMsg = wasMega && dmg === 2
                 ? `<b>메가 펀치!</b> 데미지 2! (남은 HP ${game.enemy.hp})`
                 : `명중! ${game.enemy.name}의 HP가 줄었다! (남은 HP ${game.enemy.hp})`;
             const seCue = (!game.retryUsed && Math.random() < 0.2) ? selfExplainCue() : '';
-            setDialog(hitMsg + megaMsg + fluencyCue() + seCue);
+            setDialog(hitMsg + megaMsg + critMsg + fluencyCue() + seCue);
             setTimeout(nextQuestion, seCue ? 2200 : 1300); // 자기설명 유도 시 읽을 여유
         }
     } else {
@@ -1077,6 +1088,27 @@ function reviewPriority(cat) {
 function reviewDueCount() {
     const t = todayNum();
     return Object.values(reviewState()).filter(r => r && r.due <= t).length;
+}
+
+// ════ 급소(약점 정복) — 자주 틀리던 유형을 첫 시도에 맞히면 포획률↑+돌(데미지 아님, 페이싱/연습량 보존) ════
+// 약점 = 만성(정답률<0.6·표본≥3) 또는 복습 due(박스 낮음). reviewPriority와 같은 약점 신호.
+// statKey=정답률 통계 키(trio=cat · social=topic), reviewKey=복습 키(=cat). 판정은 이 답을 stats에 반영하기 '전'에 호출.
+function isWeakCat(statKey, reviewKey) {
+    const st = game.stats[statKey];
+    if (st && st.t >= 3 && (st.c / st.t) < 0.6) return true;
+    const r = reviewState()[reviewKey != null ? reviewKey : statKey];
+    if (r && r.box <= 1 && r.due <= todayNum()) return true;
+    return false;
+}
+// cat/topic 키 → 사람이 읽는 라벨(과목 data의 CATS 재사용)
+function catLabel(key) { const c = (typeof CATS !== 'undefined') && CATS.find(x => x[0] === key); return (c && c[1]) || key; }
+// 현재 약점(만성) 유형 라벨 상위 N — 맵 배너 '급소 찬스' 상시 노출용(A: 가시성)
+function weakCatLabels(n) {
+    if (typeof CATS === 'undefined') return [];
+    const out = [];
+    for (const [key, label] of CATS) { const st = game.stats[key]; if (st && st.t >= 3 && (st.c / st.t) < 0.6) out.push({ label, acc: st.c / st.t }); }
+    out.sort((a, b) => a.acc - b.acc);
+    return out.slice(0, n || 3).map(x => x.label);
 }
 
 // ── 적응 난이도 — 최근 성적(첫 시도 정답)으로 명목 티어를 ±1 (4게임 공통, 2026-06-18) ──
