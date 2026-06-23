@@ -64,7 +64,7 @@
 
 ### 1-3. 지역 모델 — 단원 모델(수학·사회) vs tier 모델(영어·국어) 〔2026-06-22 확정, `plan-unit-regions.md`〕
 
-원래 4게임 모두 "지역=난이도 tier(5영역)"였으나, 교과서 단원에 깔끔히 매핑되는 **수학·사회는 "지역=단원"**으로 재편했다(영어·국어는 영역/기능 기반이라 tier 모델 유지). 엔진은 **이중 모드**로 둘 다 굴린다.
+원래 4게임 모두 "지역=난이도 tier(5영역)"였으나, 교과서 단원에 깔끔히 매핑되는 **수학·사회는 "지역=단원"**으로 재편했다(영어·국어는 영역/기능 기반이라 tier 모델 유지; 영어는 2026-06-23부터 아래 **배지 루트**로 재표현). 엔진은 **이중 모드**(+영어 배지 루트)로 굴린다.
 
 - **2단 맵**: 지역에 `semester`('4-1'/'4-2')가 있으면 `updateMapUI`→`renderUnitMap`이 **학기 탭 → 그 학기 단원 카드**를 동적 렌더(`selectSemester` 전환). 없으면 기존 하드코딩 맵.
 - **출제 디스패치**: `weightedQuestion`이 `AREAS[area].gen`이 있으면 그 **단원 생성기 `gen(diff)`**로, 없으면 공통 `genQuestion(tier)`로 출제. 단원 생성기는 `diff 1~diffMax`의 **단원 내 적응 난이도**(`effectiveTier`가 ±조정, `diffMax`로 클램프). 수학=12단원(4-1 6 + 4-2 6), 사회=6단원(`genTopic(주제, diff)`로 기존 BANK/GEN 주제별 재사용 + 4-2 신규).
@@ -72,6 +72,7 @@
 - **테라 라벨**: 단원마다 diff 의미가 달라(큰 수 3=자릿값 ≠ 곱셈 3=몫·나머지) 과목이 `teraLabel(diff, areaKey)`를 정의하면 engine `teraTypeName`이 우선 사용, 없으면 `TERA_TYPES[diff]` 폴백.
 - **엔드게임(학기별)**: **단원별 VMAX 레이드** — 단원 도감(8종)을 다 모으면 `RAIDS[단원key]` 보스 출현, `startRaid`가 `area.gen`으로 4단계 종합. 클리어 시 `vmaxCleared`+메가스톤. **학기별 전설** — `legend:true`+`semester` 전설 영역이 그 **학기 단원 VMAX를 다 깨면** 해금(`legendUnlocked(legendKey)`가 학기로 필터, tier 모델은 semester 없어 전 지역=기존과 동일). 전설 출제는 `genSemesterMix(sem,diff)`로 그 학기 단원 종합.
 - **구조 불변(headless 골든 가드)**: 새 단원 추가 시 흔한 배선 누락을 자동 검출 — 모든 지역에 `gen`·`diffMax`(semester 지역)·`BRIEFINGS`·`TERA_CANDIDATES`(+난이도 범위) 배선, 모든 `RAIDS` 키가 실제 지역.
+- **배지 루트(BADGE_ROUTE, 2026-06-23 영어 파일럿) — 단원으로 나누기 힘든 스킬 과목의 제3 맵 모드.** 수학·사회는 교과서 단원으로 재편했지만 영어·국어는 *누적되는 역량(스킬)*이라 단원이 어색하다 → 평평한 지역 카드를 **'연결된 여정 루트 + 영역별 숙달 배지'**로 보여준다. `updateMapUI`가 `typeof BADGE_ROUTE` 가드로 분기(semester 검사보다 먼저) → `renderBadgeRoute`가 `#unitMap`에 동적 렌더(영어 HTML은 정적 지역 카드를 제거하고 `#unitMap`만 둠). **핵심 원칙 = 소프트 진행**: 모든 노드 입장 가능(엔진 약점-우선 SRS를 해치지 않게 **하드 잠금 금지**), 화살표(`route-next`)=추천 순서·배지=숙달 *목표*만 표시. **숙달 신호**: 영어는 영역↔tier(1:1)라 `areaBadgeState`가 `tierStats[tier]` 첫시도 정답률으로 판정(정착🥇=정답률≥0.8·표본≥8 / 배우는중🌱=표본>0 / 아직⚪), 정답률 떨어지면 배지 해제(farming 불가·자기조절). 전설은 종합 보스라 VMAX 클리어를 배지로. **신규 콘텐츠·저장 키 0**(기존 `tierStats`·`vmaxCleared` 재사용), 보상·전투 루프 무영향. 영어 전용(`BADGE_ROUTE` 플래그)이라 수학·사회·국어 무변(파리티: 플래그+`typeof` 가드). 효과 좋으면 국어로 확장. headless ×7건, verify `ENGINE_FUNCS`(`areaBadgeState`·`renderBadgeRoute`) 등록.
 
 > ⚠️ 단원 모델은 게임마다 지역 수가 달라(수학 12+2전설, 사회 6+2전설, 영어/국어 5) verify의 "4게임 5영역 균일" 가정이 깨진다 — 비중복·파리티·스모크는 지역 키를 동적으로 다룬다.
 

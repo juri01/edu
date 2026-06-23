@@ -841,6 +841,7 @@ const REVIEW_BTN = '&#x1F4D2; 단어장 보기';
 const SPLIT_NUMERIC = false;
 const SELF_EXPLAIN = true; // 자기설명 프롬프트 — 4과목 확장(2026-06-23). engine selfExplainCue가 currentQ.principle 있는 정답에 가끔 노출.
 const GREET_FRIENDS = true; // 환영 인사 — 4과목 확장(2026-06-23). engine welcomeGreeting이 세션 첫 맵 진입에 모은 친구 환영.
+const BADGE_ROUTE = true; // 배지 루트(2026-06-23 영어 파일럿) — 스킬 과목은 지역을 '여정 루트+숙달 배지'로(engine renderBadgeRoute). 영역↔tier(1:1).
 
 // ════ 포획 ════
 
