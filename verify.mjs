@@ -58,6 +58,10 @@ const ENGINE_FUNCS = [
   'selfExplainCue',
   // 환영 인사 파일럿(2026-06-18) — 과목 플래그 GREET_FRIENDS로 켬(세션 첫 맵 진입 환영).
   'welcomeGreeting',
+  // 동기 절벽 대응(2026-06-23) — 스트릭 용서·내일 예고·수집 이정표. engine.js 단일 소스(4게임 자동).
+  'tomorrowTeaser','catchMilestone',
+  // 보상-학습 재정렬(2026-06-23) — 분할 완료 공용 헬퍼(막다른 길 해소). 숙달콤보는 resolveAnswer 내.
+  'splitComplete',
   // 단원별 지역 재편(P1, 2026-06-22) — semester 있는 게임만 동적 2단 맵. engine.js 단일 소스.
   'renderUnitMap','selectSemester',
   // 유창성(자동화, 2026-06-18) — 과목 FLUENCY_CATS로 대상 지정.

@@ -337,11 +337,20 @@ function genAlphabet() {
 // (묵음 e: grape·cake·nose·dance·five·nine·one / sh·ch: fish·watch / 첫소리 불일치: one·umbrella·eye 제외)
 const PHON_SAFE = new Set(['dog','cat','pig','duck','sun','hand','milk','bag','book','ball','bird','red','run','swim','jump','ten','moon','rain','green','black','pink','mom','dad','foot','bread','egg','lion']);
 const PHON = WORDS.filter(w => PHON_SAFE.has(w.en));
+// 소리·모양이 닮은 글자(오개념 기반 오답 보기용): 유성/무성 짝(g↔k·d↔t·b↔p·s↔z·f↔v)·시각 혼동(b/d/p·m/n)
+const LETTER_CONF = { b:'dpv', c:'ksg', d:'btp', e:'aio', f:'vpt', g:'kjd', h:'nb', i:'el', j:'gyz', k:'gcq', l:'irt', m:'nw', n:'mrh', o:'au', p:'bqd', q:'pg', r:'nl', s:'zcx', t:'dpf', u:'vw', v:'fb', w:'vu', x:'ks', y:'ij', z:'sj', a:'eo' };
+// 정답 글자에 대해 ①같은 단어 속 다른 글자(위치 혼동) ②소리·모양 닮은 글자 우선으로 오답 n개
+function confuseLetters(ans, word, n) {
+    const out = [], src = [...new Set([...word.split(''), ...(LETTER_CONF[ans] || '').split('')])];
+    for (const ch of shuffle(src)) if (ch !== ans && !out.includes(ch) && out.length < n) out.push(ch);
+    while (out.length < n) { const ch = pick(A2Z).toLowerCase(); if (ch !== ans && !out.includes(ch)) out.push(ch); }
+    return out;
+}
 function genPhonics() {
     const w = pick(PHON), first = w.en[0], last = w.en[w.en.length - 1];
     const r = Math.random();
     if (r < 0.4) {
-        const ds = shuffle(A2Z.map(L => L.toLowerCase()).filter(L => L !== first)).slice(0, 3);
+        const ds = confuseLetters(first, w.en, 3);
         return { type: 'mc', cat: 'phonics',
             text: `${w.e} '<b>${w.en}</b>' 의 <b>첫소리(첫 글자)</b>는?`,
             answer: first, choices: shuffle([first, ...ds]),
@@ -349,7 +358,7 @@ function genPhonics() {
             principle: `단어의 <b>첫소리</b>를 잡으면 읽기가 쉬워져. ${w.en} → '${first}' 소리로 시작!`,
             solution: `${w.en}의 첫 글자 → <b>${first}</b>` };
     } else if (r < 0.7) {
-        const ds = shuffle(A2Z.map(L => L.toLowerCase()).filter(L => L !== last)).slice(0, 3);
+        const ds = confuseLetters(last, w.en, 3);
         return { type: 'mc', cat: 'phonics',
             text: `${w.e} '<b>${w.en}</b>' 의 <b>끝소리(끝 글자)</b>는?`,
             answer: last, choices: shuffle([last, ...ds]),
@@ -357,7 +366,11 @@ function genPhonics() {
             principle: `단어의 <b>끝소리</b>도 중요해. ${w.en} → '${last}' 소리로 끝나!`,
             solution: `${w.en}의 끝 글자 → <b>${last}</b>` };
     } else {
-        const ds = shuffle(PHON.filter(x => x.en[0] !== first)).slice(0, 3);
+        const conf = LETTER_CONF[first] || '';
+        const cand = PHON.filter(x => x.en[0] !== first);
+        const near = shuffle(cand.filter(x => conf.includes(x.en[0])));   // 첫소리가 닮은 글자인 단어 우선
+        const rest = shuffle(cand.filter(x => !conf.includes(x.en[0])));
+        const ds = [...near, ...rest].slice(0, 3);
         return { type: 'mc', cat: 'phonics',
             text: `다음 중 '<b>${first}</b>' 소리로 <b>시작하는</b> 단어는?`,
             answer: w.en, choices: shuffle([w.en, ...ds.map(x => x.en)]),
