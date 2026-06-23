@@ -303,27 +303,21 @@ function runSubject(key) {
     ok(G().forceCat == null, '변형재시도: forceCat 1회 소비(다음은 일반 출제)');
   } catch (e) { fail++; console.log('  ❌ 변형 재시도 throw:', e.message); }
 
-  // ── 11) 자기설명 프롬프트 파일럿: 과목 플래그(SELF_EXPLAIN)에 따라 유도 문구 ──
+  // ── 11) 자기설명 프롬프트(2026-06-23 4과목 확장): SELF_EXPLAIN 켜진 전 과목에서 원리 있는 정답에 유도 ──
   try {
     G().currentQ = { cat: 'x', principle: '핵심 원리 설명' };
     const cue = ctx.selfExplainCue();
-    if (key === 'math') ok(/머릿속으로/.test(cue), '자기설명(math 파일럿): 원리 있는 정답에 유도 문구');
-    else ok(cue === '', `자기설명(${key}): 플래그 없어 유도 안 함`);
+    ok(/머릿속으로/.test(cue), `자기설명(${key}): 원리 있는 정답에 유도 문구`);
     G().currentQ = { cat: 'x' }; // principle 없음
     ok(ctx.selfExplainCue() === '', '자기설명: 원리 없는 문항엔 유도 안 함');
   } catch (e) { fail++; console.log('  ❌ 자기설명 throw:', e.message); }
 
-  // ── 12) 환영 인사 파일럿: 과목 플래그(GREET_FRIENDS) + 세션 첫 진입 1회 ──
+  // ── 12) 환영 인사(2026-06-23 4과목 확장): GREET_FRIENDS 켜진 전 과목에서 세션 첫 진입 1회 ──
   try {
-    if (key === 'math') {
-      G().caught = new Set([25, 1]);
-      ok(/반겨요/.test(ctx.welcomeGreeting()), '환영(math 파일럿): 수집 친구 환영 문구');
-      G().caught = new Set();
-      ok(/첫 친구/.test(ctx.welcomeGreeting()), '환영(math): 0마리면 초대 문구');
-    } else {
-      G().caught = new Set([1]);
-      ok(ctx.welcomeGreeting() === '', `환영(${key}): 플래그 없어 비활성`);
-    }
+    G().caught = new Set([25, 1]);
+    ok(/반겨요/.test(ctx.welcomeGreeting()), `환영(${key}): 수집 친구 환영 문구`);
+    G().caught = new Set();
+    ok(/첫 친구/.test(ctx.welcomeGreeting()), `환영(${key}): 0마리면 초대 문구`);
     G().greeted = false; ctx.goMap();
     ok(G().greeted === true, '환영: 첫 goMap에서 greeted 세팅(세션 1회)');
     ctx.goMap(); // 두 번째 진입은 반복 안 함(플래그 유지)

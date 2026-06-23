@@ -341,6 +341,10 @@ const game = {
 };
 let audioCtx = null;
 
+// 엔진 계약 플래그(콘텐츠 영역 밖 — 사실 검수 무관). 자기설명·환영 인사 파일럿 4과목 확장(2026-06-23).
+const SELF_EXPLAIN = true; // engine selfExplainCue가 currentQ.principle 있는 정답에 가끔 노출.
+const GREET_FRIENDS = true; // engine welcomeGreeting이 세션 첫 맵 진입에 모은 친구 환영.
+
 
 // 진화: { 베이스id: { to, name, cost } }
 const EVOLVE = { 152: { to: 153, name: '베이리프', cost: 15 }, 155: { to: 156, name: '마그케인', cost: 15 }, 158: { to: 159, name: '엘리게이', cost: 15 }, 175: { to: 176, name: '토게틱', cost: 20 }, 27: { to: 28, name: '고지', cost: 18 }, 246: { to: 247, name: '데기라스', cost: 25 }, 209: { to: 210, name: '그랑블루', cost: 20 }, 207: { to: 472, name: '글라이온', cost: 28 }, 200: { to: 429, name: '무우마직', cost: 28 }, 315: { to: 407, name: '로즈레이드', cost: 28 }, 193: { to: 469, name: '메가자리', cost: 28 }, 221: { to: 473, name: '맘모꾸리', cost: 30 }, 108: { to: 463, name: '내룸벨트', cost: 26 } };
