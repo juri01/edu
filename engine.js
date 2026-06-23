@@ -1539,10 +1539,24 @@ function effectiveTier(tier) {
     function panelEl() { return document.querySelector('#battleScreen .battle-panel'); }
     // 키보드 높이 ≈ 레이아웃 뷰포트 − 보이는 영역(visualViewport). 0이면(데스크톱 등) 띄우지 않음.
     function kbHeight() { return vv ? Math.max(0, window.innerHeight - vv.height - vv.offsetTop) : 0; }
+    // 핵심: 키보드가 열린 동안 body를 화면 맨 위에 고정한다. iOS Safari는 가려진 입력칸을 보이려고 문서 전체를
+    // 위로 스크롤하는데(=화면이 밀려 올라감), body를 position:fixed로 잠그면 그 스크롤이 불가능해져 게임 화면이 제자리에 머문다.
+    function lockBody() {
+        const b = document.body.style;
+        if (b.position === 'fixed') return; // 이미 잠금
+        b.position = 'fixed'; b.top = '0'; b.left = '0'; b.right = '0'; b.width = '100%';
+        document.documentElement.style.overflow = 'hidden';
+    }
+    function unlockBody() {
+        const b = document.body.style;
+        b.position = ''; b.top = ''; b.left = ''; b.right = ''; b.width = '';
+        document.documentElement.style.overflow = '';
+    }
     function placeBar() {
         const p = panelEl(); if (!p) return;
         const kb = kbHeight();
         if (kb <= 0) { clearBar(); return; } // 키보드 없음 → 게임 그대로(플로팅 안 함)
+        lockBody();                          // 배경(게임 화면)이 위로 안 밀리게 잠금
         const screen = document.getElementById('battleScreen');
         const r = screen.getBoundingClientRect(); // 게임 프레임과 가로 정렬(좌·폭만 사용)
         p.style.position = 'fixed';
@@ -1558,6 +1572,7 @@ function effectiveTier(tier) {
     function clearBar() {
         const p = panelEl();
         if (p) for (const k of BAR_PROPS) p.style[k] = '';
+        unlockBody();
         document.body.classList.remove('kb-open');
     }
     function openFor() {
