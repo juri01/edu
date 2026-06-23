@@ -380,6 +380,42 @@ function genPhonics() {
     }
 }
 
+// 시·노래 듣기 [4영01-09](공감하며 듣기)·[4영01-03](강세·리듬·운율) — 친숙한 고전 동요(Mother Goose, 공개). 교사 검수.
+const SONGS = [
+    { line: 'Twinkle twinkle little star', ko: '반짝반짝 작은 별', about: '별', aboutD: ['개', '비'], repeat: 'twinkle', repeatD: ['little', 'star'], rw: 'star', ra: 'are', rd: ['dog', 'sun'] },
+    { line: 'Rain rain go away', ko: '비야 비야 가라', about: '비', aboutD: ['눈', '별'], repeat: 'rain', repeatD: ['away', 'go'], rw: 'away', ra: 'day', rd: ['big', 'cat'] },
+    { line: 'Row row row your boat', ko: '노를 저어라', about: '배', aboutD: ['차', '새'], repeat: 'row', repeatD: ['boat', 'your'], rw: 'boat', ra: 'coat', rd: ['fish', 'tree'] },
+    { line: 'Baa baa black sheep', ko: '검은 양아', about: '양', aboutD: ['소', '말'], repeat: 'baa', repeatD: ['black', 'sheep'], rw: 'sheep', ra: 'sleep', rd: ['book', 'hand'] },
+    { line: 'Head shoulders knees and toes, knees and toes', ko: '머리 어깨 무릎 발', about: '몸', aboutD: ['옷', '집'], repeat: 'toes', repeatD: ['head', 'shoulders'], rw: 'toes', ra: 'nose', rd: ['milk', 'door'] },
+    { line: 'London Bridge is falling down, falling down', ko: '런던 다리가 무너져요', about: '다리', aboutD: ['배', '산'], repeat: 'down', repeatD: ['bridge', 'London'], rw: 'down', ra: 'town', rd: ['cat', 'book'] }
+];
+function genSong() {
+    const s = pick(SONGS);
+    const r = Math.random();
+    if (r < 0.4) {       // [4영01-09] 내용 — 무엇에 대한 노래인지(공감하며 듣기)
+        return { type: 'mc', cat: 'song', tts: s.line,
+            text: `&#x1F50A; 노래를 듣고, <b>무엇에 대한 노래</b>인지 골라 봐!`,
+            answer: s.about, choices: shuffle([s.about, ...s.aboutD]),
+            hint: `'${s.ko}' — 어떤 낱말이 들리는지 떠올려 봐!`,
+            principle: `시·노래는 <b>공감하며</b> 들으면 더 즐거워! 무엇에 대한 노래인지 그려 보자. (${s.line}) [4영01-09]`,
+            solution: `들은 노래: <b>${s.line}</b> → ${s.about}` };
+    } else if (r < 0.7) {  // [4영01-09] 반복되는 낱말 — 노래의 리듬
+        return { type: 'mc', cat: 'song', tts: s.line,
+            text: `&#x1F50A; 이 노래에서 <b>반복되는 낱말</b>은 무엇일까?`,
+            answer: s.repeat, choices: shuffle([s.repeat, ...s.repeatD]),
+            hint: `같은 낱말이 여러 번 나와! 🔊로 다시 들어도 돼.`,
+            principle: `노래는 같은 말을 <b>반복</b>해 리듬이 생겨. 반복되는 말을 찾으며 들어 보자! [4영01-09]`,
+            solution: `반복되는 낱말: <b>${s.repeat}</b>` };
+    } else {              // [4영01-03] 운율(rhyme) — 끝소리 어울리는 낱말
+        return { type: 'mc', cat: 'song',
+            text: `&#x1F3B5; '<b>${s.rw}</b>'와(과) <b>소리(운율)가 어울리는</b> 낱말은?`,
+            answer: s.ra, choices: shuffle([s.ra, ...s.rd]),
+            hint: `끝소리가 비슷하게 들리는 낱말을 찾아! (${s.rw} ~ ?)`,
+            principle: `시·노래는 끝소리가 비슷한 <b>운율(rhyme)</b>로 리듬을 만들어. ${s.rw}–${s.ra}처럼! [4영01-03]`,
+            solution: `${s.rw}와(과) 운율: <b>${s.ra}</b>` };
+    }
+}
+
 function genQuestion(tier, roll) {
     // ─ 1단계: 단어의 풀숲 (뜻 ↔ 단어, 듣고 고르기) + 알파벳 ─
     if (tier === 1) {
@@ -475,6 +511,7 @@ function genQuestion(tier, roll) {
         }
     }
     // ─ 5단계: 전설의 제단 (듣기 종합) ─
+    if (Math.random() < 0.35) return genSong(); // 시·노래 듣기 [4영01-09]·[4영01-03]
     const r5 = (roll !== undefined) ? roll : Math.random();
     const L = pick(LISTENS);
     if (r5 < 0.5) {
@@ -830,7 +867,8 @@ const CATS = [
     ['spell',  '스펠링', '⛰ 스펠링 동굴'],
     ['talk',   '회화',   '🐉 회화의 둥지 · ⚡레이드'],
     ['sent',   '문장',   '🥋 문장의 도장'],
-    ['listen', '듣기',   '✨ 전설의 제단 · 곳곳의 🔊 문제']
+    ['listen', '듣기',   '✨ 전설의 제단 · 곳곳의 🔊 문제'],
+    ['song',   '시·노래', '✨ 전설의 제단 (5단계)']
 ];
 
 
