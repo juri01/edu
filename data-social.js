@@ -110,7 +110,17 @@ const KOR = {
     { k: '우체국', r: '편지와 물건(우편물)을 부치고 배달하는' },
     { k: '시청·구청', r: '지역의 살림과 행정 업무를 맡아보는' },
     { k: '기상청', r: '날씨를 관측하고 예보하는' },
-    { k: '주민센터', r: '전입신고와 서류 발급 등 생활 행정을 돕는' }]
+    { k: '주민센터', r: '전입신고와 서류 발급 등 생활 행정을 돕는' }],
+  // 적용형(상황→기관): 정의 암기가 아니라 실제 상황에서 알맞은 공공기관을 고르게 함 [4사08/09]
+  govScenarios: [
+    { s: '집에 불이 나서 빨리 꺼야 해요!', k: '소방서' },
+    { s: '길에서 위험한 일을 당해 도움이 필요해요.', k: '경찰서' },
+    { s: '읽고 싶은 책을 빌리고 자료를 찾고 싶어요.', k: '도서관' },
+    { s: '독감 예방접종을 맞고 건강을 검사받고 싶어요.', k: '보건소' },
+    { s: '멀리 사는 할머니께 편지와 소포를 보내고 싶어요.', k: '우체국' },
+    { s: '다른 동네로 이사해서 전입신고를 하려고 해요.', k: '주민센터' },
+    { s: '소풍 가는 날 날씨가 어떨지 미리 알고 싶어요.', k: '기상청' },
+    { s: '우리 동네 공원을 고쳐 달라고 건의하고 싶어요.', k: '시청·구청' }]
 };
 // answer를 0번으로, 나머지 풀에서 중복 없이 distractor 4개 → 5지선다
 function mc5(answer, pool) { const d = []; const cand = pool.filter(x => x !== answer); while (d.length < 4 && cand.length) { const i = Math.floor(Math.random() * cand.length); d.push(cand.splice(i, 1)[0]); } return [answer, ...d]; }
@@ -147,12 +157,14 @@ const GEN = {
   2: [
     () => { const x = pick(KOR.mapTerms); return { q: `다음 설명에 알맞은 것은?<br>"${x.d}"`, choices: mc5(x.t, KOR.mapTerms.map(o => o.t)), expl: `${x.t}: ${x.d}.`, cat: 'map-요소' }; },
     () => { const x = pick(KOR.govRoles); return { q: `<b>${x.r}</b> 일을 하는 공공기관은?`, choices: mc5(x.k, KOR.govRoles.map(o => o.k)), expl: `${x.k}는 ${x.r} 일을 해요.`, cat: 'gov-기관' }; },
-    () => { const x = pick(KOR.govRoles); return { q: `<b>${x.k}</b>에서 하는 일로 알맞은 것은?`, choices: mc5(x.r + ' 일', KOR.govRoles.map(o => o.r + ' 일')), expl: `${x.k}는 ${x.r} 일을 해요.`, cat: 'gov-기관' }; }
+    () => { const x = pick(KOR.govRoles); return { q: `<b>${x.k}</b>에서 하는 일로 알맞은 것은?`, choices: mc5(x.r + ' 일', KOR.govRoles.map(o => o.r + ' 일')), expl: `${x.k}는 ${x.r} 일을 해요.`, cat: 'gov-기관' }; },
+    () => { const x = pick(KOR.govScenarios); const role = (KOR.govRoles.find(o => o.k === x.k) || {}).r; return { q: `${x.s}<br>이럴 때 <b>도움을 받을 수 있는 곳</b>은 어디일까요?`, choices: mc5(x.k, KOR.govRoles.map(o => o.k)), expl: `${x.k}에 가면 돼요. ${x.k}는 ${role} 일을 해요.`, cat: 'gov-기관' }; }
   ],
   3: [
     () => { const g = pick(KOR.gwangyeoksi); return { q: '다음 중 <b>광역시</b>는 어느 것일까요?', choices: mc5(g, KOR.notGwangyeoksi), expl: '광역시는 부산·대구·인천·광주·대전·울산 6곳이에요.', cat: 'map-위치' }; },
     () => { const a = pick(KOR.intangible); return { q: '다음 중 <b>무형 문화유산</b>은 어느 것일까요?', choices: mc5(a, KOR.tangible), expl: `${a}처럼 형태가 없는 것이 무형 문화유산이에요. (건축물·그림 등 형태가 있으면 유형)`, cat: 'his-유형' }; },
     () => { const a = pick(KOR.tangible); return { q: '다음 중 <b>유형 문화유산</b>은 어느 것일까요?', choices: mc5(a, KOR.intangible), expl: `${a}처럼 형태가 있는 것이 유형 문화유산이에요.`, cat: 'his-유형' }; },
+    () => { const isT = Math.random() < 0.5; const item = pick(isT ? KOR.tangible : KOR.intangible); const ans = isT ? '유형 문화유산' : '무형 문화유산'; return { q: `<b>${item}</b>은(는) 어떤 문화유산일까요?`, choices: mc5(ans, ['유형 문화유산', '무형 문화유산', '자연유산', '관광 상품', '현대 미술품']), expl: `${item}은(는) ${isT ? '눈에 보이고 만질 수 있어 <b>유형</b>' : '솜씨·공연으로 이어가는 것이라 <b>무형</b>'} 문화유산이에요.`, cat: 'his-유형' }; },
     () => { const [h, reg] = pick(KOR.heritageRegion); return { q: `<b>${h}</b>${ga(h)} 있는 지역은 어디일까요?`, choices: mc5(reg, KOR.regions), expl: `${h}은(는) ${reg}에 있는 문화유산이에요.`, cat: 'his-지역' }; }
   ],
   5: [
