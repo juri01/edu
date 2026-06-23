@@ -192,10 +192,11 @@ function runSubject(key) {
 
   // ── 5) 몬스터볼 등급 (전투 단위 A안) + 빗나감 pity ──
   try {
-    G().struggled = false; G().ballBonus = 0; G().combo = 0;
+    G().struggled = false; G().ballBonus = 0; G().combo = 0; G().masteryCombo = 0;
     G().enemy = { id: 1, name: '테스트', tera: false, shiny: false, raid: false };
-    G().hearts = 3; ok(ctx.pickBall().name === '하이퍼볼', '하트3·콤보<5 → 하이퍼볼');
-    G().combo = 6; ok(ctx.pickBall().name === '마스터볼', '하트3·콤보≥5 → 마스터볼');
+    G().hearts = 3; ok(ctx.pickBall().name === '하이퍼볼', '하트3·숙달콤보<5 → 하이퍼볼');
+    G().masteryCombo = 6; ok(ctx.pickBall().name === '마스터볼', '하트3·숙달콤보≥5 → 마스터볼');
+    G().masteryCombo = 0;
     G().combo = 0; G().hearts = 2; ok(ctx.pickBall().name === '슈퍼볼', '하트2 → 슈퍼볼');
     G().hearts = 1; ok(ctx.pickBall().name === '몬스터볼', '하트1 → 몬스터볼');
     G().hearts = 3; G().struggled = true; ok(ctx.pickBall().name === '몬스터볼', '재시도(struggled) → 몬스터볼');
@@ -353,6 +354,31 @@ function runSubject(key) {
     G().shinySet = new Set(Array.from({ length: 5 }, (_, i) => 70000 + i)); G().caught = new Set([1]); G().dust = 0; G().enemy = { shiny: true };
     ok(/반짝이 5마리/.test(ctx.catchMilestone(false)) && G().dust === 5, '이정표: 반짝이 5마리 1회 보상(+돌)');
   } catch (e) { fail++; console.log('  ❌ 동기 절벽 throw:', e.message); }
+
+  // ── 12-c) 보상-학습 재정렬(2026-06-23): 숙달 콤보(완화 문제 제외) · 분할 막다른 길 해소 ──
+  try {
+    G().briefed.add(A0); G().caught = new Set(); ctx.enterArea(A0);
+    G().combo = 0; G().masteryCombo = 0;
+    G().enemy.hp = 8; G().currentQ._eased = true;            // 적응 난이도로 완화된 쉬운 문제
+    doAnswer(env, cfg, true);
+    ok(G().combo >= 1 && (G().masteryCombo || 0) === 0, '숙달콤보: 완화 문제는 숙달 콤보 안 쌓임(메가/마스터볼 farming 차단)');
+    G().enemy.hp = 8; G().currentQ._eased = false;           // 명목 난도 정복
+    doAnswer(env, cfg, true);
+    ok((G().masteryCombo || 0) === 1, '숙달콤보: 명목 난도 정답은 숙달 콤보 +1');
+
+    // 분할 막다른 길: 한 단계 2회 막히면 답 공개 후 진행(영구 갇힘 방지) — trio만(social은 보기좁히기)
+    if (key !== 'social') {
+      G().enemy.hp = 8; G().phase = 'question';
+      G().currentQ = { cat: 'x', answer: '99', principle: 'p', steps: [{ text: 's1', answer: '5' }, { text: 's2', answer: '8' }] };
+      ctx.startSplit();
+      ok(G().phase === 'split' && G().splitIdx === 0, '분할: 시작(0단계)');
+      const SI = () => env.doc.getElementById('splitInput');
+      SI().value = '0'; ctx.answerSplit();                    // 1회 오답 → 같은 단계 유지(힌트)
+      ok(G().splitIdx === 0, '분할: 1회 오답은 같은 단계 유지');
+      SI().value = '0'; ctx.answerSplit();                    // 2회 오답 → 답 공개·다음 단계
+      ok(G().splitIdx === 1, '분할: 2회 막히면 답 공개 후 다음 단계로(막다른 길 해소)');
+    }
+  } catch (e) { fail++; console.log('  ❌ 보상-학습 재정렬 throw:', e.message); }
 
   // ── 13) P1 단원 모델 디스패치(이중 모드): area.gen으로 출제 + 단원 내 난이도(diffMax) 클램프 ──
   // 합성 단원 지역을 주입해 새 경로만 검증(실제 4게임 AREAS엔 gen/diffMax 없어 기존 경로 그대로).

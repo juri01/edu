@@ -433,7 +433,9 @@ function landHit(assisted) {
     playSound('correct');
     const sp = $('enemySprite'); sp.classList.remove('idle'); sp.classList.add('hit');
     setTimeout(() => { sp.className = 'enemy-sprite idle' + (game.enemy.tera ? ' tera' : '') + (game.enemy.raid ? ' vmax' : ''); }, 550);
-    if (assisted) { game.combo = 0; } else { game.combo++; }
+    // 숙달 콤보(engine 패리티): 보조(보기 좁히기)나 완화된(_eased) 문제는 메가로 안 이어지게 — 보상을 실제 난도 정복에 묶음.
+    if (assisted) { game.combo = 0; game.masteryCombo = 0; }
+    else { game.combo++; if (game.currentQ && !game.currentQ._eased && !game.enemy.raid) game.masteryCombo = (game.masteryCombo || 0) + 1; }
     game.missStreak = 0;
     gainProgress();
     const wasMega = game.mega;
@@ -441,8 +443,8 @@ function landHit(assisted) {
     game.enemy.hp = Math.max(0, game.enemy.hp - dmg);
     let megaMsg = '';
     if (!assisted) {
-        if (!game.mega && game.combo >= 3 && hasMegaStone() && game.enemy.hp > 0) { activateMega(); }
-        else if (game.combo === 3 && !hasMegaStone()) { megaMsg = ' <span style="font-size:.82rem;color:#888;">(메가스톤이 있다면 메가 진화했을 텐데! VMAX 레이드를 깨 보자)</span>'; }
+        if (!game.mega && (game.masteryCombo || 0) >= 3 && hasMegaStone() && game.enemy.hp > 0) { activateMega(); }
+        else if ((game.masteryCombo || 0) === 3 && !hasMegaStone()) { megaMsg = ' <span style="font-size:.82rem;color:#888;">(메가스톤이 있다면 메가 진화했을 텐데! VMAX 레이드를 깨 보자)</span>'; }
     }
     updateBattleUI();
     if (game.enemy.hp <= 0) { setDialog(`잘했어! <span class="em">${game.enemy.name}</span>${ga(game.enemy.name)} 지쳤다... 지금이 기회야!`); readyCatch(); }
@@ -461,10 +463,10 @@ function resolve(correct) {
     const e = $('enemySprite'); e.classList.remove('idle'); e.classList.add('attacking');
     const pl = $('playerSprite'); setTimeout(() => { if (pl) pl.classList.add('hit'); playSound('hit'); }, 280);
     setTimeout(() => { e.className = 'enemy-sprite idle' + (game.enemy.tera ? ' tera' : '') + (game.enemy.raid ? ' vmax' : ''); if (pl) pl.classList.remove('hit'); }, 700);
-    game.hearts--; game.combo = 0; game.missStreak = (game.missStreak || 0) + 1;
-    const megaBroke = game.mega; if (game.mega) endMega();
+    game.hearts--; game.combo = 0; game.masteryCombo = 0; game.missStreak = (game.missStreak || 0) + 1;
+    if (game.mega) endMega(); // 메가는 조용히 해제 — '풀렸다...' 상실 메시지 제거(무낙인 기조, engine 패리티)
     updateBattleUI();
-    const note = megaBroke ? ' <b>메가 진화가 풀렸다...</b>' : '';
+    const note = '';
     if (game.hearts <= 0) {
         game.phase = 'rest';
         setDialog(`정답은 <b>${game.currentQ.answer}</b>. 그래도 ${game.enemy.name}${ga(game.enemy.name)} <b>도망가지 않고 기다려</b> 줘!`);
@@ -501,7 +503,7 @@ function answerSplit(el, i) {
     bumpStat(correct);
     game.phase = 'resolving';
     if (correct) { setTimeout(() => landHit(true), 250); return; }
-    playSound('wrong'); game.hearts--; game.combo = 0; updateBattleUI();
+    playSound('wrong'); game.hearts--; game.combo = 0; game.masteryCombo = 0; updateBattleUI();
     if (game.hearts <= 0) {
         game.phase = 'rest';
         setDialog(`정답은 <b>${game.currentQ.answer}</b>. 그래도 ${game.enemy.name}${ga(game.enemy.name)} 기다려 줄게!`);

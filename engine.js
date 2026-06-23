@@ -304,7 +304,7 @@ function pickBall() {
     let ball;
     if (game.struggled || h <= 1) ball = { name: '몬스터볼', rate: 0.60 };
     else if (h === 2)             ball = { name: '슈퍼볼', rate: 0.80 };
-    else                          ball = (game.combo >= 5) ? { name: '마스터볼', rate: 1.00 } : { name: '하이퍼볼', rate: 0.95 };
+    else                          ball = ((game.masteryCombo || 0) >= 5) ? { name: '마스터볼', rate: 1.00 } : { name: '하이퍼볼', rate: 0.95 };
     if (ball.name !== '마스터볼' && game.enemy && (game.enemy.shiny || game.enemy.tera || game.enemy.raid))
         ball.rate = Math.max(0.4, ball.rate - 0.2); // 희귀 개체는 더 어렵게 — 좋은 볼이 빛남
     ball.rate = Math.min(1, ball.rate + bonus);     // 빗나갈수록 살짝↑ (좌절 방지 pity)
@@ -773,17 +773,19 @@ function weightedQuestion(tier) {
     const genQ = (_area && _area.gen) ? _area.gen : genQuestion;
     // 적응 난이도: 일반 야생만 최근 성적으로 ±1 조정. 테라(유형 고정)·레이드(단계 학습)는 명목 티어 유지.
     const t = (game.enemy && (game.enemy.tera || game.enemy.raid)) ? tier : effectiveTier(tier);
+    const eased = t < tier; // 적응 난이도로 명목보다 쉬워진 문제 — 숙달 콤보(메가/마스터볼)에서 제외해 보상을 '실제 난도 정복'에 묶음
     // 변형 재시도: forceCat이 있으면 같은 유형(새 숫자/보기)을 우선 출제하고 1회 소비. 못 찾으면 일반 가중으로 폴백(폴백도 reviewPriority가 그 유형을 선호).
     const force = game.forceCat; game.forceCat = null;
-    if (force) { for (let i = 0; i < 24; i++) { const q = genQ(t); if (q.cat === force) { q._tier = t; return q; } } }
+    if (force) { for (let i = 0; i < 24; i++) { const q = genQ(t); if (q.cat === force) { q._tier = t; q._eased = eased; return q; } } }
     const cand = [genQ(t), genQ(t), genQ(t)];
-    if (Math.random() < 0.2) { cand[0]._tier = t; return cand[0]; }
+    if (Math.random() < 0.2) { cand[0]._tier = t; cand[0]._eased = eased; return cand[0]; }
     let best = cand[0], bs = reviewPriority(best.cat);
     for (let i = 1; i < cand.length; i++) {
         const s = reviewPriority(cand[i].cat);
         if (s > bs) { best = cand[i]; bs = s; }
     }
     best._tier = t; // 난이도 보정 리포트용 — 이 문제가 실제 출제된 (effective) tier
+    best._eased = eased;
     return best;
 }
 
@@ -851,6 +853,9 @@ function resolveAnswer(correct) {
         setTimeout(() => { sprite.classList.remove('hit'); sprite.classList.add('idle'); }, 550);
 
         game.combo++;
+        // 숙달 콤보: 적응 난이도로 '완화된(eased)' 문제는 메가/마스터볼로 안 이어지게 — 보상이 운·쉬운 farming이
+        // 아니라 '명목 난도 이상을 연속 정복'에 묶이도록(콤보 표시는 그대로, 보상 게이트만 숙달 기준).
+        if (game.currentQ && !game.currentQ._eased && !game.enemy.raid) game.masteryCombo = (game.masteryCombo || 0) + 1;
         game.missStreak = 0;
         gainProgress();
 
@@ -859,11 +864,11 @@ function resolveAnswer(correct) {
         const dmg = (game.mega && !game.enemy.raid) ? 2 : 1;
         game.enemy.hp = Math.max(0, game.enemy.hp - dmg);
 
-        // 메가 진화 발동 체크 (메가스톤 보유 + 3콤보)
+        // 메가 진화 발동 체크 (메가스톤 보유 + 숙달 콤보 3 — 완화된 쉬운 문제 연타로는 안 열림)
         let megaMsg = '';
-        if (!game.mega && game.combo >= 3 && hasMegaStone() && game.enemy.hp > 0) {
+        if (!game.mega && (game.masteryCombo || 0) >= 3 && hasMegaStone() && game.enemy.hp > 0) {
             activateMega();
-        } else if (game.combo === 3 && !hasMegaStone()) {
+        } else if ((game.masteryCombo || 0) === 3 && !hasMegaStone()) {
             megaMsg = ' <span style="font-size:0.85rem; color:#888;">(메가스톤이 있다면 메가 진화했을 텐데... VMAX 레이드를 클리어하자!)</span>';
         }
 
@@ -899,11 +904,11 @@ function resolveAnswer(correct) {
 
             game.hearts--;
             game.combo = 0;
+            game.masteryCombo = 0;
             game.missStreak = (game.missStreak || 0) + 1;
-            const megaBroke = game.mega;
-            if (game.mega) endMega();
+            if (game.mega) endMega(); // 메가는 조용히 해제 — '풀렸다...' 상실 메시지는 제거(오답=상실 낙인 방지, 엔진 전반의 무낙인 기조와 일치)
             updateBattleUI();
-            megaNote = megaBroke ? ' <b>메가 진화가 풀렸다...</b>' : '';
+            megaNote = '';
         }
 
         if (game.hearts <= 0) {
@@ -954,6 +959,7 @@ function resolveAnswer(correct) {
 }
 
 function renderSplitStep() {
+    game.splitTries = 0; // 새 단계는 시도 횟수 초기화(2회 막히면 답 공개·진행)
     const step = game.splitSteps[game.splitIdx];
     const n = game.splitSteps.length;
     setDialog(`&#x1F50D; <b>분할 공격</b> — 한 단계씩 차근차근! (${game.splitIdx + 1}/${n})`);
@@ -975,29 +981,42 @@ function answerSplit() {
     if (val.toLowerCase() === String(step.answer).toLowerCase()) {
         playSound('correct');
         game.splitIdx++;
-        if (game.splitIdx >= game.splitSteps.length) {
-            // 분할 완료 → 적에게 한 방 (학습 보조라 콤보/메가는 없음)
-            const sprite = $('enemySprite'); sprite.classList.remove('idle'); sprite.classList.add('hit');
-            setTimeout(() => { sprite.classList.remove('hit'); sprite.classList.add('idle'); }, 550);
-            game.enemy.hp = Math.max(0, game.enemy.hp - 1);
-            gainProgress();
-            game.phase = 'resolving';
-            let healMsg = '';
-            if (game.hearts < 3) { game.hearts++; healMsg = ' 끝까지 푼 보상으로 <b>하트 1개 회복</b>! ❤️'; }
-            updateBattleUI();
-            setDialog('&#x2728; 차근차근 풀어서 명중! 단계로 나누니 쉽지?' + healMsg);
-            setTimeout(() => {
-                if (game.enemy.hp <= 0) { setDialog(`${game.enemy.name}${ga(game.enemy.name)} 비틀거린다... 지금이 기회야!`); readyCatch(); }
-                else nextQuestion();
-            }, 1300);
-        } else {
-            renderSplitStep();
-        }
+        if (game.splitIdx >= game.splitSteps.length) splitComplete(false);
+        else renderSplitStep();
     } else {
         playSound('wrong');
-        setDialog('거의 다 왔어! 힌트를 보고 다시 해볼까?');
-        showSplitHint();
+        game.splitTries = (game.splitTries || 0) + 1;
+        if (game.splitTries >= 2) {
+            // 막다른 길 방지: 한 단계에서 두 번 막히면 그 단계 답을 보여주고 다음 단계로 넘긴다.
+            // (가장 많이 스캐폴딩된 경로가 유일하게 '영구히 갇히던' 곳이었음 — 좌절 방지)
+            setDialog(`이 단계의 답은 <b>${fmtAns(step.answer)}</b>! 천천히 보고 다음으로 가 보자.`);
+            game.splitIdx++;
+            setTimeout(() => {
+                if (game.splitIdx >= game.splitSteps.length) splitComplete(true);
+                else renderSplitStep();
+            }, 1300);
+        } else {
+            setDialog('거의 다 왔어! 힌트를 보고 다시 해볼까?');
+            showSplitHint();
+        }
     }
+}
+
+// 분할 완료 처리(정상 풀이/답 공개 공용) → 적에게 한 방 (학습 보조라 콤보/메가는 없음)
+function splitComplete(revealed) {
+    const sprite = $('enemySprite'); sprite.classList.remove('idle'); sprite.classList.add('hit');
+    setTimeout(() => { sprite.classList.remove('hit'); sprite.classList.add('idle'); }, 550);
+    game.enemy.hp = Math.max(0, game.enemy.hp - 1);
+    gainProgress();
+    game.phase = 'resolving';
+    let healMsg = '';
+    if (game.hearts < 3) { game.hearts++; healMsg = ' 끝까지 푼 보상으로 <b>하트 1개 회복</b>! ❤️'; }
+    updateBattleUI();
+    setDialog((revealed ? '함께 끝까지 풀었어! 다음엔 스스로 도전해 보자!' : '&#x2728; 차근차근 풀어서 명중! 단계로 나누니 쉽지?') + healMsg);
+    setTimeout(() => {
+        if (game.enemy.hp <= 0) { setDialog(`${game.enemy.name}${ga(game.enemy.name)} 비틀거린다... 지금이 기회야!`); readyCatch(); }
+        else nextQuestion();
+    }, 1300);
 }
 
 function ymdShift(n) { const d = new Date(); d.setDate(d.getDate() + n); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
