@@ -397,7 +397,7 @@ function nextQuestion() {
     else if (game.enemy.tera) { setDialog(`✦ <b>${TERA_TYPES[game.enemy.teraTier]}</b> 타입! ${game.enemy.name}에게 문제 공격!`); }
     else { setDialog(`${game.enemy.name}에게 문제 공격!`); }
     renderChoices(item.opts, 'answer');
-    $('battleActions').innerHTML = `<button class="pixel-btn gold" onclick="showHintLine()">힌트</button><button class="pixel-btn" onclick="flee()">도망가기</button>`;
+    renderBattleActions(); // 공통 chrome(힌트·도망 + 약점공략) — engine 단일 소스
 }
 
 // 5지선다 렌더 (trio q-options.wide 사용 — 개념 보기는 길어서 한 열)

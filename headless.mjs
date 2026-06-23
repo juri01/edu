@@ -418,6 +418,34 @@ function runSubject(key) {
     }
   } catch (e) { fail++; console.log('  ❌ 급소 throw:', e.message); }
 
+  // ── 12-e) 약점 공략(TE-C, 2026-06-23): 공통 chrome 단일화 + 약점 유형 강제 출제(agency) ──
+  try {
+    if (ctx.CATS && ctx.CATS[0]) {
+      G().stats = {}; G().stats[ctx.CATS[0][0]] = { c: 0, t: 5 };
+      ok(ctx.weakCatKeys(1)[0] === ctx.CATS[0][0], 'TE-C: weakCatKeys 약점 키 반환');
+    }
+    // 공통 chrome: 표준 힌트·도망 유지(리팩터 동일) + 약점 있으면 약점공략 버튼 + extra 선행
+    ctx.renderBattleActions('');
+    const bar = els.battleActions.innerHTML;
+    ok(/힌트/.test(bar) && /도망/.test(bar), 'TE-C: 공통 chrome 힌트·도망 바 유지(리팩터 동일)');
+    ok(/약점 공략/.test(bar), 'TE-C: 약점 있으면 약점공략 버튼 노출');
+    G().stats = {}; ctx.renderBattleActions('');
+    ok(!/약점 공략/.test(els.battleActions.innerHTML), 'TE-C: 약점 없으면 버튼 없음');
+    ctx.renderBattleActions('<button>제출X</button>');
+    ok(/제출X/.test(els.battleActions.innerHTML), 'TE-C: extra(제출 등) 선행 버튼 지원');
+    // forceCat topic 접두 매칭(social 강제 일반화) — 합성 생성기로 결정적 검증
+    ctx.AREAS.__tc = { name: 'tc', gen: () => ({ type: 'mc', cat: 'topicX-sub', text: 'q', answer: '1', choices: ['1', '2'] }), diffMax: 3 };
+    G().area = '__tc'; G().enemy = {}; G().recent = []; G().forceCat = 'topicX';
+    const fq = ctx.weightedQuestion(2);
+    ok(fq && fq.cat === 'topicX-sub', 'TE-C: forceCat topic 접두 매칭(social 강제 일반화)');
+    delete ctx.AREAS.__tc;
+    // focusWeak: phase=question에서 약점 키로 강제 후 새 문제(미파손)
+    G().briefed.add(A0); G().caught = new Set(); ctx.enterArea(A0);
+    if (ctx.CATS && ctx.CATS[0]) G().stats[ctx.CATS[0][0]] = { c: 0, t: 5 };
+    ctx.focusWeak();
+    ok(G().phase === 'question' && !!G().currentQ, 'TE-C: focusWeak 후 문제 출제(미파손)');
+  } catch (e) { fail++; console.log('  ❌ 약점 공략 throw:', e.message); }
+
   // ── 13) P1 단원 모델 디스패치(이중 모드): area.gen으로 출제 + 단원 내 난이도(diffMax) 클램프 ──
   // 합성 단원 지역을 주입해 새 경로만 검증(실제 4게임 AREAS엔 gen/diffMax 없어 기존 경로 그대로).
   try {
