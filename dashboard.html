@@ -60,7 +60,7 @@ footer a{color:var(--accent);}
     <div class="grid" id="grid"></div>
     <section class="card" style="margin-top:14px;">
         <h2>🎁 실물 보상</h2>
-        <div class="note">아이가 <b>오늘의 미션(정답 12개)을 다 푼 날</b>마다 미션 도장 1개가 쌓여요 (단순 접속이 아니라 그날 할당량을 끝내야 1개 · 하루 1개·과목 무관 — 어느 과목이든 미션을 끝내면 그날 1개). 정한 도장 수에 닿으면 실물 보상을 챙겨 주세요. 목록과 도장 수는 자유롭게 바꿀 수 있어요.</div>
+        <div class="note">아이가 <b>그 과목의 오늘의 미션(정답 12개)을 다 푼 날</b>마다 그 과목 미션 도장 1개가 쌓여요 (단순 접속이 아니라 그날 할당량을 끝내야 1개 · <b>과목별로 따로</b> — 한 날에 여러 과목을 끝내면 과목 수만큼). 과목마다 도장 수에 닿으면 실물 보상을 챙겨 주세요. 목록·도장 수는 과목별로 자유롭게 바꿀 수 있어요.</div>
         <div id="rewards"></div>
     </section>
     <section class="card" style="margin-top:14px;">
@@ -258,49 +258,76 @@ function render() {
     renderRewards();
 }
 
-// ── 실물 보상(도장) ─────────────────────────────────────
-// 전역 키 edu:stamps({days:[...]}) / edu:rewards({list:[{at,label}],given:[at,...]}) — engine.js와 동일 스키마.
-// 도장 적립은 게임(engine.js)만, 대시보드는 누적 표시 + 보상 목록 편집 + 지급(redeem) 기록.
+// ── 실물 보상(도장) ── 과목별 ───────────────────────────
+// 전역 키 edu:stamps({subs:{math:[...],...}}) / edu:rewards({math:{list,given},...}) — engine.js와 동일 스키마.
+// 도장 적립은 게임(engine.js)이 과목별로, 대시보드는 과목별 누적 표시 + 과목별 보상 목록 편집 + 지급(redeem) 기록.
 const REWARD_DEFAULTS = [
     { at: 10, label: '작은 선물 (간식·스티커 등)' },
     { at: 25, label: '중간 선물' },
     { at: 50, label: '큰 선물' },
 ];
-function stampCount() {
-    try { const s = JSON.parse(localStorage.getItem('edu:stamps')); return (s && Array.isArray(s.days)) ? s.days.length : 0; }
-    catch (e) { return 0; }
+// 도장 저장 읽기 + 구 {days:[...]} → 과목별 시드 마이그레이션(engine.js stampStore와 동일 규칙).
+function stampStore() {
+    let s = null;
+    try { s = JSON.parse(localStorage.getItem('edu:stamps')); } catch (e) {}
+    if (!s || typeof s !== 'object') s = {};
+    if (!s.subs || typeof s.subs !== 'object') {
+        const legacy = Array.isArray(s.days) ? s.days.slice() : [];
+        s.subs = {};
+        for (const g of GAMES) s.subs[g.key] = legacy.slice();
+    }
+    return s;
 }
-function loadRewards() {
-    try { const r = JSON.parse(localStorage.getItem('edu:rewards'));
-          if (r && Array.isArray(r.list)) return { list: r.list, given: Array.isArray(r.given) ? r.given.map(Number) : [] }; }
-    catch (e) {}
+function stampCount(subject) {
+    const s = stampStore();
+    return Array.isArray(s.subs[subject]) ? s.subs[subject].length : 0;
+}
+// 과목별 보상 칸. 과목 칸 우선, 없고 구 평면 {list,given}이면 폴백, 아니면 기본값.
+function loadRewards(subject) {
+    let r = null;
+    try { r = JSON.parse(localStorage.getItem('edu:rewards')); } catch (e) {}
+    if (r && typeof r === 'object') {
+        if (r[subject] && Array.isArray(r[subject].list)) return { list: r[subject].list, given: Array.isArray(r[subject].given) ? r[subject].given.map(Number) : [] };
+        if (Array.isArray(r.list)) return { list: r.list.map(x => ({ ...x })), given: Array.isArray(r.given) ? r.given.map(Number) : [] };
+    }
     return { list: REWARD_DEFAULTS.map(x => ({ ...x })), given: [] };
 }
-function persistRewards(r) { localStorage.setItem('edu:rewards', JSON.stringify(r)); autoBackup(); }
-function saveRewards(r) { persistRewards(r); renderRewards(); }
-function giveReward(at) { const r = loadRewards(); if (!r.given.includes(at)) r.given.push(at); saveRewards(r); }
-function ungiveReward(at) { const r = loadRewards(); r.given = r.given.filter(x => x !== at); saveRewards(r); }
-function addReward() { const r = loadRewards(); r.list.push({ at: 0, label: '' }); saveRewards(r); }
-function removeReward(i) { const r = loadRewards(); r.list.splice(i, 1); saveRewards(r); }
-function editReward(i, field, val) {
-    const r = loadRewards();
+function persistRewards(subject, rw) {
+    let r = null;
+    try { r = JSON.parse(localStorage.getItem('edu:rewards')); } catch (e) {}
+    if (!r || typeof r !== 'object' || Array.isArray(r.list)) r = {}; // 구 평면 스키마면 새 과목별 구조로 교체
+    r[subject] = rw;
+    localStorage.setItem('edu:rewards', JSON.stringify(r));
+    autoBackup();
+}
+function saveRewards(subject, rw) { persistRewards(subject, rw); renderRewards(); }
+function giveReward(subject, at) { const r = loadRewards(subject); if (!r.given.includes(at)) r.given.push(at); saveRewards(subject, r); }
+function ungiveReward(subject, at) { const r = loadRewards(subject); r.given = r.given.filter(x => x !== at); saveRewards(subject, r); }
+function addReward(subject) { const r = loadRewards(subject); r.list.push({ at: 0, label: '' }); saveRewards(subject, r); }
+function removeReward(subject, i) { const r = loadRewards(subject); r.list.splice(i, 1); saveRewards(subject, r); }
+function editReward(subject, i, field, val) {
+    const r = loadRewards(subject);
     if (!r.list[i]) return;
     if (field === 'at') r.list[i].at = Math.max(0, parseInt(val, 10) || 0);
     else r.list[i].label = val;
-    persistRewards(r); // 입력 포커스 유지 위해 여기선 저장만 — at 변경 시 onchange가 renderRewards 호출
+    persistRewards(subject, r); // 입력 포커스 유지 위해 여기선 저장만 — at 변경 시 onchange가 renderRewards 호출
 }
 function renderRewards() {
     const el = document.getElementById('rewards');
     if (!el) return;
-    const count = stampCount();
-    const r = loadRewards();
+    el.innerHTML = GAMES.map(renderRewardSection).join('');
+}
+function renderRewardSection(g) {
+    const subject = g.key;
+    const count = stampCount(subject);
+    const r = loadRewards(subject);
     const sorted = r.list.slice().filter(x => +x.at > 0).sort((a, b) => a.at - b.at);
     const due = sorted.filter(x => count >= +x.at && !r.given.includes(+x.at));
     const dueHtml = due.length
         ? `<div style="background:#fff7e6;border:1.5px solid #ffd591;border-radius:10px;padding:10px 12px;margin:10px 0;">`
           + due.map(x => `<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:4px 0;flex-wrap:wrap;">
               <span>🎁 <b>${esc(x.label || '보상')}</b> — 도장 ${x.at}개 달성! 지급할 차례예요.</span>
-              <button class="refresh" onclick="giveReward(${+x.at})">✅ 지급 완료</button></div>`).join('')
+              <button class="refresh" onclick="giveReward('${subject}',${+x.at})">✅ 지급 완료</button></div>`).join('')
           + `</div>`
         : '';
     const next = sorted.find(x => +x.at > count);
@@ -310,19 +337,20 @@ function renderRewards() {
     const rows = r.list.map((x, i) => {
         const given = +x.at > 0 && r.given.includes(+x.at);
         return `<div style="display:flex;align-items:center;gap:8px;padding:5px 0;flex-wrap:wrap;">
-            <input type="number" min="1" value="${x.at || ''}" style="width:64px;padding:5px;border:1.5px solid var(--line);border-radius:7px;" onchange="editReward(${i},'at',this.value);renderRewards()">
+            <input type="number" min="1" value="${x.at || ''}" style="width:64px;padding:5px;border:1.5px solid var(--line);border-radius:7px;" onchange="editReward('${subject}',${i},'at',this.value);renderRewards()">
             <span style="color:#778;">도장</span>
-            <input type="text" value="${esc(x.label || '')}" placeholder="보상 내용(예: 아이스크림)" style="flex:1;min-width:140px;padding:5px;border:1.5px solid var(--line);border-radius:7px;" onchange="editReward(${i},'label',this.value)">
-            ${given ? `<button class="refresh" title="지급 취소" onclick="ungiveReward(${+x.at})">✅ 지급됨</button>` : ''}
-            <button class="refresh" onclick="removeReward(${i})">🗑️</button>
+            <input type="text" value="${esc(x.label || '')}" placeholder="보상 내용(예: 아이스크림)" style="flex:1;min-width:140px;padding:5px;border:1.5px solid var(--line);border-radius:7px;" onchange="editReward('${subject}',${i},'label',this.value)">
+            ${given ? `<button class="refresh" title="지급 취소" onclick="ungiveReward('${subject}',${+x.at})">✅ 지급됨</button>` : ''}
+            <button class="refresh" onclick="removeReward('${subject}',${i})">🗑️</button>
         </div>`;
     }).join('');
-    el.innerHTML = `
-        <div style="font-size:1.5rem;font-weight:800;margin:8px 0;">🎟️ 모은 도장 ${count}개</div>
+    return `<div style="border-left:4px solid ${g.color};padding:6px 0 10px 12px;margin:6px 0 14px;">
+        <div style="font-size:1.2rem;font-weight:800;margin:4px 0;">${g.emoji} ${g.name} — 🎟️ 모은 도장 ${count}개</div>
         ${dueHtml}
         ${nextHtml}
-        <div style="margin-top:12px;">${rows}</div>
-        <button class="refresh" style="margin-top:8px;" onclick="addReward()">＋ 보상 추가</button>`;
+        <div style="margin-top:8px;">${rows}</div>
+        <button class="refresh" style="margin-top:6px;" onclick="addReward('${subject}')">＋ 보상 추가</button>
+    </div>`;
 }
 
 // ── 데이터 백업/복원 ──────────────────────────────────────

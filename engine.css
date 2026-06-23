@@ -26,12 +26,25 @@ body {
         radial-gradient(1px 1px at 85% 15%, rgba(255,255,255,0.5) 50%, transparent 100%),
         radial-gradient(1px 1px at 35% 85%, rgba(255,255,255,0.3) 50%, transparent 100%);
     min-height: 100vh;
+    min-height: 100dvh; /* 동적 뷰포트 — 모바일 주소창/키보드 변화에 맞춤(미지원 시 위 100vh 폴백) */
     display: flex;
     justify-content: center;
     align-items: flex-start;
     padding: 16px 8px;
     color: #2b2d42;
 }
+
+/* ====== 소프트 키보드 대응(아이패드 가로 등) ======
+   입력 포커스 시 JS(visualViewport)가 body.kb-open을 토글한다. 배틀 스테이지(포켓몬 그림)를 접어
+   질문·입력칸을 키보드 바로 위로 올리고, 화면을 시각 뷰포트 높이(--vvh)에 맞춰 압축해 페이지가 위로 밀리지 않게 한다. */
+body.kb-open { align-items: flex-start; padding: 4px 8px 0; min-height: 0; }
+body.kb-open .game-console { padding: 6px 10px 8px; }
+body.kb-open .console-top { display: none; }
+body.kb-open .game-screen { min-height: 0; max-height: calc(var(--vvh, 100dvh) - 20px); overflow: hidden; }
+body.kb-open .screen { min-height: 0; }
+body.kb-open .screen.active { height: 100%; }
+body.kb-open #battleScreen .battle-stage { height: 84px; transition: height 0.18s ease; }
+body.kb-open #battleScreen .battle-panel { flex: 1 1 auto; overflow-y: auto; }
 
 /* ====== 게임기 프레임 ====== */
 .game-console {
@@ -420,6 +433,11 @@ body {
 .dex-zoom-btn { font-family: inherit; font-weight: 800; font-size: 0.9rem; border: 3px solid #444; border-radius: 10px; padding: 7px 13px; background: #fff; color: #333; cursor: pointer; }
 .dex-zoom-btn:active { transform: translateY(1px); }
 .dex-zoom-btn.mega { background: linear-gradient(135deg, #7b2ff7, #f107a3); color: #fff; border-color: #5a1fb0; text-shadow: 0 1px 2px rgba(0,0,0,0.3); }
+/* 파트너 교체(외형) — 함께 모험 버튼 + 현재 파트너 배지 */
+.dex-zoom-btn.partner { background: linear-gradient(135deg, #ffcb05, #ff7b00); color: #3a2a00; border-color: #c98a00; }
+.dex-zoom-partner-cur { font-weight: 800; font-size: 0.9rem; color: #c98a00; border: 3px dashed #f0b400; border-radius: 10px; padding: 7px 13px; }
+/* 뒷모습 스프라이트가 없는 포켓몬 폴백: 앞모습을 좌우반전해 '내 쪽' 느낌 유지 */
+.player-sprite.mirror { transform: scaleX(-1); }
 /* 메가 변신 연출 — 보라/핑크 오라 + 모핑 */
 .dex-zoom-card.has-mega { border-color: #b06bff; animation: dexZoomPop 0.26s cubic-bezier(.2,1.3,.5,1), megaShimmer 1.8s ease-in-out infinite; }
 @keyframes megaShimmer {

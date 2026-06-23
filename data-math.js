@@ -2,6 +2,7 @@
 // 공유 엔진은 engine.js. 이 파일은 engine.js 뒤에 로드된다(끝의 init이 엔진 함수 호출).
 
 const STORE = 'pokemath-';  // 저장 키 프리픽스 (engine.js의 save/load가 사용). SPRITE 등 엔진계층 상수는 engine.js.
+const SUBJECT = 'math';     // 과목 키 (engine.js의 과목별 도장/보상이 사용). 전역 edu:stamps/edu:rewards 안에서 이 과목 칸을 가리킨다.
 
 // ════ 포켓몬 데이터 ════
 // 단원 모델(P1 슬라이스4b, 2026-06-22): 지역 = 4학년 단원. semester(학기) → 단원, 난이도는 단원 내 적응(diffMax).
