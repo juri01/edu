@@ -18,10 +18,28 @@
 
 import { createServer } from 'node:http';
 import { readFile, writeFile, mkdir, readdir, stat } from 'node:fs/promises';
+import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join, normalize, extname } from 'node:path';
 
 const ROOT = dirname(fileURLToPath(import.meta.url));
+
+// .env 로더 (의존성 0) — 저장소 루트의 .env 를 process.env 로 채운다(이미 설정된 값은 보존 → 셸/launchd 우선).
+// 이래야 어떤 방식으로 띄우든(node server.mjs · npm start · launchd) DASH_PASSWORD·ANTHROPIC_API_KEY 가 적용된다.
+// 키·비번은 .env(=.gitignore)로 이 PC에만 머묾. 예시는 .env.example 참고.
+try {
+  for (const raw of readFileSync(join(ROOT, '.env'), 'utf8').split('\n')) {
+    const line = raw.trim();
+    if (!line || line.startsWith('#')) continue;
+    const eq = line.indexOf('=');
+    if (eq < 0) continue;
+    const key = line.slice(0, eq).trim();
+    let val = line.slice(eq + 1).trim();
+    if (val.length >= 2 && (val[0] === '"' || val[0] === "'") && val[val.length - 1] === val[0]) val = val.slice(1, -1);
+    if (key && !(key in process.env)) process.env[key] = val; // 이미 있는 값은 덮지 않음
+  }
+} catch { /* .env 없으면 무시 — 기존 동작 그대로 */ }
+
 const PORT = Number(process.env.PORT) || 4733; // 흔치 않은 포트 (충돌 시 자동 +1 재시도)
 // 기본은 localhost만(외부 노출 없음). 아이가 다른 기기에서 맥미니 LAN IP로 접속하면
 // HOST=0.0.0.0 node server.mjs 로 LAN 노출(주의: 같은 네트워크의 다른 기기가 /grade·키 사용 가능).
@@ -31,7 +49,8 @@ const HOST = process.env.HOST || '127.0.0.1';
 const API_KEY = process.env.ANTHROPIC_API_KEY;            // 없으면 /grade 는 폴백 응답 → 게임이 객관조건 채점
 const GRADE_MODEL = process.env.GRADE_MODEL || 'claude-haiku-4-5'; // 초4 짧은 문장·실시간이라 Haiku 4.5. 더 풍부한 피드백 원하면 GRADE_MODEL=claude-opus-4-8
 const GRADE_TIMEOUT_MS = 9000;
-// 부모 대시보드 보호 — 설정 시 /dashboard.html 에 Basic 인증(아이 접근·보상 조작 차단). 미설정 시 공개(기존 동작).
+// 부모 대시보드 보호 — 설정 시 /dashboard.html 과 진행 데이터(/backup)를 Basic 인증으로 잠근다
+// (아이 접근·보상 조작·데이터 열람 차단). 미설정 시 공개(기존 동작). 경로 정규화 후 판정이라 대소문자·이중슬래시 우회 불가.
 // 예: DASH_PASSWORD=우리집비번 node server.mjs  (LAN 노출 HOST=0.0.0.0 일 때 특히 권장)
 const DASH_PASSWORD = process.env.DASH_PASSWORD;
 // Basic 인증 검사 — username 무시, password만 비교(부모가 외우기 쉬운 한 단어면 충분, 위협=어린 자녀).
@@ -41,6 +60,27 @@ function dashAuthed(req) {
   let decoded = '';
   try { decoded = Buffer.from(m[1], 'base64').toString('utf8'); } catch { return false; }
   return decoded.slice(decoded.indexOf(':') + 1) === DASH_PASSWORD;
+}
+// 401 챌린지 — realm 은 반드시 ASCII(한글이면 헤더 설정이 ERR_INVALID_CHAR 로 throw → 401이 500이 됨).
+function sendAuthChallenge(res) {
+  res.writeHead(401, {
+    'WWW-Authenticate': 'Basic realm="Parent Dashboard", charset="UTF-8"',
+    'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store',
+  });
+  res.end('부모용 화면입니다 — 비밀번호가 필요해요.'); // 본문 한글은 OK(헤더 값만 ASCII 필요)
+}
+// 보호 대상 파일(소문자 basename). DASH_PASSWORD 설정 시 인증 뒤로 숨긴다.
+const PROTECTED_FILES = new Set(['dashboard.html']);
+// 요청 경로를 정적 서빙과 '같은 방식'으로 정규화해 보호 대상인지 판정.
+// 인증 검사와 실제 서빙이 다른 경로 표현을 쓰면 우회가 생기므로(예: //dashboard.html, /Dashboard.html),
+// 둘 다 decode→normalize→소문자 한 경로로 비교한다.
+function isProtectedPath(pathname) {
+  let rel;
+  try { rel = decodeURIComponent(pathname); } catch { return false; }
+  const abs = normalize(join(ROOT, rel));
+  if (!abs.startsWith(ROOT)) return false; // 경로 탈출은 정적 서빙에서 어차피 403
+  const base = abs.slice(ROOT.length).replace(/^[\\/]+/, '').toLowerCase();
+  return PROTECTED_FILES.has(base);
 }
 
 const MIME = {
@@ -161,11 +201,10 @@ const server = createServer(async (req, res) => {
   try {
     const url = new URL(req.url, 'http://localhost'); // pathname 만 사용
 
-    // 부모 대시보드 잠금 — DASH_PASSWORD 설정 시 /dashboard.html 만 Basic 인증(게임·/grade·/backup 무영향).
-    if (DASH_PASSWORD && url.pathname === '/dashboard.html' && !dashAuthed(req)) {
-      res.writeHead(401, { 'WWW-Authenticate': 'Basic realm="부모 대시보드", charset="UTF-8"',
-        'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' });
-      return res.end('부모용 화면입니다 — 비밀번호가 필요해요.');
+    // 부모 대시보드 잠금 — DASH_PASSWORD 설정 시 대시보드와 진행 데이터(/backup)를 Basic 인증 뒤로.
+    // (게임·/grade 는 무영향.) 경로 정규화 후 판정이라 대소문자·이중슬래시 등 우회가 막힌다.
+    if (DASH_PASSWORD && isProtectedPath(url.pathname) && !dashAuthed(req)) {
+      return sendAuthChallenge(res);
     }
 
     // ── 서술형 채점 엔드포인트 ([4국03] AI 채점, 키는 서버 보관) ──
@@ -186,6 +225,9 @@ const server = createServer(async (req, res) => {
 
     // ── 진행 데이터 백업/복원 (집 PC 디스크에 일자별 스냅샷) ──
     if (url.pathname === '/backup') {
+      // 백업 덤프는 대시보드와 같은 학습 데이터 → 대시보드를 잠그면 여기도 같이 잠가야 우회가 안 생긴다.
+      // (대시보드는 인증 후 브라우저가 자격증명을 캐시해 같은 origin 자동 백업에 첨부한다.)
+      if (DASH_PASSWORD && !dashAuthed(req)) return sendAuthChallenge(res);
       const dir = join(ROOT, 'backups');
       if (req.method === 'POST') {
         const body = await readGradeBody(req); // 제네릭 JSON 바디 리더(이름만 grade)
