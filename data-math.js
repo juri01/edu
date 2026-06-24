@@ -130,7 +130,16 @@ const ri = (a, b) => a + Math.floor(Math.random() * (b - a + 1)); // a~b 정수
 const pick = arr => arr[Math.floor(Math.random() * arr.length)];
 const shuffle = arr => { for (let i = arr.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [arr[i], arr[j]] = [arr[j], arr[i]]; } return arr; };
 const fmt = n => n.toLocaleString('ko-KR');
-const fmtAns = v => isNaN(Number(v)) ? v : fmt(Number(v)); // '예각' 같은 문자 정답 지원
+// 분수 표시: 'a/b' 텍스트를 분자 위·분모 아래(가로선)로 쌓아 교과서식으로 보여줌(읽기 단서 = "b분의 a").
+// 저장·채점·입력은 'a/b' 그대로(오라클 의존) — 화면 표시만 바꾼다. HTML innerHTML 컨텍스트 전용.
+// 외부 CSS 없이 인라인 스타일로 자급(다른 게임·엔진 무영향). 슬래시가 없어져 멱등(재렌더 안전).
+const fracHtml = s => String(s).replace(/(\d+)\s*\/\s*(\d+)/g, (_, a, b) =>
+    `<span class="frac" title="${b}분의 ${a}" style="display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;line-height:1.05;margin:0 .14em;">`
+    + `<span style="padding:0 .2em;">${a}</span>`
+    + `<span style="padding:0 .2em;border-top:.12em solid currentColor;">${b}</span></span>`);
+// 힌트는 엔진에서 textContent로 렌더(HTML 미적용) → 평문 "b분의 a"로 읽어 줌.
+const fracRead = s => String(s).replace(/(\d+)\s*\/\s*(\d+)/g, (_, a, b) => `${b}분의 ${a}`);
+const fmtAns = v => fracHtml(isNaN(Number(v)) ? v : fmt(Number(v))); // '예각' 같은 문자 정답 지원 + 'a/b'는 분수로
 // 한글 받침 여부로 주격 조사(이/가) 자동 선택
 const hasJong = name => { const c = name.charCodeAt(name.length - 1); return c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 !== 0; };
 const ga = name => hasJong(name) ? '이' : '가';
@@ -1346,6 +1355,8 @@ const BRIEFINGS = {
     'm41-legend': `✨ <b>4-1 전설의 제단</b> — 1학기 <b>종합</b>!<br>큰 수·곱셈나눗셈·각도·평면도형이동·막대그래프·규칙찾기가 한데 섞여 나와요. 그동안 익힌 걸 모두 꺼내 전설 포켓몬에 도전!`,
     'm42-legend': `✨ <b>4-2 전설의 제단</b> — 2학기 <b>종합</b>!<br>분수·삼각형·소수·사각형·꺾은선그래프·다각형이 섞여 나와요. 2학기 실력을 모두 모아 전설에 도전!`
 };
+// 브리핑 카드도 분수는 쌓아 표시(예: 소수 단원의 1/10, 1/100). innerHTML 렌더라 안전.
+for (const k in BRIEFINGS) BRIEFINGS[k] = fracHtml(BRIEFINGS[k]);
 
 
 
@@ -1460,6 +1471,11 @@ function nextQuestion() {
         q = weightedQuestion(tier);
     }
     game.currentQ = q;
+    // 분수 표시 보정: 풀이·원리는 innerHTML이라 분수로 쌓고, 힌트는 textContent라 평문 "b분의 a"로.
+    // 슬래시가 사라져 멱등 → 재시도 재렌더에도 안전(레이드 단계 재사용 포함).
+    if (q.principle) q.principle = fracHtml(q.principle);
+    if (q.solution) q.solution = fracHtml(q.solution);
+    if (q.hint) q.hint = fracRead(q.hint);
     $('hintLine').className = 'hint-line';
     $('hintLine').textContent = '';
 
@@ -1474,7 +1490,7 @@ function nextQuestion() {
 
     const qa = $('questionArea');
     const isExpr = /^[\d\s×÷+\-=?°·…,()]+$/.test(q.text.replace(/<[^>]+>/g, ''));
-    const qCard = `<div class="q-card${isExpr ? ' expr' : ''}">${q.text}</div>`;
+    const qCard = `<div class="q-card${isExpr ? ' expr' : ''}">${fracHtml(q.text)}</div>`;
     const svgPart = q.svg ? `<div style="text-align:center; margin-bottom:4px;">${q.svg}</div>` : '';
     if (q.type === 'mc') {
         qa.innerHTML = qCard + svgPart + '<div class="q-options">' +
