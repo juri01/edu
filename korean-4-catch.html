@@ -7,7 +7,7 @@
 <link rel="stylesheet" href="engine.css">
 <style>
 /* FOUC 방지: engine.css 적용 전 찰나에 숨김 요소(브리핑 팝업·도감 모달·토스트·비활성 화면)가 깜빡이지 않게 첫 페인트부터 숨김 */
-.screen{display:none}.screen.active{display:flex;flex-direction:column}.briefing-overlay,.dex-zoom,.game-toast{display:none}
+html{visibility:hidden}.screen{display:none}.screen.active{display:flex;flex-direction:column}.briefing-overlay,.dex-zoom,.game-toast{display:none}
 .q-textarea { width: 100%; box-sizing: border-box; border: 3px solid var(--frame); border-radius: 8px; font-family: 'Noto Sans KR', sans-serif; font-size: 1.05rem; font-weight: 500; line-height: 1.5; padding: 10px 12px; min-height: 56px; resize: vertical; }
 .q-textarea:focus { outline: none; border-color: #6390f0; box-shadow: 0 0 0 3px rgba(99,144,240,0.3); }
 </style>
