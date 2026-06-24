@@ -3,10 +3,27 @@
 // 데이터/생성기/과목 훅/상태는 각 data-<과목>.js. 로드 순서: engine.js → data-*.js.
 // 과목 무관 엔진계층 값/저장은 여기 단일 소스. data는 저장 키 프리픽스 STORE만 제공한다.
 
-// FOUC 가드: 셸 <head>가 html을 visibility:hidden으로 숨겨두고, engine.css가 적용된 뒤
-// (스크립트는 앞선 스타일시트 로드를 기다린 뒤 실행됨) 여기서 노출한다 → file:// 직접 열기
-// 때 무스타일 타이틀이 잠깐 떴다 줄어드는 깜빡임 제거. CSS 로드 실패 시에도 빈 화면이 되지 않게 JS로 강제 노출.
-if (typeof document !== 'undefined' && document.documentElement && document.documentElement.style) document.documentElement.style.visibility = 'visible';
+// 로드 깜빡임 가드 (file:// 직접 열기):
+//  1) Safari는 아직 로드 안 된 <img>에 '깨진-이미지 플레이스홀더 아이콘'을 잠깐 그렸다가
+//     이미지가 도착하면 지운다(Chrome은 빈 공간으로 둠) → "이미지같은게 떴다 사라짐". 로드 전
+//     이미지는 투명으로 두고 load/error 때 드러내 그 깜빡임을 없앤다(타이틀의 원격 스프라이트 등).
+//  2) 그 다음 html을 노출 — 셸 <head>가 visibility:hidden으로 숨겨둔 무스타일 깜빡임 방지.
+//     CSS 로드 실패 시에도 빈 화면이 되지 않게 JS로 강제 노출(스크립트는 앞선 스타일시트 로드를 기다린 뒤 실행).
+if (typeof document !== 'undefined') {
+    try {
+        const imgs = document.querySelectorAll ? document.querySelectorAll('img') : [];
+        for (let i = 0; i < imgs.length; i++) {
+            const im = imgs[i];
+            if (!im || !im.style) continue;
+            if (im.complete && im.naturalWidth) continue; // 이미 로드됨 — 그대로
+            im.style.opacity = '0';
+            const reveal = () => { im.style.opacity = ''; };
+            im.addEventListener('load', reveal);
+            im.addEventListener('error', reveal); // 실패해도(오프라인 등) 드러내 기존과 동일하게
+        }
+    } catch (e) {}
+    if (document.documentElement && document.documentElement.style) document.documentElement.style.visibility = 'visible';
+}
 
 // ── 엔진계층 상수 (4게임 공통 — 단일 소스) ──
 const SPRITE = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/';
