@@ -1020,8 +1020,8 @@ function startReadBoss(key) {
     stage.className = 'battle-stage ' + area.bg;
     const sprite = $('enemySprite');
     sprite.src = SPRITE + mon.id + '.png';
-    sprite.className = 'enemy-sprite appear';
-    setTimeout(() => sprite.className = 'enemy-sprite idle', 600);
+    sprite.className = 'enemy-sprite appear readboss'; // 책·종이 오라(이야기 지킴이)
+    setTimeout(() => sprite.className = 'enemy-sprite idle readboss', 600);
 
     $('teraJewel').style.display = 'none';
     $('enemyName').textContent = '📖 ' + mon.name;
@@ -1030,8 +1030,8 @@ function startReadBoss(key) {
     updateBattleUI();
     showScreen('battleScreen');
 
-    setDialog(`📖 <span class="em">${mon.name}</span>${ga(mon.name)} 긴 이야기를 들고 나타났다! 글을 읽고 <b>물음 ${game.readSteps.length - 1}개</b>를 푼 뒤, 마지막에 <b>네 생각을 써서</b> 잡아 보자!`);
-    playSound('encounter');
+    setDialog(`📖 <b>이야기 지킴이</b> <span class="em">${mon.name}</span>${ga(mon.name)} 긴 이야기를 펼쳤다! 글을 읽고 <b>물음 ${game.readSteps.length - 1}개</b>를 푼 뒤, 마지막에 <b>네 생각을 써서</b> 잡아 보자!`);
+    playSound('boss');
     setTimeout(nextQuestion, 1400);
 }
 
@@ -1071,10 +1071,17 @@ function nextQuestion() {
         const step = game.enemy.maxHp - game.enemy.hp + 1;
         setDialog(`<b>[단계 ${step}/${game.enemy.maxHp}]</b> 차근차근 풀어서 VMAX를 쓰러뜨리자!`);
     } else if (game.enemy.readBoss) {
-        const total = game.enemy.maxHp - 1; // 마지막은 마무리 일격(서술형)
-        setDialog(q.type === 'write'
-            ? `<b>[마무리 일격]</b> 이야기를 떠올리며 네 생각을 써서 공격하자! ✍️`
-            : `<b>[독해 ${game.enemy.maxHp - game.enemy.hp + 1}/${total}]</b> 글을 잘 읽고 답하자!`);
+        const total = game.enemy.maxHp;            // 4 = 독해 3 + 마무리 1
+        const cur = game.enemy.maxHp - game.enemy.hp; // 현재 단계(0-기준)
+        const pips = Array.from({ length: total }, (_, i) => {
+            const sym = i === total - 1 ? '✍️' : '📖';
+            const cls = i < cur ? 'done' : (i === cur ? 'now' : 'todo');
+            return `<span class="${cls}">${sym}</span>`;
+        }).join('');
+        const label = q.type === 'write'
+            ? '<b>마무리 일격!</b> 이야기를 떠올리며 네 생각을 써서 공격하자!'
+            : `글을 읽고 답하자! <b>(독해 ${cur + 1}/${total - 1})</b>`;
+        setDialog(`<div class="read-pips">${pips}</div>${label}`);
     } else if (game.enemy.tera) {
         setDialog(`✦ 테라 타입 <b>${TERA_TYPES[game.enemy.teraTier]}</b>! ${game.enemy.name}에게 국어 공격!`);
     } else {
