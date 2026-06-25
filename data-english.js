@@ -422,23 +422,23 @@ function genQuestion(tier, roll) {
     if (tier === 1) {
         if (Math.random() < 0.25) return genAlphabet(); // 입문 기초: 알파벳 대소문자
         const r1 = (roll !== undefined) ? roll : Math.random();
-        const w = pick(WORDS);
+        const w = pickReviewWord(WORDS) || pick(WORDS); // 단어 단위 SRS: 약한/복습 단어 우선(WORD-SRS)
         if (r1 < 0.35) {
-            return { type: 'mc', cat: 'vocab',
+            return { type: 'mc', cat: 'vocab', word: w.en,
                      text: `${w.e} '<b>${w.ko}</b>'를 영어로 하면?`,
                      answer: w.en, choices: shuffle([w.en, ...pickOthers(WORDS, w, 3, 'en')]),
                      hint: `'${w.en[0]}'로 시작하는 ${w.en.length}글자야!`,
                      principle: `단어는 <b>그림과 묶어서</b> 외우면 오래 남아! ${w.e} 하면 바로 <b>${w.en}</b>이 떠오르게 연습하자.`,
                      solution: `${w.ko} = <b>${w.en}</b> (${spellOut(w.en)})` };
         } else if (r1 < 0.7) {
-            return { type: 'mc', cat: 'vocab',
+            return { type: 'mc', cat: 'vocab', word: w.en,
                      text: `'<b>${w.en}</b>'의 뜻은 무엇일까?`,
                      answer: w.ko, choices: shuffle([w.ko, ...pickOthers(WORDS, w, 3, 'ko')]),
                      hint: `${w.e} 이 그림을 떠올려 봐!`,
                      principle: `모르는 단어가 나오면 <b>첫 소리</b>를 읽어 보자! ${w.en}의 '${w.en[0]}' 소리에서 힌트를 얻을 수 있어.`,
                      solution: `<b>${w.en}</b> = ${w.ko} ${w.e}` };
         } else {
-            return { type: 'mc', cat: 'listen', tts: w.en,
+            return { type: 'mc', cat: 'listen', tts: w.en, word: w.en,
                      text: `&#x1F50A; 잘 듣고, <b>들린 단어</b>를 골라 봐!`,
                      answer: w.en, choices: shuffle([w.en, ...pickOthers(WORDS, w, 3, 'en')]),
                      hint: `뜻은 '${w.ko}'야! ${w.e}`,
@@ -450,9 +450,9 @@ function genQuestion(tier, roll) {
     if (tier === 2) {
         if (Math.random() < 0.3) return genPhonics(); // 소리-철자 관계(파닉스)
         const r2 = (roll !== undefined) ? roll : Math.random();
-        const w = pick(WORDS);
+        const w = pickReviewWord(WORDS) || pick(WORDS); // 단어 단위 SRS: 약한/복습 단어 우선(WORD-SRS)
         if (r2 < 0.45) {
-            return { type: 'input', cat: 'spell',
+            return { type: 'input', cat: 'spell', word: w.en,
                      text: `${w.e} '<b>${w.ko}</b>'를 영어로 쓰면? (${w.en.length}글자)`,
                      answer: w.en, placeholder: '영어 단어를 쓰세요',
                      steps: [
@@ -467,14 +467,14 @@ function genQuestion(tier, roll) {
         } else if (r2 < 0.75) {
             const bi = ri(1, w.en.length - 1);
             const shown = w.en.split('').map((ch, i) => i === bi ? '◻' : ch).join(' ');
-            return { type: 'input', cat: 'spell',
+            return { type: 'input', cat: 'spell', word: w.en,
                      text: `${w.e} <b style="letter-spacing:2px;">${shown}</b> — 빈칸의 <b>글자 하나</b>는? (뜻: ${w.ko})`,
                      answer: w.en[bi], placeholder: '한 글자',
                      hint: `단어 전체를 소리 내 읽어 봐! '${w.ko}'를 영어로 하면 ${w.en.length}글자야.`,
                      principle: `빠진 글자는 <b>단어를 소리 내 읽으면서</b> 찾자! 입 모양이 글자를 알려 줘.`,
                      solution: `<b>${w.en}</b> (${spellOut(w.en)}) — 빈칸은 '<b>${w.en[bi]}</b>'` };
         } else {
-            return { type: 'input', cat: 'listen', tts: w.en,
+            return { type: 'input', cat: 'listen', tts: w.en, word: w.en,
                      text: `&#x1F50A; 잘 듣고, 들린 단어를 <b>영어로</b> 써 보자!`,
                      answer: w.en, placeholder: '들린 단어',
                      hint: `뜻은 '${w.ko}'! '${w.en[0]}'로 시작하는 ${w.en.length}글자야.`,
@@ -616,17 +616,97 @@ const BRIEFINGS = {
 
 
 function openSchool() {
-    // 영어 게임은 워크시트 대신 단어장 (발음 듣기 지원)
+    // 영어 게임은 워크시트 대신 단어장 (발음 듣기 + 단어별 정착도 + 오늘의 단어 셀프 테스트)
+    const dayN = todayWords().length, testedN = (game.daily && game.daily.wordTested || []).length;
+    // 머리말: 오늘의 단어 점검 버튼(꾸준함) + 단어 정착 현황 한 줄(가시성)
+    const growth = wordGrowthSummary(WORDS);
+    const head = `
+        <div style="text-align:center; margin-bottom:8px;">
+            <button class="pixel-btn red" style="width:100%; font-size:0.95rem;" onclick="openWordTest()">
+                🎯 오늘의 단어 점검 시작 (${testedN}/${dayN})</button>
+            <div style="font-size:0.78rem; color:#666; margin-top:5px;">뜻↔영어를 떠올린 뒤 뒤집어 스스로 확인! 헷갈린 단어는 곧 다시 나와요.</div>
+            ${growth ? `<div style="font-size:0.82rem; margin-top:5px;">🌳 단어 정착도: ${growth}</div>` : ''}
+        </div>`;
     const list = $('wordbookList');
-    list.innerHTML = WORDS.map(w => `<div style="display:flex; align-items:center; gap:8px; padding:4px 0; border-bottom:1px dashed #ddd;">
+    list.innerHTML = head + WORDS.map(w => `<div style="display:flex; align-items:center; gap:8px; padding:4px 0; border-bottom:1px dashed #ddd;">
         <span style="width:30px; text-align:center; font-size:1.1rem;">${w.e}</span>
-        <b style="width:92px;">${w.en}</b>
+        <b style="width:78px;">${w.en}</b>
         <span style="flex:1; font-size:0.88rem;">${w.ko}</span>
+        <span style="font-size:0.68rem; white-space:nowrap;">${wordReviewStageLabel(w.en)}</span>
         <button class="pixel-btn blue" style="padding:4px 9px; font-size:0.75rem;" onclick="speak('${w.en}')">&#x1F50A;</button>
     </div>`).join('');
     $('wordbookOverlay').classList.add('show');
 }
 function closeWordbook() { $('wordbookOverlay').classList.remove('show'); }
+
+// ════ 오늘의 단어 셀프 테스트(WORD-TEST, 2026-06-25) — 뜻↔영어 양방향 플립카드 ════
+// 한쪽(뜻 또는 영어)을 보고 떠올린 뒤 뒤집어 '알았어/헷갈려'로 자기채점 → 단어 단위 SRS(updateWordReview)에 반영.
+// 4학년 부담 최소화: 타이핑 없음, 양방향으로 인출(retrieval) 연습. 오늘의 단어 진척(markWordTested via updateWordReview 경로 아님 — 직접 호출).
+let wordTest = null;
+const WORD_BY_EN = {}; WORDS.forEach(w => WORD_BY_EN[w.en] = w);
+
+// 오늘의 단어 목록: 데일리 스냅샷(checkDaily) 우선, 없으면 즉석 계산. WORDS에 있는 단어만.
+function todayWords() {
+    const snap = (game.daily && Array.isArray(game.daily.dayWords) && game.daily.dayWords.length) ? game.daily.dayWords : todayWordSet(WORDS, 5);
+    return snap.filter(en => WORD_BY_EN[en]);
+}
+
+function openWordTest(auto) {
+    const queue = todayWords();
+    if (!queue.length) { if (!auto) toast('오늘 점검할 단어가 없어요 — 단어장에서 마음껏 들어 봐!'); return; }
+    wordTest = { queue: shuffle(queue.slice()), idx: 0, flipped: false, known: 0, auto: !!auto };
+    $('wordbookOverlay').classList.remove('show');
+    // 소프트 자동(진입 시): 건너뛰기 버튼을 '나중에 할래'로(강요 아님) · 수동(단어장에서 선택)은 '그만하기'
+    const skip = $('wtSkip'); if (skip) skip.textContent = auto ? '나중에 할래' : '그만하기';
+    $('wordTestOverlay').classList.add('show');
+    renderWordCard();
+}
+
+function renderWordCard() {
+    const t = wordTest; if (!t) return;
+    if (t.idx >= t.queue.length) return finishWordTest();
+    const w = WORD_BY_EN[t.queue[t.idx]];
+    t.askEnglish = (t.idx % 2 === 0); // 양방향: 짝수=뜻→영어 떠올리기, 홀수=영어→뜻
+    t.flipped = false;
+    $('wtProgress').textContent = `${t.idx + 1} / ${t.queue.length}`;
+    $('wtStage').innerHTML = wordReviewStageLabel(w.en);
+    $('wtCard').innerHTML = t.askEnglish
+        ? `<div class="wt-emoji">${w.e}</div><div class="wt-prompt">${w.ko}</div><div class="wt-ask">영어로 떠올려 봐!</div>`
+        : `<div class="wt-emoji">${w.e}</div><div class="wt-prompt">${w.en}</div><div class="wt-ask">무슨 뜻일까?</div>`;
+    $('wtActions').innerHTML = `<button class="pixel-btn red" style="width:100%;" onclick="flipWordCard()">🔄 뒤집어 확인</button>`;
+}
+
+function flipWordCard() {
+    const t = wordTest; if (!t || t.flipped) return;
+    t.flipped = true;
+    const w = WORD_BY_EN[t.queue[t.idx]];
+    $('wtCard').innerHTML = `<div class="wt-emoji">${w.e}</div><div class="wt-prompt">${w.en}</div><div class="wt-back-ko">${w.ko}</div>`;
+    speak(w.en); // 뒤집으면 항상 발음 들려주기(듣기 노출)
+    $('wtActions').innerHTML = `
+        <button class="pixel-btn" style="flex:1;" onclick="gradeWord(false)">😅 헷갈려</button>
+        <button class="pixel-btn blue" style="flex:1;" onclick="gradeWord(true)">😎 알았어</button>`;
+}
+
+function gradeWord(known) {
+    const t = wordTest; if (!t || !t.flipped) return;
+    const en = t.queue[t.idx];
+    updateWordReview(en, known); // 자기채점 결과를 단어 SRS에 반영(알았어=박스↑, 헷갈려=박스0)
+    markWordTested(en);          // 오늘의 단어 진척(다 채우면 보상)
+    if (known) t.known++;
+    t.idx++;
+    renderWordCard();
+}
+
+function finishWordTest() {
+    const t = wordTest, total = t.queue.length;
+    $('wtProgress').textContent = `${total} / ${total}`;
+    $('wtStage').innerHTML = '';
+    $('wtCard').innerHTML = `<div class="wt-done">🎉 오늘의 단어 점검 끝!<br><b>${t.known}</b> / ${total} 단어를 알았어요</div>
+        <div style="font-size:.85rem; color:#666; margin-top:10px;">헷갈린 단어는 곧 다시 나와요.<br>내일 또 만나요! 😊</div>`;
+    $('wtActions').innerHTML = `<button class="pixel-btn red" style="width:100%;" onclick="closeWordTest()">닫기</button>`;
+    wordTest = null;
+}
+function closeWordTest() { $('wordTestOverlay').classList.remove('show'); updateMapUI(); }
 
 // ════ 화면 전환 ════
 

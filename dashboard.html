@@ -215,6 +215,32 @@ function card(g) {
         <div class="acc-title">복습 정착도 (망각곡선 · 박스 0~4)</div>
         ${reviewRows.map(r => { const st = reviewStageOf(r.box); return `<div class="acc-row"><div class="acc-name" title="${esc(r.label)}">${esc(r.label)}</div><span style="font-size:.74rem;font-weight:700;color:${st.color};white-space:nowrap;">${st.label}</span><div class="acc-val">박스 ${r.box} · ${r.overdue ? '<b style="color:#f05038;">오늘 복습</b>' : esc(dueDateStr(r.due)) + ' 예정'}</div></div>`; }).join('')}` : '';
 
+    // 단어 암기 정착(WORD-SRS, english 전용) — 개별 단어 Leitner 박스 → 정착 단계 카운트 + 약한 단어 목록 + 오늘의 단어 진척.
+    // wordrev 키는 영어 게임만 기록(다른 과목은 비어 자동 생략). reviewStageOf와 같은 박스→단계 매핑 재사용.
+    let wordBlock = '';
+    if (g.key === 'english') {
+        const wordrev = get(g.prefix, 'wordrev', '{}');
+        const wEntries = Object.entries(wordrev).filter(([, r]) => r);
+        if (wEntries.length) {
+            const wc = { rooted: 0, growing: 0, sprout: 0 }, weak = [];
+            for (const [en, r] of wEntries) {
+                const b = Math.max(0, r.box || 0), key = b <= 1 ? 'sprout' : b <= 3 ? 'growing' : 'rooted';
+                wc[key]++; if (b <= 1) weak.push(en);
+            }
+            const chip = (txt, color) => `<span style="font-size:.82rem;background:#f6f8f3;border:1.5px solid var(--line);border-radius:8px;padding:2px 9px;font-weight:700;color:${color};">${txt}</span>`;
+            const dayW = Array.isArray(daily.dayWords) ? daily.dayWords.length : 0;
+            const testedW = (isToday && Array.isArray(daily.wordTested)) ? daily.wordTested.length : 0;
+            const dayDone = isToday && daily.wordMissionDone;
+            wordBlock = `
+                <div class="acc-title">단어 암기 정착 (개별 단어 ${wEntries.length}개)</div>
+                <div class="acc-row" style="flex-wrap:wrap;gap:6px;">
+                    ${chip(`🌳 정착 ${wc.rooted}`, '#30a050')}${chip(`🌿 자라는 중 ${wc.growing}`, '#b58a00')}${chip(`🌱 약함 ${wc.sprout}`, '#f05038')}
+                </div>
+                ${dayW ? `<div class="mission${dayDone ? ' done' : ''}" style="${dayDone ? '' : 'background:#e3f2fd;border-color:#64b5f6;color:#0d47a1;'}">📒 오늘의 단어 점검: <b>${testedW}/${dayW}</b>${dayDone ? ' — 완료! 👏' : ''}</div>` : ''}
+                ${weak.length ? `<div class="note">🌱 아직 약한 단어(자주 복습): <b>${weak.slice(0, 15).map(esc).join(', ')}</b>${weak.length > 15 ? ` 외 ${weak.length - 15}개` : ''}</div>` : ''}`;
+        }
+    }
+
     // 오늘 복습이 필요한(due) 영역 — 부모가 오프라인으로 보충할 거리
     const dueLabels = [...new Set(Object.keys(review).filter(k => review[k] && review[k].due <= tN).map(k => lbl(labels, k)))];
     const reviewBlock = Object.keys(review).length
@@ -246,6 +272,7 @@ function card(g) {
         </div>
         <div class="acc-title">단원·영역별 이해도 (정답률, 낮은 순)</div>
         ${accRows}
+        ${wordBlock}
         ${reviewVizBlock}
         ${tierBlock}
     </div>`;
