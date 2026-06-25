@@ -235,17 +235,19 @@ function runSubject(key) {
     sb.Math.random = _rand;
   } catch (e) { fail++; console.log('  ❌ 볼 등급 throw:', e.message); }
 
-  // ── 6) save 라운드트립: STORE 프리픽스로 9키 저장 (§1 단일화 검증) ──
+  // ── 6) save 라운드트립: STORE 프리픽스로 14키 저장 (§1 단일화 검증) ──
+  // (단어 단위 SRS, 2026-06-25: wordrev 키 추가 — 영어만 채워지지만 save는 4게임 공통이라 빈 객체라도 키는 항상 기록)
   try {
     sb.localStorage._m = {};
     G().caught.add(25); G().dust = 5; G().daily = { date: 'x', streak: 1, best: 1, target: 12, count: 3, done: false };
     ctx.save();
     const keys = Object.keys(sb.localStorage._m);
-    ok(keys.length === 13 && keys.every(k => k.startsWith(cfg.prefix)), `save: 13키 전부 ${cfg.prefix} 프리픽스`);
+    ok(keys.length === 14 && keys.every(k => k.startsWith(cfg.prefix)), `save: 14키 전부 ${cfg.prefix} 프리픽스`);
     ok(JSON.parse(sb.localStorage._m[cfg.prefix + 'dex']).includes(25), 'save: 잡은 도감 id 기록·재로드 가능');
     ok(cfg.prefix + 'review' in sb.localStorage._m, 'save: 간격 반복 스케줄(review) 키 저장');
     ok(cfg.prefix + 'tierStats' in sb.localStorage._m, 'save: 난이도(tier)별 정답률 키 저장');
     ok(cfg.prefix + 'recent' in sb.localStorage._m, 'save: 적응 난이도 윈도(recent) 키 저장');
+    ok(cfg.prefix + 'wordrev' in sb.localStorage._m, 'save: 단어 단위 SRS(wordrev) 키 저장');
   } catch (e) { fail++; console.log('  ❌ save 라운드트립 throw:', e.message); }
 
   // ── 6b) 실물 보상 도장: 미션 완료한 날만 1개·하루 통합 dedup·부모 편집 마일스톤/지급 제외 ──

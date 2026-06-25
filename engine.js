@@ -82,6 +82,7 @@ function save() {
         localStorage.setItem(STORE + 'review', JSON.stringify(reviewState())); // 간격 반복 스케줄(reviewState가 지연 로드 → 클로버 방지)
         localStorage.setItem(STORE + 'tierStats', JSON.stringify(tierStatsState())); // 난이도별 정답률(지연 로드)
         localStorage.setItem(STORE + 'recent', JSON.stringify(recentState())); // 적응 난이도 윈도(세션 간 유지)
+        localStorage.setItem(STORE + 'wordrev', JSON.stringify(wordReviewState())); // 단어 단위 간격 반복(지연 로드 → 클로버 방지)
     } catch (e) {}
 }
 
@@ -215,8 +216,11 @@ function checkDaily() {
             game.longing = { days, recovered: false };
         } else { game.longing = null; }
         // 복습 미션: 하루 시작 시 '오늘 복습 예정(due)' 유형 수를 목표로 스냅샷 (당일엔 줄기만 함).
+        // 오늘의 단어(WORD-TEST, B): WORDS를 가진 과목(영어)만 오늘 볼 단어를 스냅샷(복습 due 우선 + 신규 5). 없는 과목은 빈 배열(자동 비활성).
+        const _dayWords = (typeof WORDS !== 'undefined') ? todayWordSet(WORDS, 5) : [];
         game.daily = { date: t, streak, best, target: DAILY_TARGET, count: 0, done: false,
-                       reviewGoal: reviewDueCount(), reviewDone: 0, reviewMissionDone: false, forgiven };
+                       reviewGoal: reviewDueCount(), reviewDone: 0, reviewMissionDone: false, forgiven,
+                       dayWords: _dayWords, wordTested: [], wordMissionDone: _dayWords.length === 0 };
         save();
     }
 }
@@ -468,6 +472,7 @@ function goMap() {
     showScreen('mapScreen');
     if (!game.greeted) { game.greeted = true; const g = welcomeGreeting(); if (g) toast(g, 4500); } // 세션 첫 진입 1회 환영(4과목) — 이미지·2줄이라 넉넉히 4.5s
     else { const sm = maybeSessionSummary(); if (sm) toast(sm, 4500); } // 전투 복귀 시 가끔(누적≥3) 세션 요약 — 첫 진입(환영)과 상호배타·무압박
+    maybeAutoWordCheck(); // 오늘의 단어 소프트 자동(영어 전용) — 세션 첫 맵 진입에 점검 자동 노출(건너뛰기 가능). 다른 과목 자동 무동작
 }
 
 function goTitle() { showScreen('titleScreen'); }
@@ -894,6 +899,10 @@ function updateMapUI() {
         + (() => { const r = rewardRoadmapLine(); return r ? `<br>${r}` : ''; })()
         // 복습 정착도(REVIEW-VIZ): 유형별 Leitner 박스를 성장 단계로 한 줄 요약(낮은 박스=새싹·높은 박스=정착)
         + (() => { const g = reviewGrowthSummary(); return g ? `<br>🌳 복습 정착도: ${g}` : ''; })()
+        // 오늘의 단어(WORD-TEST, B): WORDS 있는 과목만. 미완료면 '단어장에서 점검하자' 유도, 완료면 칭찬. (영어 전용 — 다른 과목은 dayWords 빈 배열)
+        + (() => { const dw = (d.dayWords || []).length; if (!dw) return '';
+                   return d.wordMissionDone ? `<br>📒 오늘의 단어 점검 완료! 👏`
+                       : `<br>📒 오늘의 단어 <b>${(d.wordTested || []).length}/${dw}</b> — 📒단어장에서 점검해 보자!`; })()
         // 엔드게임: 도감을 거의 다 모으면 '반짝이 도감'을 새 목표로 제시(콘텐츠 절벽 완화)
         + (_total > 0 && _caught >= _total * 0.8
             ? `<br>✨ 반짝이 도감 <b>${game.shinySet.size}/${_total}</b> — 다 모으면 진정한 마스터!`
@@ -1107,6 +1116,11 @@ function resolveAnswer(correct) {
     if (correct) sessionState().solved++; // 세션 요약: 푼 문제 누적(런타임)
     if (correct) { const lr = longingRecoveryToast(); if (lr) toast(lr, 3500); } // 그리움 회복: 비웠다 돌아와 첫 정답에 1회
     updateReview(game.currentQ && game.currentQ.cat, correct && !game.retryUsed); // 간격 반복: 첫 시도 정답=승급, 그 외=박스0
+    // 단어 단위 간격 반복(WORD-SRS): 단어 문제(currentQ.word)는 그 단어의 정착도도 갱신 + 오늘의 단어 진척. .word 없는 과목/유형은 무시.
+    if (game.currentQ && game.currentQ.word) {
+        updateWordReview(game.currentQ.word, correct && !game.retryUsed);
+        markWordTested(game.currentQ.word);
+    }
     markTier(correct); // 난이도(tier)별 첫시도 정답률 누적 — 라벨 보정 리포트용
     if (correct) {
         playSound('correct');
@@ -1371,6 +1385,94 @@ function reviewGrowthSummary() {
     for (const k in R) { const r = R[k]; if (!r) continue; any = true; cnt[reviewBoxStage(r.box).key]++; }
     if (!any) return '';
     return REVIEW_STAGES.filter(s => cnt[s.key]).map(s => `${s.label} <b>${cnt[s.key]}</b>`).join(' · ');
+}
+
+// ════ 단어 단위 간격 반복(WORD-SRS, 2026-06-25) — 유형(cat) Leitner를 '개별 단어'로 확장 ════
+// 영어 단어를 한 번 보고 마는 게 아니라 단어별 정착도를 추적: 틀린 단어 box0(자주), 맞으면 박스↑(간격↑[1,2,4,8,16]일).
+// 범용 엔진 계층(키 STORE+'wordrev', {en:{box,due,seen}})이지만 현재 소비처는 WORDS를 가진 english뿐 — 다른 과목은
+// .word 없는 문제·WORDS 없음으로 자동 비활성. 박스→성장 단계(REVIEW_STAGES)·일 번호(todayNum) 기준은 유형 SRS와 공유.
+function wordReviewState() {
+    if (!game.wordrev) { try { game.wordrev = JSON.parse(localStorage.getItem(STORE + 'wordrev')) || {}; } catch (e) { game.wordrev = {}; } }
+    return game.wordrev;
+}
+// 단어 스케줄 갱신 — clean(첫 시도 정답 / 점검 '알았어')이면 박스 승급(간격↑), 아니면 박스0(곧 다시). en 없으면 무시.
+function updateWordReview(en, clean) {
+    if (!en) return;
+    const R = wordReviewState();
+    const r = R[en] || (R[en] = { box: 0, due: todayNum() });
+    if (!clean) r.box = 0;
+    else r.box = Math.min(r.box + 1, REVIEW_INTERVALS.length - 1);
+    r.due = todayNum() + REVIEW_INTERVALS[r.box];
+    r.seen = todayNum();
+    save();
+}
+// 오늘의 단어 — 복습 due(예정) 단어를 모두 담고 + 신규(미학습) 단어 newCount개('복습 위주'). 결정적: 신규는 WORDS 순서대로
+// 앞에서 newCount개(랜덤 아님 → 매일 같은 집합 재현·verify 가능). due가 많은 날은 신규를 줄여 부담을 자동 조절.
+function todayWordSet(words, newCount) {
+    if (!Array.isArray(words) || !words.length) return [];
+    const R = wordReviewState(), t = todayNum(), n = (newCount == null) ? 5 : newCount;
+    const due = [], fresh = [];
+    for (const w of words) {
+        const r = R[w.en];
+        if (!r) fresh.push(w.en);
+        else if (r.due <= t) due.push(w.en);
+    }
+    return [...due, ...fresh.slice(0, n)];
+}
+// 오늘의 단어 점검 진척 — 오늘의 단어 집합에 든 단어를 (점검 or 전투에서) 처음 다루면 1회 기록. 다 채우면 보상 1회.
+function markWordTested(en) {
+    const d = game.daily;
+    if (!d || !Array.isArray(d.dayWords) || !d.dayWords.length || d.wordMissionDone) return;
+    if (!d.dayWords.includes(en)) return;
+    if (!Array.isArray(d.wordTested)) d.wordTested = [];
+    if (d.wordTested.includes(en)) { save(); return; }
+    d.wordTested.push(en);
+    if (d.wordTested.length >= d.dayWords.length) {
+        d.wordMissionDone = true;
+        game.dust = (game.dust || 0) + 5;
+        toast('📒 <b>오늘의 단어 완료!</b><br><span style="font-size:0.85rem;">진화의 돌 +5 🔮 · 오늘 볼 단어를 다 봤어, 최고야!</span>');
+    }
+    save();
+}
+// 단어 한 개의 정착 단계 배지(단어장·점검 화면용) — 기록 없으면 '새 단어'. reviewBoxStage(유형 SRS) 매핑 재사용.
+function wordReviewStageLabel(en) {
+    const r = wordReviewState()[en];
+    if (!r) return '<span style="color:#999;">🆕 새 단어</span>';
+    const st = reviewBoxStage(r.box);
+    return `<span style="color:${st.color}; font-weight:700;">${st.label}</span>`;
+}
+// 단어 정착 현황 한 줄(맵 배너·단어장) — 단계별 단어 수(0 단계 생략). 기록 없으면 빈 문자열.
+function wordGrowthSummary(words) {
+    const R = wordReviewState();
+    const cnt = { sprout: 0, growing: 0, rooted: 0 };
+    let any = false;
+    for (const w of (Array.isArray(words) ? words : [])) { const r = R[w.en]; if (!r) continue; any = true; cnt[reviewBoxStage(r.box).key]++; }
+    if (!any) return '';
+    return REVIEW_STAGES.filter(s => cnt[s.key]).map(s => `${s.label} <b>${cnt[s.key]}</b>`).join(' · ');
+}
+// 전투 단어 출제 편향 — due/미학습/약한(box≤1) 단어를 우선 출제해 '안 외워진 단어가 더 자주' 나오게. 70%만 적용(나머지는
+// 다양성 위해 완전 무작위). words 비면 null → 호출부가 기존 pick으로 폴백.
+function pickReviewWord(words) {
+    if (!Array.isArray(words) || !words.length) return null;
+    if (typeof game === 'undefined') return null; // 콘텐츠 스모크(게임 상태 없이 genQuestion 단독 실행) 안전 — 호출부가 pick으로 폴백
+    const rnd = a => a[Math.floor(Math.random() * a.length)];
+    if (Math.random() < 0.3) return rnd(words);
+    const R = wordReviewState(), t = todayNum();
+    const weak = words.filter(w => { const r = R[w.en]; return !r || r.due <= t || r.box <= 1; });
+    return rnd(weak.length ? weak : words);
+}
+// 오늘의 단어 소프트 자동(WORD-TEST, 2026-06-25) — 하루 첫 맵 진입에 점검을 자동으로 띄움(건너뛰기 가능, 무압박 기조).
+// '선택해서 공부'(버튼 옵트인)는 꾸준함이 아이 의지에 달려 약함 → 진입 시 기본 노출. 단 강제 아님: 오버레이의 '나중에 할래'로
+// 빠져나갈 수 있어 이탈 방지(스트릭 용서·그리움 신호와 같은 결). 세션당 1회(`game.wordChecked` 런타임 플래그), 오늘 이미 완료했거나
+// 오늘의 단어가 없으면 건너뜀. 영어 전용(openWordTest 가드 — 다른 과목은 자동 무동작).
+function maybeAutoWordCheck() {
+    if (game.wordChecked) return;
+    game.wordChecked = true;
+    const d = game.daily;
+    if (!d || !Array.isArray(d.dayWords) || !d.dayWords.length || d.wordMissionDone) return;
+    if (typeof openWordTest !== 'function') return;
+    // 환영 토스트가 먼저 보이도록 살짝 지연 + 그 사이 전투로 들어갔으면(맵 이탈) 열지 않음.
+    setTimeout(() => { if ($('mapScreen') && $('mapScreen').classList.contains('active')) openWordTest(true); }, 900);
 }
 
 // ════ 급소(약점 정복) — 자주 틀리던 유형을 첫 시도에 맞히면 포획률↑+돌(데미지 아님, 페이싱/연습량 보존) ════

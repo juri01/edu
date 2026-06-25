@@ -64,6 +64,8 @@ const ENGINE_FUNCS = [
   'sessionState','sessionSummary','maybeSessionSummary',
   // 복습 정착도 시각화(REVIEW-VIZ, 2026-06-23) — Leitner 박스→성장 단계. 맵 배너 한 줄(대시보드는 독립 매핑).
   'reviewBoxStage','reviewGrowthSummary',
+  // 단어 단위 간격 반복(WORD-SRS, 2026-06-25) — 유형 Leitner를 개별 단어로 확장. WORDS 가진 과목(영어)만 소비(범용 엔진).
+  'wordReviewState','updateWordReview','todayWordSet','markWordTested','wordReviewStageLabel','wordGrowthSummary','pickReviewWord','maybeAutoWordCheck',
   // 변형 재시도 극복(RETRY-VARIANT, 2026-06-23) — 같은 유형 변형 재시도 성공 시 무낙인 격려(trio). social은 '차근차근'으로 패리티.
   'overcomeMessage',
   // 동기 절벽 대응(2026-06-23) — 스트릭 용서·내일 예고·수집 이정표. engine.js 단일 소스(4게임 자동).

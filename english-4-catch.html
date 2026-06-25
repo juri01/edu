@@ -167,8 +167,34 @@
             </div>
         </div>
 
+        <!-- ════ 오늘의 단어 셀프 테스트 (양방향 플립카드) ════ -->
+        <div class="briefing-overlay" id="wordTestOverlay">
+            <div class="briefing-box">
+                <h2>&#x1F3AF; 오늘의 단어 점검</h2>
+                <div class="wt-topbar"><span id="wtProgress">0 / 0</span><span id="wtStage"></span></div>
+                <div class="wt-card" id="wtCard"></div>
+                <div class="wt-actions" id="wtActions"></div>
+                <button class="pixel-btn" id="wtSkip" onclick="closeWordTest()" style="width:100%; margin-top:8px;">그만하기</button>
+            </div>
+        </div>
+
     </div>
 </div>
+
+<style>
+/* 오늘의 단어 셀프 테스트(플립카드) */
+/* 단어 길이와 무관하게 화면이 들썩이지 않도록: 상단바·카드 높이 고정 + 내용은 박스 안에서 중앙 정렬(넘치면 박스 안에서만 줄바꿈) */
+.wt-topbar { display:flex; justify-content:space-between; align-items:center; height:20px; font-size:0.82rem; color:#666; margin:4px 2px 8px; }
+.wt-topbar > span:last-child { min-width:72px; text-align:right; }
+.wt-card { height:172px; box-sizing:border-box; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px;
+    background:#fffdf5; border:2px dashed #e0c9a0; border-radius:14px; padding:14px 12px; margin-bottom:10px; text-align:center; overflow:hidden; }
+.wt-card .wt-emoji { font-size:2.5rem; line-height:1; }
+.wt-card .wt-prompt { font-size:1.6rem; font-weight:900; color:#1565c0; line-height:1.15; word-break:keep-all; max-width:100%; }
+.wt-card .wt-ask { font-size:0.9rem; color:#888; }
+.wt-card .wt-back-ko { font-size:1.1rem; font-weight:700; color:#333; }
+.wt-card .wt-done { font-size:1.12rem; font-weight:800; line-height:1.5; }
+.wt-actions { display:flex; gap:8px; min-height:46px; }
+</style>
 
 <script src="engine.js"></script>
 <script src="data-english.js"></script>
