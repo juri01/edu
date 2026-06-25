@@ -19,7 +19,7 @@ const engine = readFileSync('engine.js', 'utf8');
 const SUBJECTS = {
   math:    { data: 'data-math.js',    prefix: 'pokemath-', expose: [],             opts: 'choices', mcFn: 'answerMC', mc: 'index', split: 'steps'  },
   english: { data: 'data-english.js', prefix: 'pokeeng-',  expose: [],             opts: 'choices', mcFn: 'answerMC', mc: 'index', split: 'steps'  },
-  korean:  { data: 'data-korean.js',  prefix: 'pokekor-',  expose: [],             opts: 'choices', mcFn: 'answerMC', mc: 'index', split: 'steps'  },
+  korean:  { data: 'data-korean.js',  prefix: 'pokekor-',  expose: ['STORY','READING'], opts: 'choices', mcFn: 'answerMC', mc: 'index', split: 'steps'  },
   social:  { data: 'data-social.js',  prefix: 'social41-', expose: ['PRINCIPLES'], opts: 'opts',    mcFn: 'answer',   mc: 'index', split: 'narrow' },
 };
 
@@ -171,6 +171,31 @@ function runSubject(key) {
     ctx.writeContinue();
     ok(G().phase === 'catchReady', '독해 보스 격파 → 포획 준비');
   } catch (e) { fail++; console.log('  ❌ 독해 보스 throw:', e.message); }
+
+  // ── 3c) 독해 보스 콘텐츠 전수 검증 (korean): 모든 지문의 마무리 일격 write 모델이 자기 조건 충족 ──
+  // 보스 write는 genQuestion 밖이라 verify 스모크가 안 본다 → 여기서 STORY/READING 전 지문 write를 직접 검사.
+  if (key === 'korean' && Array.isArray(ctx.STORY)) try {
+    const ENDING = /([다요죠까네군자라][.!?]?|[!?])\s*$/;
+    const pool = [...ctx.STORY.map((x, i) => [x.write, 'STORY[' + i + ']']),
+                  ...ctx.READING.filter(r => r.gist).map((x, i) => [x.write, 'READING.gist[' + i + ']'])];
+    let bad = 0;
+    for (const [w, tag] of pool) {
+      const len = (w && w.model || '').replace(/\s/g, '').length;
+      const good = w && w.model && len >= (w.minLen || 0)
+        && (w.must || []).every(k => w.model.includes(k)) && ENDING.test(w.model);
+      if (!good) { bad++; console.log('    ⚠️ write 모델 조건 미충족: ' + tag); }
+    }
+    ok(bad === 0 && pool.length >= 24, '독해 보스 write 모델 전수 검증 (' + pool.length + '편 · must·minLen·종결 100%)');
+    // genReadBossSteps 표본: MC 보기 유효(정답 포함·중복 없음·≥3) + 마지막 단계 write
+    let mcBad = 0;
+    for (let i = 0; i < 120; i++) {
+      const steps = ctx.genReadBossSteps();
+      if (steps.length !== 4 || steps[3].type !== 'write') { mcBad++; continue; }
+      for (let j = 0; j < 3; j++) { const q = steps[j];
+        if (q.type !== 'mc' || !q.choices.includes(q.answer) || new Set(q.choices).size !== q.choices.length || q.choices.length < 3) mcBad++; }
+    }
+    ok(mcBad === 0, '독해 보스 MC 표본 120회 유효 (정답 포함·중복 없음·≥3보기)');
+  } catch (e) { fail++; console.log('  ❌ 보스 콘텐츠 검증 throw:', e.message); }
 
   // ── 4) 전설 해금 게이팅 (전설 외 모든 지역 VMAX 클리어해야 열림 — 전설 있는 게임만) ──
   if (!hasLegend) skip('전설: 이 게임엔 전설 지역 없음(단원 모델 등) — 건너뜀');
