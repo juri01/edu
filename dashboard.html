@@ -107,7 +107,7 @@ const LABELS = {
         polyName:'다각형 이름', polyDef:'정다각형·대각선', polyPeri:'다각형 둘레', polyAngle:'다각형 각' },
     social:  { map:'지도와 위치', his:'지역의 역사', gov:'공공기관·참여', rural:'촌락과 도시', econ:'생산과 교환', society:'사회 변화' },
     english: { alpha:'알파벳', phonics:'파닉스', vocab:'단어', spell:'스펠링', talk:'회화', sent:'문장', listen:'듣기' },
-    korean:  { word:'낱말', spell:'맞춤법', honor:'높임말·문장', sent:'문장 규칙', idiom:'속담·관용어', read:'독해(읽기)' },
+    korean:  { word:'낱말', spell:'맞춤법', honor:'높임말·문장', sent:'문장 규칙', idiom:'속담·관용어', read:'독해(읽기)', lit:'문학(이야기)', write:'논술·쓰기' },
 };
 const get = (p, k, def) => { try { return JSON.parse(localStorage.getItem(p + k) || def); } catch (e) { return JSON.parse(def); } };
 const num = (p, k) => parseInt(localStorage.getItem(p + k) || '0', 10) || 0;
