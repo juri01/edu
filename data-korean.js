@@ -499,22 +499,34 @@ const READING = [
     // ── 5문장 심화 지문: 중심 문장 위치를 다양화(두괄/미괄)하고, 글 전체를 묶어야 풀리는 '중심 생각(gist)' 추론 포함 ──
     { p:['도서관에서는 여러 사람이 함께 책을 봅니다.','그래서 큰 소리로 떠들면 안 됩니다.','책을 본 뒤에는 제자리에 꽂아 둡니다.','빌린 책은 정해진 날짜까지 돌려줍니다.','이런 규칙을 지킬 때 도서관을 모두가 기분 좋게 이용할 수 있습니다.'], c:4,
       detail:{ q:'빌린 책은 언제까지 돌려줘야 한다고 했나요?', a:'정해진 날짜까지', d:['아무 때나','한 달 뒤에'] },
-      gist:{ a:'도서관 규칙을 잘 지키자', d:['도서관에는 책이 많다','책은 소리 내어 읽어야 한다','도서관은 조용해서 지루하다'] } },
+      gist:{ a:'도서관 규칙을 잘 지키자', d:['도서관에는 책이 많다','책은 소리 내어 읽어야 한다','도서관은 조용해서 지루하다'] },
+      write:{ prompt:'도서관에서 규칙을 지켜야 하는 까닭을 두세 문장으로 써 보자.', ph:'까닭 + 내 생각', must:['규칙'], minLen:25,
+        model:'도서관은 여러 사람이 함께 쓰는 곳이다. 그래서 규칙을 지켜야 모두가 기분 좋게 책을 볼 수 있다.', points:'규칙을 지켜야 하는 까닭 + 예' } },
     { p:['음식을 골고루 먹는 것은 매우 중요합니다.','채소에는 우리 몸에 필요한 영양소가 많습니다.','고기와 생선은 몸을 자라게 합니다.','과일은 기운을 북돋아 줍니다.','좋아하는 것만 먹으면 영양이 한쪽으로 치우칩니다.'], c:0,
       detail:{ q:'몸을 자라게 한다고 한 음식은?', a:'고기와 생선', d:['과자','사탕'] },
-      gist:{ a:'음식을 골고루 먹어야 한다', d:['채소는 맛이 없다','고기를 가장 많이 먹어야 한다','과일만 먹으면 된다'] } },
+      gist:{ a:'음식을 골고루 먹어야 한다', d:['채소는 맛이 없다','고기를 가장 많이 먹어야 한다','과일만 먹으면 된다'] },
+      write:{ prompt:'음식을 골고루 먹어야 하는 까닭을 두세 문장으로 써 보자.', ph:'까닭 + 내 다짐', must:['골고루'], minLen:25,
+        model:'채소, 고기, 과일에는 저마다 다른 영양소가 있다. 그래서 골고루 먹어야 몸이 튼튼하게 자란다.', points:'골고루 먹어야 하는 까닭 + 예' } },
     { p:['지렁이는 흙 속을 기어다닙니다.','지렁이가 지나간 자리에는 작은 구멍이 생깁니다.','이 구멍으로 공기와 물이 흙 속으로 들어갑니다.','그러면 식물 뿌리가 숨을 잘 쉴 수 있습니다.','그래서 지렁이는 흙을 건강하게 만드는 고마운 동물입니다.'], c:4,
       detail:{ q:'지렁이가 지나간 자리에 생기는 것은?', a:'작은 구멍', d:['큰 돌','나뭇잎'] },
-      gist:{ a:'지렁이는 흙을 건강하게 하는 고마운 동물이다', d:['지렁이는 징그러운 벌레다','지렁이는 물에서 산다','지렁이는 농사를 망친다'] } },
+      gist:{ a:'지렁이는 흙을 건강하게 하는 고마운 동물이다', d:['지렁이는 징그러운 벌레다','지렁이는 물에서 산다','지렁이는 농사를 망친다'] },
+      write:{ prompt:'지렁이가 고마운 동물인 까닭을 두세 문장으로 써 보자.', ph:'까닭 + 내 생각', must:['흙'], minLen:25,
+        model:'지렁이가 지나간 자리에는 구멍이 생겨 공기와 물이 흙 속으로 들어간다. 그래서 식물이 잘 자라고 흙도 건강해진다.', points:'지렁이가 고마운 까닭 + 과정' } },
     { p:['바른 자세로 앉으면 좋은 점이 많습니다.','허리를 곧게 펴면 키가 잘 자랍니다.','눈과 책의 거리가 알맞아 시력도 보호됩니다.','오래 앉아 있어도 덜 피곤합니다.','글씨도 더 또박또박 쓸 수 있습니다.'], c:0,
       detail:{ q:'바른 자세로 앉으면 보호된다고 한 것은?', a:'시력', d:['치아','손톱'] },
-      gist:{ a:'바른 자세로 앉는 것이 좋다', d:['책은 멀리 두어야 한다','오래 앉아 있어야 한다','글씨를 크게 써야 한다'] } },
+      gist:{ a:'바른 자세로 앉는 것이 좋다', d:['책은 멀리 두어야 한다','오래 앉아 있어야 한다','글씨를 크게 써야 한다'] },
+      write:{ prompt:'바른 자세로 앉으면 좋은 점을 두세 문장으로 써 보자.', ph:'좋은 점 + 내 다짐', must:['자세'], minLen:25,
+        model:'바른 자세로 앉으면 허리가 곧아져 키가 잘 자란다. 눈과 책의 거리도 알맞아 시력을 지킬 수 있다.', points:'바른 자세의 좋은 점 + 예' } },
     { p:['옛날에는 소식을 전하려면 사람이 직접 걸어갔습니다.','시간이 지나 말을 타고 편지를 전했습니다.','전화가 생긴 뒤에는 목소리로 소식을 전했습니다.','오늘날에는 손전화로 어디서나 이야기를 나눕니다.','이렇게 통신 수단은 점점 빠르고 편리하게 바뀌어 왔습니다.'], c:4,
       detail:{ q:'전화가 생긴 뒤에는 무엇으로 소식을 전했나요?', a:'목소리', d:['그림','연기'] },
-      gist:{ a:'통신 수단이 점점 빠르고 편리하게 변해 왔다', d:['편지가 가장 좋은 방법이다','옛날 사람은 걷기를 좋아했다','전화기는 고치기 어렵다'] } },
+      gist:{ a:'통신 수단이 점점 빠르고 편리하게 변해 왔다', d:['편지가 가장 좋은 방법이다','옛날 사람은 걷기를 좋아했다','전화기는 고치기 어렵다'] },
+      write:{ prompt:'통신 수단이 변해 온 모습을 보고 느낀 점을 두세 문장으로 써 보자.', ph:'변화 + 느낀 점', must:['통신'], minLen:25,
+        model:'옛날에는 걸어서 소식을 전했지만 오늘날에는 손전화로 어디서나 이야기한다. 통신 수단이 점점 편리해져서 참 놀랍다.', points:'통신 수단의 변화 + 느낀 점' } },
     { p:['약속을 지키는 일은 매우 중요합니다.','약속을 어기면 친구가 실망합니다.','다음부터는 그 말을 믿기 어려워집니다.','반대로 약속을 잘 지키면 믿음이 쌓입니다.','믿음이 쌓이면 사이도 더욱 가까워집니다.'], c:0,
       detail:{ q:'약속을 어기면 친구가 어떻게 된다고 했나요?', a:'실망한다', d:['기뻐한다','상을 준다'] },
-      gist:{ a:'약속을 잘 지켜야 한다', d:['친구는 많을수록 좋다','실망은 나쁜 것이다','믿음은 저절로 생긴다'] } }
+      gist:{ a:'약속을 잘 지켜야 한다', d:['친구는 많을수록 좋다','실망은 나쁜 것이다','믿음은 저절로 생긴다'] },
+      write:{ prompt:'약속을 잘 지켜야 하는 까닭을 두세 문장으로 써 보자.', ph:'까닭 + 내 다짐', must:['약속'], minLen:25,
+        model:'약속을 지키면 친구에게 믿음이 쌓인다. 믿음이 쌓이면 사이도 더 가까워지기 때문에 약속은 꼭 지켜야 한다.', points:'약속을 지켜야 하는 까닭 + 다짐' } }
 ];
 const FACTOP = [
     { s:'물은 100도에서 끓는다.', t:'사실' }, { s:'일주일은 7일이다.', t:'사실' },
@@ -664,27 +676,39 @@ const STORY = [
     { p:['토끼와 거북이가 달리기 시합을 했어요.','토끼는 빠르다고 뽐내며 앞서 달려갔어요.','토끼는 나무 그늘에서 그만 잠이 들었어요.','거북이는 느려도 쉬지 않고 기어갔어요.','잠에서 깬 토끼가 보니 거북이가 먼저 도착했어요.'],
       trait:{ q:'거북이가 이긴 까닭으로 알맞은 것은?', a:'쉬지 않고 끝까지 노력해서', d:['토끼보다 빨라서','지름길로 가서'] },
       order:{ q:'가장 먼저 일어난 일은 무엇인가요?', a:'달리기 시합을 시작했다', d:['토끼가 잠들었다','거북이가 도착했다'] },
-      feel:{ q:'잠에서 깬 토끼의 마음으로 알맞은 것은?', a:'당황스럽고 후회스럽다', d:['기쁘고 신난다','느긋하고 편안하다'] } },
+      feel:{ q:'잠에서 깬 토끼의 마음으로 알맞은 것은?', a:'당황스럽고 후회스럽다', d:['기쁘고 신난다','느긋하고 편안하다'] },
+      write:{ prompt:'거북이처럼 끝까지 노력해서 이루고 싶은 일을 두세 문장으로 써 보자.', ph:'하고 싶은 일 + 노력 다짐', must:['노력'], minLen:25,
+        model:'나는 줄넘기를 잘하고 싶다. 그래서 매일 꾸준히 노력할 것이다. 거북이처럼 포기하지 않겠다.', points:'하고 싶은 일 + 노력 다짐, 두 문장 이상' } },
     { p:['여름 내내 개미는 부지런히 먹이를 모았어요.','베짱이는 노래만 부르며 놀았어요.','추운 겨울이 찾아왔어요.','베짱이는 먹을 것이 없어 배가 고팠어요.','개미는 모아 둔 먹이로 따뜻하게 겨울을 보냈어요.'],
       trait:{ q:'개미는 어떤 성격인가요?', a:'부지런하다', d:['게으르다','욕심이 많다'] },
       order:{ q:'겨울에 일어난 일로 알맞은 것은?', a:'베짱이가 먹을 것이 없어 배고팠다', d:['개미가 먹이를 모았다','베짱이가 노래했다'] },
-      feel:{ q:'겨울이 된 뒤 베짱이의 마음은 어땠을까요?', a:'후회스럽고 막막하다', d:['즐겁고 신난다','자랑스럽다'] } },
+      feel:{ q:'겨울이 된 뒤 베짱이의 마음은 어땠을까요?', a:'후회스럽고 막막하다', d:['즐겁고 신난다','자랑스럽다'] },
+      write:{ prompt:'개미와 베짱이 이야기에서 깨달은 점을 두세 문장으로 써 보자.', ph:'깨달은 점 + 까닭', must:['미리'], minLen:25,
+        model:'놀고 싶어도 할 일을 미리 해 두어야 한다. 개미처럼 부지런히 준비하면 어려운 때를 잘 넘길 수 있다.', points:'깨달은 점 + 그렇게 생각한 까닭' } },
     { p:['해와 바람이 누가 더 센지 다투었어요.','지나가는 나그네의 외투를 먼저 벗기기로 했어요.','바람이 세게 불자 나그네는 외투를 꼭 잡았어요.','이번에는 해가 따뜻하게 비추었어요.','더워진 나그네는 스스로 외투를 벗었어요.'],
       trait:{ q:'나그네의 외투를 벗긴 것은 무엇인가요?', a:'따뜻하게 비춘 해', d:['세게 분 바람','차가운 비'] },
       order:{ q:'먼저 외투를 벗기려 한 것은 누구인가요?', a:'바람', d:['해','구름'] },
-      feel:{ q:'이 이야기가 주는 생각으로 알맞은 것은?', a:'부드러움이 억지보다 나을 때가 있다', d:['바람이 가장 세다','외투는 두꺼워야 한다'] } },
+      feel:{ q:'이 이야기가 주는 생각으로 알맞은 것은?', a:'부드러움이 억지보다 나을 때가 있다', d:['바람이 가장 세다','외투는 두꺼워야 한다'] },
+      write:{ prompt:'부드럽게 대하는 것이 억지보다 나은 까닭을 두세 문장으로 써 보자.', ph:'까닭 + 내 생각', must:['부드'], minLen:25,
+        model:'따뜻한 해가 나그네의 외투를 벗겼다. 억지로 하기보다 부드럽게 대하면 사람의 마음이 움직인다.', points:'부드러움이 나은 까닭 + 예' } },
     { p:['양치기 소년이 심심해서 거짓말을 했어요.','"늑대가 나타났다!" 하고 소리쳤어요.','마을 사람들이 달려왔지만 늑대는 없었어요.','소년은 또 거짓말로 사람들을 속였어요.','정말 늑대가 왔을 때는 아무도 오지 않았어요.'],
       trait:{ q:'소년이 도움을 받지 못한 까닭은?', a:'거짓말을 자꾸 해서 믿음을 잃어서', d:['목소리가 작아서','늑대가 빨라서'] },
       order:{ q:'가장 마지막에 일어난 일은?', a:'정말 늑대가 왔지만 아무도 오지 않았다', d:['소년이 거짓말을 했다','사람들이 달려왔다'] },
-      feel:{ q:'정말 늑대가 왔을 때 소년의 마음은?', a:'무섭고 후회스럽다', d:['신나고 즐겁다','뿌듯하다'] } },
+      feel:{ q:'정말 늑대가 왔을 때 소년의 마음은?', a:'무섭고 후회스럽다', d:['신나고 즐겁다','뿌듯하다'] },
+      write:{ prompt:'거짓말을 자꾸 하면 어떻게 되는지 네 생각을 두세 문장으로 써 보자.', ph:'거짓말의 결과 + 내 다짐', must:['거짓말'], minLen:30,
+        model:'거짓말을 자꾸 하면 사람들이 믿지 않게 된다. 그래서 정말 도움이 필요할 때 아무도 와 주지 않는다. 나는 늘 솔직하게 말하겠다.', points:'거짓말의 결과 + 내 다짐' } },
     { p:['나무꾼이 연못에 도끼를 빠뜨렸어요.','산신령이 금도끼를 들고 "이것이 네 것이냐?" 물었어요.','나무꾼은 "제 것은 낡은 쇠도끼입니다" 하고 솔직히 말했어요.','산신령은 나무꾼의 정직함에 감탄했어요.','나무꾼은 금도끼와 은도끼까지 모두 받았어요.'],
       trait:{ q:'나무꾼은 어떤 사람인가요?', a:'정직하다', d:['욕심이 많다','거짓말을 잘한다'] },
       order:{ q:'가장 먼저 일어난 일은?', a:'도끼를 연못에 빠뜨렸다', d:['금도끼를 받았다','산신령이 나타났다'] },
-      feel:{ q:'산신령이 나무꾼에게 상을 준 까닭은?', a:'정직하게 말해서', d:['도끼가 많아서','힘이 세서'] } },
+      feel:{ q:'산신령이 나무꾼에게 상을 준 까닭은?', a:'정직하게 말해서', d:['도끼가 많아서','힘이 세서'] },
+      write:{ prompt:'정직하게 행동하면 좋은 점을 두세 문장으로 써 보자.', ph:'정직의 좋은 점 + 까닭', must:['정직'], minLen:25,
+        model:'정직하게 말하면 사람들이 나를 믿어 준다. 나무꾼처럼 솔직하면 마음도 떳떳하고 더 좋은 일이 생긴다.', points:'정직의 좋은 점 + 까닭' } },
     { p:['형과 동생이 가을에 볏단을 거두었어요.','동생은 형의 볏단이 적을까 걱정했어요.','밤마다 동생은 형의 논에 볏단을 몰래 옮겼어요.','형도 동생을 생각해 똑같이 볏단을 옮겼어요.','두 형제의 볏단이 줄지 않아 서로 깜짝 놀랐어요.'],
       trait:{ q:'두 형제의 마음으로 알맞은 것은?', a:'서로 아끼고 생각하는 마음', d:['서로 다투는 마음','욕심내는 마음'] },
       order:{ q:'밤마다 형제가 한 일은?', a:'서로의 논에 볏단을 옮겼다', d:['볏단을 팔았다','달리기 시합을 했다'] },
-      feel:{ q:'볏단이 줄지 않은 까닭을 알게 된 형제의 마음은?', a:'고맙고 감동스럽다', d:['화가 난다','지루하다'] } }
+      feel:{ q:'볏단이 줄지 않은 까닭을 알게 된 형제의 마음은?', a:'고맙고 감동스럽다', d:['화가 난다','지루하다'] },
+      write:{ prompt:'가족을 위하는 마음을 담아 두세 문장으로 써 보자.', ph:'가족 위하는 마음 + 행동', must:['가족'], minLen:25,
+        model:'나는 가족을 위해 작은 일이라도 돕고 싶다. 형제처럼 서로 아끼면 우리 집안이 더 따뜻해진다.', points:'가족 위하는 마음 + 할 수 있는 행동' } }
 ];
 function genStory() {
     const x = pick(STORY);
@@ -916,6 +940,101 @@ function genRaidScenario() {
     ];
 }
 
+// ════ 독해 보스 (korean 전용) — 긴 읽기·논술을 한 줄기로 [4국02·03·05] ════
+// "보스 1마리 = 이야기 1편": 지문을 각 단계 text에 구워(전투 내내 보임) 인물·차례·마음 MC 3격 + 마무리 일격(서술형)으로 포획.
+// readSteps = [MC, MC, MC, write], maxHp = 4 → MC가 HP를 4→1로 깎고, 마지막 write가 1→0(포획). (raid 스캐폴드 차용, 메가는 engine에서 readBoss 가드로 억제)
+// 마무리 일격(서술형) — 지문연동 write 필드 → resolveWrite 채점(객관조건/로컬 AI)
+function readBossFinisher(w, pg) {
+    return {
+        type: 'write', cat: 'write',
+        text: `✍️ <b>마무리 일격!</b> ${w.prompt}${pg}`,
+        placeholder: w.ph || '내 생각을 두세 문장으로',
+        must: w.must, minLen: w.minLen, needEnding: true,
+        model: w.model, points: w.points
+    };
+}
+// 이야기(STORY) 보스: 인물 성격 → 사건 차례 → 인물 마음 [4국05-01]
+function storyBossSteps() {
+    const x = pick(STORY);
+    const pg = passageHtml(x.p);
+    const lead = `📖 <b>이야기를 읽고</b> 물음에 답하자.${pg}`;
+    const mk = (qa, tail) => mcq('lit', `${lead}${qa.q}`, qa.a, qa.d, {
+        hint: `이야기 속 <b>인물</b>이 한 일·<b>마음</b>, 일이 일어난 <b>차례</b>를 떠올려 봐!`,
+        principle: `이야기는 인물·차례·마음을 살피며 읽으면 더 깊이 느낄 수 있어. ${tail} [4국05-01]`,
+        solution: `정답 → <b>${qa.a}</b>` });
+    return [
+        mk(x.trait, '인물의 성격·까닭을 생각하며.'),
+        mk(x.order, '일이 일어난 차례를 짚으며.'),
+        mk(x.feel,  '인물의 마음을 헤아리며.'),
+        readBossFinisher(x.write, pg)
+    ];
+}
+// 설명·주장글(READING gist) 보스: 글의 짜임(중심 문장 위치) → 세부 내용 → 중심 생각 [4국02-02·04]
+function readingBossSteps() {
+    const x = pick(READING.filter(y => y.gist && y.write));
+    const pg = passageHtml(x.p);
+    const lead = `📖 <b>글을 읽고</b> 물음에 답하자.${pg}`;
+    const pos = x.c === 0 ? '처음' : (x.c === x.p.length - 1 ? '끝' : '중간');
+    return [
+        mcq('read', `${lead}이 글의 <b>중심 문장</b>은?`, x.p[x.c], x.p.filter((_, i) => i !== x.c), {
+            hint: `글 전체를 대표하는 문장을 찾아! 중심 문장이 꼭 첫 문장은 아니야.`,
+            principle: `문단에서 가장 중요한 생각이 <b>중심 문장</b>, 그것을 돕는 게 <b>뒷받침 문장</b>이야. 중심 문장은 처음·중간·끝 어디에나 올 수 있어. [4국02-02]`,
+            solution: `중심 문장 → <b>${x.p[x.c]}</b> (글의 ${pos})` }),
+        mcq('read', `${lead}${x.detail.q}`, x.detail.a, x.detail.d, {
+            hint: `답이 글 속에 있어! 어느 문장에 나오는지 찾아 봐.`,
+            principle: `무엇을 묻는지 먼저 확인하고, 글에서 <b>근거</b>를 찾아 답하자.`,
+            solution: `정답 → <b>${x.detail.a}</b>` }),
+        mcq('read', `${lead}이 글에서 글쓴이가 <b>가장 하고 싶은 말</b>은?`, x.gist.a, x.gist.d, {
+            hint: `한 문장만 보지 말고 글 전체를 떠올려 봐. 글쓴이가 왜 이 글을 썼을까?`,
+            principle: `<b>중심 생각</b>은 글에 그대로 안 적혀 있을 때도 있어. 여러 문장을 묶어 글쓴이의 속뜻을 헤아리는 게 진짜 읽기야. [4국02-02]`,
+            solution: `중심 생각 → <b>${x.gist.a}</b>` }),
+        readBossFinisher(x.write, pg)
+    ];
+}
+// 보스 1마리 = 지문 1편. 이야기/설명글을 번갈아 뽑아 변별을 넓힌다(풀 12편).
+function genReadBossSteps() {
+    return Math.random() < 0.5 ? storyBossSteps() : readingBossSteps();
+}
+
+// 트리거: tier 4~5 지역에서 일정 확률로 독해 보스가 길을 막는다(특별 조우). 미정의 게임은 engine 훅이 no-op.
+function readBossAvailable(key) {
+    return !!(AREAS[key] && AREAS[key].tier >= 4) && Math.random() < 0.3;
+}
+
+function startReadBoss(key) {
+    game.area = key;
+    const area = AREAS[key];
+    game.readSteps = genReadBossSteps();
+    const uncaught = area.pool.filter(p => !game.caught.has(p.id));
+    const mon = (uncaught.length && Math.random() < 0.8) ? pick(uncaught) : pick(area.pool);
+    game.enemy = {
+        id: mon.id, name: mon.name, lv: ri(area.lv[0], area.lv[1]),
+        maxHp: game.readSteps.length, hp: game.readSteps.length,
+        readBoss: true
+    };
+    game.hearts = 3;
+    game.missStreak = 0;
+    game.phase = 'question';
+
+    const stage = $('battleStage');
+    stage.className = 'battle-stage ' + area.bg;
+    const sprite = $('enemySprite');
+    sprite.src = SPRITE + mon.id + '.png';
+    sprite.className = 'enemy-sprite appear readboss'; // 책·종이 오라(이야기 지킴이)
+    setTimeout(() => sprite.className = 'enemy-sprite idle readboss', 600);
+
+    $('teraJewel').style.display = 'none';
+    $('enemyName').textContent = '📖 ' + mon.name;
+    $('enemyLv').textContent = 'Lv.' + game.enemy.lv;
+    $('thrownBall').className = 'thrown-ball';
+    updateBattleUI();
+    showScreen('battleScreen');
+
+    setDialog(`📖 <b>이야기 지킴이</b> <span class="em">${mon.name}</span>${ga(mon.name)} 긴 이야기를 펼쳤다! 글을 읽고 <b>물음 ${game.readSteps.length - 1}개</b>를 푼 뒤, 마지막에 <b>네 생각을 써서</b> 잡아 보자!`);
+    playSound('boss');
+    setTimeout(nextQuestion, 1400);
+}
+
 
 
 
@@ -937,6 +1056,8 @@ function nextQuestion() {
     let q;
     if (game.enemy.raid) {
         q = game.raidSteps[game.enemy.maxHp - game.enemy.hp];
+    } else if (game.enemy.readBoss) {
+        q = game.readSteps[game.enemy.maxHp - game.enemy.hp]; // 독해 보스: 지문 MC들 + 마무리 일격(서술형)
     } else if (game.enemy.tera) {
         q = weightedQuestion(game.enemy.teraTier); // 테라 타입 유형으로 고정 출제
     } else {
@@ -949,6 +1070,18 @@ function nextQuestion() {
     if (game.enemy.raid) {
         const step = game.enemy.maxHp - game.enemy.hp + 1;
         setDialog(`<b>[단계 ${step}/${game.enemy.maxHp}]</b> 차근차근 풀어서 VMAX를 쓰러뜨리자!`);
+    } else if (game.enemy.readBoss) {
+        const total = game.enemy.maxHp;            // 4 = 독해 3 + 마무리 1
+        const cur = game.enemy.maxHp - game.enemy.hp; // 현재 단계(0-기준)
+        const pips = Array.from({ length: total }, (_, i) => {
+            const sym = i === total - 1 ? '✍️' : '📖';
+            const cls = i < cur ? 'done' : (i === cur ? 'now' : 'todo');
+            return `<span class="${cls}">${sym}</span>`;
+        }).join('');
+        const label = q.type === 'write'
+            ? '<b>마무리 일격!</b> 이야기를 떠올리며 네 생각을 써서 공격하자!'
+            : `글을 읽고 답하자! <b>(독해 ${cur + 1}/${total - 1})</b>`;
+        setDialog(`<div class="read-pips">${pips}</div>${label}`);
     } else if (game.enemy.tera) {
         setDialog(`✦ 테라 타입 <b>${TERA_TYPES[game.enemy.teraTier]}</b>! ${game.enemy.name}에게 국어 공격!`);
     } else {
@@ -1064,7 +1197,7 @@ async function resolveWrite(forced) {
     game.combo++;
     game.missStreak = 0;
     gainProgress(); // 일일 미션·진화의 돌 진행
-    const dmg = (game.mega && !game.enemy.raid) ? 2 : 1;
+    const dmg = (game.mega && !game.enemy.raid && !game.enemy.readBoss) ? 2 : 1;
     game.enemy.hp = Math.max(0, game.enemy.hp - dmg);
     if (!game.mega && game.combo >= 3 && hasMegaStone() && game.enemy.hp > 0) activateMega();
     updateBattleUI();

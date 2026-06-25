@@ -120,7 +120,12 @@
 | **소프트 키보드 뷰포트(`kb-open`)** | ✅ | ✅ | ✅ | ✅ |
 | 게임 간 이동 링크(타 3종) | ✅ | ✅ | ✅ | ✅ |
 
-> **과목 고유 콘텐츠(패리티 아님 — 그 과목만):** korean = 독해(`genReading`)·서술형 논술(`genWrite`/`resolveWrite`), english = 알파벳(`genAlphabet`)·파닉스(`genPhonics`). 이들은 해당 과목 교육과정 공백을 메우려 추가한 것으로 4게임 동기화 대상이 아니다. 공통 엔진 기능과 혼동하지 말 것.
+> **과목 고유 콘텐츠(패리티 아님 — 그 과목만):** korean = 독해(`genReading`)·서술형 논술(`genWrite`/`resolveWrite`)·**독해 보스(`readBoss`)**, english = 알파벳(`genAlphabet`)·파닉스(`genPhonics`). 이들은 해당 과목 교육과정 공백을 메우려 추가한 것으로 4게임 동기화 대상이 아니다. 공통 엔진 기능과 혼동하지 말 것.
+
+> **독해 보스(READBOSS, 2026-06-25) — 긴 읽기·논술을 RPG 한 줄기로(korean 전용).** 국어의 핵심 목적(긴 글 독해 + 자기 생각 쓰기, [4국02]·[4국03])을 짧은 단답 전투가 못 메워, **"보스 1마리 = 지문 1편"** 특별 조우를 추가했다. VMAX 레이드 스캐폴드를 본떠 `game.enemy.readBoss` + `game.readSteps`(= 독해 MC N개 + **서술형 마무리 일격** 1개, maxHp=N+1)로 구성 — 지문은 각 단계 `text`에 `passageHtml`로 구워 전투 내내 보이고, 마지막 HP는 **서술형 한 편**(`resolveWrite`, 지문연동 `STORY[].write`)으로 깎아 포획한다. 트리거는 `readBossAvailable(key)`(tier≥4, 확률), 시작은 `startReadBoss(key)`(둘 다 data-korean.js). **포획 보상은 일반 야생과 동일**(raid가 아니므로 메가스톤 미지급·VMAX 라벨 없음).
+> - **엔진 변경(공유 engine.js, 데이터 게이트라 타 3게임 무영향):** ① `enterArea`/`confirmBriefing`에 `readBossAvailable`→`startReadBoss` 디스패치 훅(`typeof ... === 'function'` 가드, 미정의 게임은 no-op). ② `resolveAnswer`의 masteryCombo 증가·dmg 2배·메가 발동을 `!game.enemy.readBoss`로 억제 — **메가 더블데미지로 독해 단계를 건너뛰지 않게**(단계당 정확히 HP-1). 그 외 포획/통계 경로는 무수정.
+> - **분할 공격(steps) 미사용:** steps는 '한 문제 비계'라 의미가 어긋나 전용 `readSteps` 큐를 쓴다. 독해 MC는 `cat:'lit'`로 트레이너 카드·대시보드(문학)에 집계, 마무리 일격은 `cat:'write'`.
+> - **검증:** `readBoss`는 `genQuestion` 경로 밖이라 smoke가 자동 커버 안 함 → `genReadBossSteps`의 MC 유효성·write `model`의 자기조건(must·minLen·needEnding) 충족을 별도 확인. 타 3게임은 `readBossAvailable` 미정의로 회귀 없음(verify/headless 통과로 확인).
 
 > **과목별 분할 공격 형태 차이:** math/english/korean은 문제에 `steps` 데이터를 두고 *계산·풀이 단계*를 차례로 푼다. social은 개념 5지선다라 단계 데이터가 없어, 같은 스캐폴딩 취지를 **보기 좁히기(5→3지선다, `startSplit`/`answerSplit`)**로 번안했다. 새 과목을 만들 때 문제 유형이 단계 분해가 안 되면 이 보기-좁히기 방식을 따른다.
 >

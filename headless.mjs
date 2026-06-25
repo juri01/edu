@@ -154,6 +154,24 @@ function runSubject(key) {
     ok(G().phase === 'catchReady', '레이드 단계 클리어 → 포획 준비');
   } catch (e) { fail++; console.log('  ❌ 레이드 throw:', e.message); }
 
+  // ── 3b) 독해 보스 (korean 전용): 지문 MC 3격 → 마무리 일격(서술형) → 포획 ──
+  if (key === 'korean' && typeof ctx.startReadBoss === 'function') try {
+    const RBK = NONLEG.find(k => ctx.AREAS[k].tier >= 4) || A0;
+    G().caught = new Set(); G().mega = false; G().combo = 0;
+    ctx.startReadBoss(RBK);
+    ok(G().enemy.readBoss === true && G().enemy.maxHp === 4 && G().phase === 'question', '독해 보스 시작 (지문 + 4단계)');
+    ok(!G().enemy.raid, '독해 보스는 레이드 아님 (메가스톤 미지급)');
+    ok(G().currentQ.type === 'mc', '1단계: 지문 독해 MC 출제');
+    let guard = 0;
+    while (G().phase === 'question' && G().currentQ.type === 'mc' && guard++ < 10) doAnswer(env, cfg, true);
+    ok(G().currentQ.type === 'write' && G().enemy.hp === 1, 'MC 3격 후 마무리 일격(서술형) 출제 (hp=1)');
+    env.doc.getElementById('qWrite').value = G().currentQ.model; // 모범답안으로 제출
+    ctx.resolveWrite(true);
+    ok(G().enemy.hp === 0, '마무리 일격 → 보스 HP 0 (메가 더블데미지 없이 정확히 1)');
+    ctx.writeContinue();
+    ok(G().phase === 'catchReady', '독해 보스 격파 → 포획 준비');
+  } catch (e) { fail++; console.log('  ❌ 독해 보스 throw:', e.message); }
+
   // ── 4) 전설 해금 게이팅 (전설 외 모든 지역 VMAX 클리어해야 열림 — 전설 있는 게임만) ──
   if (!hasLegend) skip('전설: 이 게임엔 전설 지역 없음(단원 모델 등) — 건너뜀');
   else try {

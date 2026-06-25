@@ -256,6 +256,7 @@ function confirmBriefing() {
     game.briefed.add(game.pendingArea);
     save();
     if (raidAvailable(game.pendingArea)) startRaid(game.pendingArea);
+    else if (typeof readBossAvailable === 'function' && readBossAvailable(game.pendingArea)) startReadBoss(game.pendingArea);
     else startEncounter(game.pendingArea);
 }
 
@@ -289,6 +290,7 @@ function enterArea(key) {
     if ((key === 'legend' || (AREAS[key] && AREAS[key].legend)) && !legendUnlocked(key)) { playSound('wrong'); return; }
     if (!game.briefed.has(key)) { showBriefing(key); return; }
     if (raidAvailable(key)) { startRaid(key); return; }
+    if (typeof readBossAvailable === 'function' && readBossAvailable(key)) { startReadBoss(key); return; } // 독해 보스(korean 전용 — 미정의 게임은 no-op)
     startEncounter(key);
 }
 
@@ -1116,7 +1118,7 @@ function resolveAnswer(correct) {
         game.combo++;
         // 숙달 콤보: 적응 난이도로 '완화된(eased)' 문제는 메가/마스터볼로 안 이어지게 — 보상이 운·쉬운 farming이
         // 아니라 '명목 난도 이상을 연속 정복'에 묶이도록(콤보 표시는 그대로, 보상 게이트만 숙달 기준).
-        if (game.currentQ && !game.currentQ._eased && !game.enemy.raid) game.masteryCombo = (game.masteryCombo || 0) + 1;
+        if (game.currentQ && !game.currentQ._eased && !game.enemy.raid && !game.enemy.readBoss) game.masteryCombo = (game.masteryCombo || 0) + 1;
         game.missStreak = 0;
         gainProgress();
 
@@ -1132,12 +1134,12 @@ function resolveAnswer(correct) {
 
         // 데미지: 메가 진화 중엔 2 (레이드는 단계 학습이라 항상 1)
         const wasMega = game.mega;
-        const dmg = (game.mega && !game.enemy.raid) ? 2 : 1;
+        const dmg = (game.mega && !game.enemy.raid && !game.enemy.readBoss) ? 2 : 1; // 독해 보스는 단계당 정확히 1(메가 더블데미지로 독해 단계 건너뛰기 방지)
         game.enemy.hp = Math.max(0, game.enemy.hp - dmg);
 
         // 메가 진화 발동 체크 (메가스톤 보유 + 숙달 콤보 3 — 완화된 쉬운 문제 연타로는 안 열림)
         let megaMsg = '';
-        if (!game.mega && (game.masteryCombo || 0) >= 3 && hasMegaStone() && game.enemy.hp > 0) {
+        if (!game.mega && (game.masteryCombo || 0) >= 3 && hasMegaStone() && game.enemy.hp > 0 && !game.enemy.readBoss) {
             activateMega();
         } else if ((game.masteryCombo || 0) === 3 && !hasMegaStone()) {
             megaMsg = ' <span style="font-size:0.85rem; color:#888;">(메가스톤이 있다면 메가 진화했을 텐데... VMAX 레이드를 클리어하자!)</span>';
