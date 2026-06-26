@@ -720,7 +720,7 @@ function genLine(diff) {
             return { type: 'mc', cat: 'lineRead', text: `시간에 따른 <b>변화</b>를 나타내기에 가장 좋은 그래프는?`, answer: '꺾은선그래프', choices: shuffle(['꺾은선그래프', '막대그래프']),
                 hint: `'변화'를 선으로 이어 보여 주는 그래프야.`, principle: `<b>꺾은선그래프</b>는 시간에 따라 <b>변화하는 모습</b>(오르내림)을 한눈에 보여 줘! 막대그래프는 항목별 많고 적음을 비교할 때 좋아.` };
         return { type: 'mc', cat: 'lineRead', text: `꺾은선이 <b>오른쪽 위로</b> 올라가면 값은 어떻게 변한 걸까?`, answer: '늘어난다', choices: shuffle(['늘어난다', '줄어든다']),
-            hint: `선이 위로 향하면?`, principle: `꺾은선이 <b>위로 올라가면 늘어나고, 아래로 내려가면 줄어들어</b>! 기울기가 가파를수록 변화가 큰 거야.` };
+            hint: `선이 위로 향하면?`, principle: `꺾은선이 <b>위로 올라가면 늘어나고, 아래로 내려가면 줄어들어</b>! 선이 가파를수록 변화가 큰 거야.` };
     }
     if (d === 2) {
         // 두 시점 사이 변화량 (input)
