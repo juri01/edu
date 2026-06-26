@@ -403,7 +403,7 @@ function genSong() {
         return { type: 'mc', cat: 'song', tts: s.line,
             text: `&#x1F50A; 노래를 듣고, <b>무엇에 대한 노래</b>인지 골라 봐!`,
             answer: s.about, choices: shuffle([s.about, ...s.aboutD]),
-            hint: `'${s.ko}' — 어떤 낱말이 들리는지 떠올려 봐!`,
+            hint: `&#x1F50A; 버튼으로 다시 듣고, 노래에 어떤 것이 자꾸 나오는지 떠올려 봐!`,
             principle: `시·노래는 <b>공감하며</b> 들으면 더 즐거워! 무엇에 대한 노래인지 그려 보자. (${s.line}) [4영01-09]`,
             solution: `들은 노래: <b>${s.line}</b> → ${s.about}` };
     } else if (r < 0.7) {  // [4영01-09] 반복되는 낱말 — 노래의 리듬

@@ -402,6 +402,9 @@ for (const g of GAMES) {
           var __snd=[q.hint,q.principle].concat(Array.isArray(q.steps)?q.steps.map(function(s){return s&&s.hint;}):[]).filter(Boolean).join(' || ');
           if (new RegExp("'"+__fl+"'\\s*소리").test(__snd)) leak(who+" 비안전 단어('"+q.word+"') 힌트가 '"+__fl+"' 소리로 단정 — 틀린 파닉스(§9③·⑨)");
         }
+        // 차원6(B2): 노래 듣기 문항(cat='song')의 힌트가 정답 낱말을 노출하면(한국어 가사 번역에 정답어 포함 등) 듣기 없이 풀림 → 힌트엔 정답어 금지(solution엔 허용).
+        if (q.cat==='song' && q.answer!=null && q.hint && noTag(String(q.hint)).indexOf(String(q.answer))>=0)
+          leak(who+" song 힌트가 정답 낱말('"+q.answer+"') 노출 — 듣기 무력화(§9⑥)");
         // 차원9(A10): multBasic 최상위 힌트가 부분곱을 '값까지' 계산해 주면(완결 곱셈식) 0 붙이기만 남아 사실상 정답 → 힌트는 무엇을 계산할지만, 값은 principle·solution에.
         if (q.cat==='multBasic' && /\d\s*×\s*\d[\d,]*\s*=\s*\d/.test(String(q.hint||'')))
           leak(who+' multBasic 힌트가 부분곱 완결식 노출(거의 정답): "'+String(q.hint).slice(0,30)+'…"');
