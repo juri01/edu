@@ -436,6 +436,10 @@ for (const g of GAMES) {
         // 국어 독해 지문(genReading)·서술형(genWrite)은 genQuestion 경로 밖이라 따로 가독성 검사
         if (typeof genReading === 'function') for (var rn=0; rn<300; rn++){ var rq; try{ rq=genReading(); }catch(e){ continue; } if(rq&&rq.text) chkLong(rq.text,'genReading'); }
         if (typeof genWrite === 'function') for (var wt=3; wt<=5; wt++) for (var wn=0; wn<80; wn++){ var wq; try{ wq=genWrite(wt); }catch(e){ continue; } if(wq&&wq.text) chkLong(wq.text,'genWrite t'+wt); }
+        // 차원6(B5): 속담 '상황 적용'(APPLY) 상황문이 정답 속담의 표면 소재어를 그대로 담으면 뜻 이해 없이 키워드로 소거됨. '우물 안 개구리'(좁은 식견 비유)는 상황 의미와 무관한 '우물·개구리'가 상황문에 들어가면 안 됨('말 퍼짐'처럼 속담 주제어가 자연히 겹치는 경우는 정상이라 소재어가 분명한 항목만 검사).
+        if (typeof APPLY !== 'undefined') for (var ai=0; ai<APPLY.length; ai++){ var ae=APPLY[ai];
+          if (ae && ae.a==='우물 안 개구리' && /우물|개구리/.test(noTag(String(ae.q||''))))
+            leak("APPLY 상황문이 정답 속담 표면 소재어(우물/개구리) 노출 — 키워드 소거(§9⑥)"); }
         // 차원9(B4): 사각형 단원 수직/평행 생성기는 genQuestion 경로 밖(단원 area.gen)이라 따로 표본 실행 — 수직(answer=수직) 해설에 평행 개념('두 직선 사이의 거리')이 섞이면 오개념(거리=0).
         if (typeof genQuad === 'function') for (var qd=0; qd<200; qd++){ var qpq; try{ qpq=genQuad(3); }catch(e){ continue; }
           if (qpq && qpq.cat==='quadPerp' && qpq.answer==='수직' && /두 직선 사이의 거리/.test(noTag(String(qpq.principle||''))))
