@@ -402,6 +402,11 @@ for (const g of GAMES) {
           var __snd=[q.hint,q.principle].concat(Array.isArray(q.steps)?q.steps.map(function(s){return s&&s.hint;}):[]).filter(Boolean).join(' || ');
           if (new RegExp("'"+__fl+"'\\s*소리").test(__snd)) leak(who+" 비안전 단어('"+q.word+"') 힌트가 '"+__fl+"' 소리로 단정 — 틀린 파닉스(§9③·⑨)");
         }
+        // 차원9(B3): 의성어/의태어 분류 문항의 '힌트'가 '소리/모양를 흉내'로 정답 카테고리를 단정하면 흉내말 판단 없이 풀림 → 힌트는 모달리티 추론만 유도(문제 본문 스캐폴드·principle·solution엔 허용 → 힌트만 검사).
+        if (q.cat==='word' && (q.answer==='의성어'||q.answer==='의태어') && q.hint){
+          var __mdet=(q.answer==='의성어'?'소리':'모양')+'를 흉내';
+          if (noTag(String(q.hint)).indexOf(__mdet)>=0) leak(who+" 의성/의태 힌트가 '"+__mdet+"'로 정답 카테고리 단정 노출(§9⑨)");
+        }
         // 차원6(B2): 노래 듣기 문항(cat='song')의 힌트가 정답 낱말을 노출하면(한국어 가사 번역에 정답어 포함 등) 듣기 없이 풀림 → 힌트엔 정답어 금지(solution엔 허용).
         if (q.cat==='song' && q.answer!=null && q.hint && noTag(String(q.hint)).indexOf(String(q.answer))>=0)
           leak(who+" song 힌트가 정답 낱말('"+q.answer+"') 노출 — 듣기 무력화(§9⑥)");
