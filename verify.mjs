@@ -395,6 +395,9 @@ for (const g of GAMES) {
           if (_spellLeak(q.hint, q.answer)) leak(who+' 스펠 힌트가 정답 철자 전체 노출');
           if (Array.isArray(q.steps)) for (var hi=0; hi<q.steps.length; hi++) if (_spellLeak(q.steps[hi].hint, q.steps[hi].answer)) leak(who+' 스펠 step'+hi+' 힌트가 정답 철자 전체 노출');
         }
+        // 차원9(A10): multBasic 최상위 힌트가 부분곱을 '값까지' 계산해 주면(완결 곱셈식) 0 붙이기만 남아 사실상 정답 → 힌트는 무엇을 계산할지만, 값은 principle·solution에.
+        if (q.cat==='multBasic' && /\d\s*×\s*\d[\d,]*\s*=\s*\d/.test(String(q.hint||'')))
+          leak(who+' multBasic 힌트가 부분곱 완결식 노출(거의 정답): "'+String(q.hint).slice(0,30)+'…"');
       }
       if (typeof genQuestion === 'function') {
         for (var n=0;n<2000;n++){
