@@ -665,7 +665,6 @@ function genMove(diff) {
 // ── 다각형 단원(m42-poly, 4-2) 생성기 — [4수03-11~12] 다각형·정다각형·모양 만들기 ──
 // 변 수↔이름·정다각형 정의·둘레·내각합/한 각·대각선. 둘레/각/대각선은 단일 연산식으로 검산.
 const POLYNAME = { 3: '삼각형', 4: '사각형', 5: '오각형', 6: '육각형', 7: '칠각형', 8: '팔각형' };
-const POLYSUM = { 3: 180, 4: 360, 5: 540, 6: 720 }; // 내각의 합
 function genPoly(diff) {
     const d = Math.max(1, Math.min((diff | 0) || 1, 5));
     if (d === 1) {
@@ -704,13 +703,7 @@ function genPoly(diff) {
             solution: `세 각이 모두 같고 합이 180° → 180 ÷ 3 = <b>60</b>°`, hint: `세 각이 다 같아! 180 ÷ 3 = ?`,
             principle: `정삼각형은 세 각이 모두 같고 합이 180°! 180 ÷ 3 = 60°라 한 각은 늘 60°야.` };
     }
-    // d === 5: 정다각형 한 각(내각합 주어짐) · 대각선
-    if (Math.random() < 0.5) {
-        const n = pick([4, 5, 6]), sum = POLYSUM[n], one = sum / n;
-        return { type: 'input', cat: 'polyAngle', text: `정${POLYNAME[n]}의 모든 각의 크기의 합이 <b>${sum}°</b>예요. 한 각의 크기는 몇 도?`, answer: String(one), placeholder: '각도(°)',
-            solution: `정다각형은 모든 각이 같아 → ${sum} ÷ ${n} = <b>${one}</b>°`, hint: `각의 합 ${sum}을(를) 각의 수 ${n}으로 나눠! ${sum} ÷ ${n} = ?`,
-            principle: `정다각형은 <b>모든 각의 크기가 같아</b>! 그래서 한 각 = (각의 합) ÷ (각의 수) = ${sum}÷${n}.` };
-    }
+    // d === 5: 대각선 (다각형 단원 [4수03] 정식 내용). 정오각형·정육각형 내각합(540°/720°)은 4학년 범위 밖이라 비대상(C2-A 결정).
     const n = pick([4, 5, 6]), diag = n * (n - 3) / 2;
     return { type: 'input', cat: 'polyDef', text: `${POLYNAME[n]}에서 이웃하지 않은 두 꼭짓점을 잇는 선(<b>대각선</b>)은 모두 몇 개일까?`, answer: String(diag), placeholder: '대각선 수',
         solution: `${POLYNAME[n]}의 대각선은 모두 <b>${diag}</b>개`, hint: `이웃하지 않은 꼭짓점끼리 이어 봐. 직접 세어도 돼!`,
