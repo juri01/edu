@@ -398,6 +398,11 @@ for (const g of GAMES) {
         // 국어 독해 지문(genReading)·서술형(genWrite)은 genQuestion 경로 밖이라 따로 가독성 검사
         if (typeof genReading === 'function') for (var rn=0; rn<300; rn++){ var rq; try{ rq=genReading(); }catch(e){ continue; } if(rq&&rq.text) chkLong(rq.text,'genReading'); }
         if (typeof genWrite === 'function') for (var wt=3; wt<=5; wt++) for (var wn=0; wn<80; wn++){ var wq; try{ wq=genWrite(wt); }catch(e){ continue; } if(wq&&wq.text) chkLong(wq.text,'genWrite t'+wt); }
+        // 차원6(A5): 색깔 묻는 대화(TALK)의 오답이 색이 아니면 그림(🔴)만 보고 유일한 색-답으로 소거됨 → 오답도 색이어야 함(영어 한정).
+        if (typeof TALKS !== 'undefined'){ var __COL=/(red|blue|green|yellow|black|white|pink|orange|purple|brown)/i;
+          for (var tk=0; tk<TALKS.length; tk++){ var T=TALKS[tk];
+            if (/색깔|What color/i.test(String(T.q||'')) && Array.isArray(T.w))
+              for (var wk=0; wk<T.w.length; wk++) if (!__COL.test(String(T.w[wk]))) leak('색깔 TALK 오답이 색이 아님("'+T.w[wk]+'") — 그림만 보고 소거 가능'); } }
       } else if (typeof drawQuestion === 'function') {
         // social: 개념 5지선다(drawQuestion(area) → {q,choices,expl,cat}). choices[0]=정답(출제 시 셔플).
         var areas=['map','his','gov','legend'];

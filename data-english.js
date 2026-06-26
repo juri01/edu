@@ -189,7 +189,7 @@ const TALKS = [
       hint: `하지 말라고 할 때 쓰는 말!`,
       pr: `하지 말라고 할 땐 <b>Don't + 동작!</b> (Don't run! Don't push!)` },
     { q: `A: What color is this? 🔴<br>B: ___ (빨간색이야!)`, a: `It's red.`, tts: `What color is this?`,
-      w: [`It's a cat.`, `I'm fine.`, `It's Monday.`],
+      w: [`It's blue.`, `It's green.`, `It's yellow.`],
       hint: `색깔을 묻고 있어! 빨강은?`,
       pr: `색깔을 말할 때는 <b>It's + 색깔</b>! It's red(빨강) / blue(파랑) / green(초록).` },
     { q: `A: How many cats are there? 🐱🐱🐱<br>B: ___ (세 마리야!)`, a: `There are three.`, tts: `How many cats are there?`,
