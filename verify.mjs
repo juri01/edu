@@ -385,6 +385,9 @@ for (const g of GAMES) {
         chkLong(q.text||'', who);
         if (Array.isArray(q.steps)) for (var sj=0; sj<q.steps.length; sj++) chkLong(q.steps[sj].text||'', who+' step'+sj);
         chkMag(q.answer, q.choices, who);
+        // 차원9: 예각/직각/둔각 분류 힌트가 대소 결과(90°보다 작아/커)를 노출하면 정답 확정 → 비교 행위만 유도해야 함
+        if (q.type==='mc' && q.cat==='angle' && /^(예각|직각|둔각)$/.test(String(q.answer)) && /(작아|커|크지도)/.test(String(q.hint||'')))
+          leak(who+' 각분류 힌트가 대소 결과 노출(정답 확정): "'+String(q.hint).slice(0,30)+'…"');
       }
       if (typeof genQuestion === 'function') {
         for (var n=0;n<2000;n++){
