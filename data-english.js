@@ -845,7 +845,7 @@ function genRaidScenario() {
           solution: `3시야 → <b>It's three o'clock.</b>` },
         { type: 'input', cat: 'spell', text: `[3/4] '<b>월요일</b>'을 영어로 쓰면? (6글자, M으로 시작)`,
           answer: 'Monday', placeholder: '영어로 쓰세요',
-          hint: `M-o-n까지는 '문'처럼 읽어!`, principle: `요일: <b>Monday, Tuesday, Wednesday, Thursday, Friday</b> + 주말 Saturday, Sunday!`,
+          hint: `M-o-n까지는 '먼'처럼 읽어!`, principle: `요일: <b>Monday, Tuesday, Wednesday, Thursday, Friday</b> + 주말 Saturday, Sunday!`,
           solution: `월요일 → <b>Monday</b> (M-o-n-d-a-y)` },
         { type: 'mc', cat: 'listen', tts: 'My birthday is on Monday.', text: `[4/4] &#x1F50A; 마지막! 잘 듣고 알맞은 <b>뜻</b>을 고르자!`,
           answer: '내 생일은 월요일이야.', choices: shuffle(['내 생일은 월요일이야.', '내 생일은 일요일이야.', '오늘은 월요일이야.', '월요일에 만나자.']),
