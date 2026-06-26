@@ -222,7 +222,7 @@ function genQuestion(tier, roll) {
             }
             return { type: 'mc', cat: 'multBasic', text: `${a} × ${b} = ?`, answer: String(ans),
                      choices: shuffle([ans, ...wrongs]).map(String),
-                     hint: `${a / 10} × ${b / 10} = ${(a / 10) * (b / 10)}이야. 0이 두 개니까 뒤에 00을 붙여 봐!`,
+                     hint: `먼저 ${a / 10} × ${b / 10}을 계산하고, 0이 하나씩 있으니 끝에 00을 붙여 봐!`,
                      principle: `(몇십) × (몇십)은 <b>앞 숫자끼리 곱하고 0을 두 개 붙이기</b>! ${a} × ${b} → ${a / 10} × ${b / 10} = ${(a / 10) * (b / 10)}, 여기에 00을 붙이면 ${ans}. 0이 하나씩 있으니까 두 개가 돼!` };
         }
     }
@@ -241,7 +241,7 @@ function genQuestion(tier, roll) {
                            hint:`${fmt(a * (b / 10))} 뒤에 0을 하나 붙여 봐.` }
                      ],
                      solution: `① ${a} × ${b / 10} = ${fmt(a * (b / 10))}<br>② 끝에 0을 하나 붙이면 → ${a} × ${b} = <b>${fmt(ans)}</b>`,
-                     hint: `${b} = ${b / 10} × 10이야. 먼저 ${a} × ${b / 10} = ${a * (b / 10)}을 구하고 0을 붙이자!`,
+                     hint: `${b} = ${b / 10} × 10이야. 먼저 ${a} × ${b / 10}을 구한 다음, 끝에 0을 하나 붙이자!`,
                      principle: `몇십을 곱할 땐 <b>(몇)을 곱한 뒤 0을 하나 붙이기</b>! ${b}은 ${b / 10} × 10이니까, ×${b / 10}을 먼저 하고 ×10은 0으로 처리하는 거야. 0을 빠뜨리면 답이 10배 작아져!`,
                      traps: { [String(a * (b / 10))]: `<b>0을 빠뜨렸어!</b> ${a} × ${b / 10} = ${fmt(a * (b / 10))}까지는 맞아. 그런데 ${b}은 ${b / 10}×<b>10</b>이라서 끝에 <b>0을 하나</b> 더 붙여야 해 → ${fmt(ans)}` } };
         } else if (r2 < 0.75) {
@@ -369,7 +369,7 @@ function genQuestion(tier, roll) {
     }
     if (tier === 5) {
         const r5 = (roll !== undefined) ? roll : Math.random();
-        if (r5 < 0.25) {
+        if (r5 < 0.17) {
             // 각도기에서 각도 읽기 (눈금과 일치하도록 10° 단위로만 출제)
             const ang = ri(1, 17) * 10;
             return { type: 'input', cat: 'angle', svg: angleSVG(ang),
@@ -378,7 +378,7 @@ function genQuestion(tier, roll) {
                      solution: `밑금(0°)에서 출발해서 눈금을 따라가면 파란 변은 <b>${ang}°</b> 눈금에 닿아 있어!`,
                      hint: `파란 변이 닿은 눈금의 숫자를 읽으면 돼! 밑금(0°)에서 시작해 따라가 보자.`,
                      principle: `각도기 읽기 3단계: ① <b>중심을 꼭짓점에</b> ② <b>밑금을 한 변에</b> ③ <b>0°에서 시작한 쪽 눈금</b>을 따라 읽기! 안쪽/바깥쪽 눈금을 헷갈리지 않게 항상 0°부터 따라가자.` };
-        } else if (r5 < 0.48) {
+        } else if (r5 < 0.34) {
             // 예각/직각/둔각 분류
             const kind = ri(1, 3);
             const ang = kind === 1 ? ri(2, 8) * 10 : kind === 2 ? 90 : ri(10, 17) * 10;
@@ -386,9 +386,21 @@ function genQuestion(tier, roll) {
             return { type: 'mc', cat: 'angle', svg: angleSVG(ang),
                      text: `이 각(${ang}°)은 어떤 각일까?`,
                      answer, choices: shuffle(['예각', '직각', '둔각']),
-                     hint: `90°와 비교해 보자! ${ang}°는 90°보다 ${ang < 90 ? '작아' : ang === 90 ? '크지도 작지도 않아' : '커'}.`,
+                     hint: `기준은 직각(90°)! 이 각을 직각과 견주어, 직각보다 더 벌어졌는지 덜 벌어졌는지 살펴봐.`,
                      principle: `기준은 언제나 <b>직각(90°)</b>! 90°보다 작으면 <b>예각</b>, 딱 90°면 <b>직각</b>, 90°보다 크고 180°보다 작으면 <b>둔각</b>이야.` };
-        } else if (r5 < 0.65) {
+        } else if (r5 < 0.50) {
+            // 각도 어림 ([4수03-24] 측정·어림) — 각도기 없이 대략 몇 도인지 가늠 (잰 값과 비교해 검토하는 습관)
+            const targets = [30, 60, 90, 120, 150];
+            const t = pick(targets);
+            const ang = t + pick([-8, -6, -5, 5, 6, 8]); // 실제 각은 t에서 살짝 어긋남 → 가장 가까운 30° 배수가 유일하게 t (불명확 없음)
+            const others = shuffle(targets.filter(v => v !== t)).slice(0, 3);
+            return { type: 'mc', cat: 'angle', svg: angleSVG(ang),
+                     text: `각도기 없이 <b>어림</b>해 보자! 이 각은 약 몇 도에 가장 가까울까?`,
+                     answer: `약 ${t}°`,
+                     choices: shuffle([`약 ${t}°`, ...others.map(v => `약 ${v}°`)]),
+                     hint: `직각(90°)이나 그 절반(45°)과 견주어 가늠해 봐. 더 벌어졌어, 덜 벌어졌어?`,
+                     principle: `<b>어림</b>은 정확히 재기 전에 '대략 몇 도쯤'인지 가늠하는 거야! 직각(90°)·그 절반(45°)을 기준으로 견주면 쉬워. 잰 뒤엔 어림값과 비교해 검토하는 습관도 길러 줘.` };
+        } else if (r5 < 0.66) {
             // 두 각도 크기 비교 — 예각 vs 둔각, 어느 쪽이 더 큰지 판단하기
             // 50%는 가가 둔각·나가 예각, 나머지 50%는 반대 — 정답이 한쪽으로 치우치지 않게
             const flip = Math.random() < 0.5;
@@ -405,7 +417,7 @@ function genQuestion(tier, roll) {
                      choices: shuffle([`가(${angA}°)`, `나(${angB}°)`]),
                      hint: `${angA}°와 ${angB}°를 비교해 봐. 숫자가 클수록 더 벌어진 각이야!`,
                      principle: `각도는 숫자가 클수록 더 벌어진 각! ${angA}°(${kindA})와 ${angB}°(${kindB}) 중 <b>${Math.max(angA, angB)}°</b>가 더 크니까 ${biggerLabel}이 더 큰 각이야. 직각(90°)을 기준으로 두 각의 위치를 먼저 확인하면 쉽게 판단할 수 있어!` };
-        } else if (r5 < 0.82) {
+        } else if (r5 < 0.83) {
             // 각도의 합과 차
             const x = ri(25, 95), y = ri(15, 80);
             const isSum = Math.random() < 0.5;
@@ -526,7 +538,13 @@ function genQuestion(tier, roll) {
 // genAngle=각도(tier 5). 전환(4b) 때 단원 지역의 area.gen이 이걸 가리킨다.
 // (각도의 diff별 세분화는 P2 콘텐츠에서 — 지금은 모델 검증용으로 tier5 내부 랜덤을 그대로 쓴다.)
 function genMul(diff) { return genQuestion(Math.max(1, Math.min((diff | 0) || 1, 4))); }
-function genAngle(diff) { return genQuestion(5); }
+// 각도 단원 난이도 곡선(D4): diff별로 쉬운→어려운 유형이 나오도록 genQuestion(5)의 roll 구간을 고른다.
+// 유형 구간(위 tier5 분기와 일치): 읽기[0,.17) 분류[.17,.34) 어림[.34,.50) 비교[.50,.66) 합차[.66,.83) 내각합[.83,1)
+function genAngle(diff) {
+    const bands = { 1: [[0, .17], [.17, .34]], 2: [[.17, .34], [.34, .50]], 3: [[.34, .50], [.50, .66]], 4: [[.50, .66], [.66, .83]], 5: [[.66, .83], [.83, 1]] };
+    const b = pick(bands[Math.max(1, Math.min(5, diff || 1))]);
+    return genQuestion(5, b[0] + Math.random() * (b[1] - b[0]));
+}
 // 학기 전설(종합) — 그 학기 단원들의 생성기에서 무작위로 한 문제(종합 출제). genSemesterMix는 함수선언이라 hoist됨.
 function genSemesterMix(sem, diff) {
     const ks = Object.keys(AREAS).filter(k => AREAS[k].semester === sem && !AREAS[k].legend && AREAS[k].gen);
@@ -717,10 +735,10 @@ function genLine(diff) {
     if (d === 1) {
         // 꺾은선그래프 특징 (MC)
         if (Math.random() < 0.5)
-            return { type: 'mc', cat: 'lineRead', text: `시간에 따른 <b>변화</b>를 나타내기에 가장 좋은 그래프는?`, answer: '꺾은선그래프', choices: shuffle(['꺾은선그래프', '막대그래프']),
+            return { type: 'mc', cat: 'lineRead', text: `시간에 따른 <b>변화</b>를 나타내기에 가장 좋은 그래프는?`, answer: '꺾은선그래프', choices: shuffle(['꺾은선그래프', '막대그래프', '그림그래프']),
                 hint: `'변화'를 선으로 이어 보여 주는 그래프야.`, principle: `<b>꺾은선그래프</b>는 시간에 따라 <b>변화하는 모습</b>(오르내림)을 한눈에 보여 줘! 막대그래프는 항목별 많고 적음을 비교할 때 좋아.` };
-        return { type: 'mc', cat: 'lineRead', text: `꺾은선이 <b>오른쪽 위로</b> 올라가면 값은 어떻게 변한 걸까?`, answer: '늘어난다', choices: shuffle(['늘어난다', '줄어든다']),
-            hint: `선이 위로 향하면?`, principle: `꺾은선이 <b>위로 올라가면 늘어나고, 아래로 내려가면 줄어들어</b>! 기울기가 가파를수록 변화가 큰 거야.` };
+        return { type: 'mc', cat: 'lineRead', text: `꺾은선이 <b>오른쪽 위로</b> 올라가면 값은 어떻게 변한 걸까?`, answer: '늘어난다', choices: shuffle(['늘어난다', '줄어든다', '변하지 않는다']),
+            hint: `선이 위로 향하면?`, principle: `꺾은선이 <b>위로 올라가면 늘어나고, 아래로 내려가면 줄어들어</b>! 선이 가파를수록 변화가 큰 거야.` };
     }
     if (d === 2) {
         // 두 시점 사이 변화량 (input)
@@ -778,9 +796,9 @@ function genQuad(diff) {
     if (d === 3) {
         // 수직/평행 (MC)
         if (Math.random() < 0.5)
-            return { type: 'mc', cat: 'quadPerp', text: `두 직선이 만나서 이루는 각이 <b>직각</b>일 때, 두 직선의 관계는?`, answer: '수직', choices: shuffle(['수직', '평행']),
+            return { type: 'mc', cat: 'quadPerp', text: `두 직선이 만나서 이루는 각이 <b>직각</b>일 때, 두 직선의 관계는?`, answer: '수직', choices: shuffle(['수직', '평행', '비스듬히 만난다']),
                 hint: `직각으로 만나면? 만나는 점을 봐.`, principle: `두 직선이 만나 <b>직각</b>을 이루면 서로 <b>수직</b>! 한 직선에 수직인 선분의 길이가 두 직선 사이의 거리야.` };
-        return { type: 'mc', cat: 'quadPerp', text: `한 평면에서 <b>아무리 늘여도 서로 만나지 않는</b> 두 직선은?`, answer: '평행', choices: shuffle(['평행', '수직']),
+        return { type: 'mc', cat: 'quadPerp', text: `한 평면에서 <b>아무리 늘여도 서로 만나지 않는</b> 두 직선은?`, answer: '평행', choices: shuffle(['평행', '수직', '비스듬히 만난다']),
             hint: `절대 만나지 않는 두 직선을 뭐라고 할까?`, principle: `만나지 않는 두 직선은 <b>평행</b>(평행선)! 평행선 사이의 거리는 어디서 재도 항상 같아.` };
     }
     if (d === 4) {
@@ -959,7 +977,7 @@ function genFrac(diff) {
         // 진분수/가분수 분류
         const den = ri(3, 9), n = pick([ri(1, den - 1), ri(den, den + 4)]);
         const ans = n < den ? '진분수' : '가분수';
-        return { type: 'mc', cat: 'fracIdea', text: `${n}/${den}은 진분수일까, 가분수일까?`, answer: ans, choices: ['진분수', '가분수'],
+        return { type: 'mc', cat: 'fracIdea', text: `${n}/${den}은 진분수일까, 가분수일까?`, answer: ans, choices: shuffle(['진분수', '가분수', '대분수']),
             hint: `분자 ${n}과(와) 분모 ${den}을 비교해 봐.`, principle: `분자가 분모보다 <b>작으면 진분수</b>, 분자가 분모와 <b>같거나 크면 가분수</b>! ${n}과(와) ${den}을 비교하면 돼.` };
     }
     if (d === 2) {

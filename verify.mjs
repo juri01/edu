@@ -331,6 +331,8 @@ for (const g of GAMES) {
       function bad(m){ if(__BAD__.length<8) __BAD__.push(m); }
       function leak(m){ if(__LEAK__.length<6 && __LEAK__.indexOf(m)<0) __LEAK__.push(m); }
       function noTag(s){ return String(s).replace(/<[^>]+>/g,''); }
+      // 차원9(A6): 스펠(쓰기) 힌트가 정답 철자 전체를 노출(예 spellOut 'd-o-g'→'dog')하면 쓰기 인출이 무력화 — 영문자만 남겨 포함 검사.
+      function _spellLeak(hint, ans){ if(!hint||ans==null) return false; var a=String(ans).toLowerCase().replace(/[^a-z0-9]/g,''); if(a.length<2) return false; return String(hint).toLowerCase().replace(/[^a-z0-9]/g,'').indexOf(a)>=0; }
       // ── 정답 정확성 오라클(독립 재계산) ──
       // 생성기/은행이 만든 답을 '믿지 않고' 텍스트의 산술을 직접 재계산해 대조한다.
       // 오탐 0 지향: 완전한 'NUM op NUM = NUM'(또는 '= ?')만 검사, ÷ 비정수(나머지식)는 스킵.
@@ -385,6 +387,27 @@ for (const g of GAMES) {
         chkLong(q.text||'', who);
         if (Array.isArray(q.steps)) for (var sj=0; sj<q.steps.length; sj++) chkLong(q.steps[sj].text||'', who+' step'+sj);
         chkMag(q.answer, q.choices, who);
+        // 차원9: 예각/직각/둔각 분류 힌트가 대소 결과(90°보다 작아/커)를 노출하면 정답 확정 → 비교 행위만 유도해야 함
+        if (q.type==='mc' && q.cat==='angle' && /^(예각|직각|둔각)$/.test(String(q.answer)) && /(작아|커|크지도)/.test(String(q.hint||'')))
+          leak(who+' 각분류 힌트가 대소 결과 노출(정답 확정): "'+String(q.hint).slice(0,30)+'…"');
+        // 차원9(A6): 스펠 문항·단계의 힌트가 정답 철자 전체를 노출하면 쓰기 연습 무력화 (cat='spell' 범위 — 영어만 해당)
+        if (q.cat==='spell'){
+          if (_spellLeak(q.hint, q.answer)) leak(who+' 스펠 힌트가 정답 철자 전체 노출');
+          if (Array.isArray(q.steps)) for (var hi=0; hi<q.steps.length; hi++) if (_spellLeak(q.steps[hi].hint, q.steps[hi].answer)) leak(who+' 스펠 step'+hi+' 힌트가 정답 철자 전체 노출');
+        }
+        // 차원9(A10): multBasic 최상위 힌트가 부분곱을 '값까지' 계산해 주면(완결 곱셈식) 0 붙이기만 남아 사실상 정답 → 힌트는 무엇을 계산할지만, 값은 principle·solution에.
+        if (q.cat==='multBasic' && /\d\s*×\s*\d[\d,]*\s*=\s*\d/.test(String(q.hint||'')))
+          leak(who+' multBasic 힌트가 부분곱 완결식 노출(거의 정답): "'+String(q.hint).slice(0,30)+'…"');
+        // 차원6(A4): 같은 그림(이모지) 단어가 한 보기 세트에 함께 나오면 그림 단서로 구별 불가 (영어 vocab — WORDS 역매핑)
+        if (q.cat==='vocab' && Array.isArray(q.choices) && typeof WORDS!=='undefined'){
+          var __emo={}, __dup=null;
+          for (var ci=0; ci<q.choices.length; ci++){ var cw=WORDS.find(function(x){ return x.en===q.choices[ci] || x.ko===q.choices[ci]; });
+            if (cw && cw.e){ if (__emo[cw.e]) __dup=cw.e; else __emo[cw.e]=1; } }
+          if (__dup) leak(who+' vocab 보기에 같은 그림('+__dup+') 단어 2개 — 그림으로 구별 불가');
+        }
+        // 차원6(D6): 개념 분류 MC는 3지선다 이상 — 2지선다는 50% 찍기로 변별이 약함(오개념 보기 1개 이상 필요)
+        if (['lineRead','quadPerp','fracIdea'].indexOf(q.cat) >= 0 && Array.isArray(q.choices) && q.choices.length < 3)
+          leak(who+' '+q.cat+' 2지선다(<3) — 50% 찍기 가능, 오개념 보기 추가 필요');
       }
       if (typeof genQuestion === 'function') {
         for (var n=0;n<2000;n++){
@@ -398,6 +421,11 @@ for (const g of GAMES) {
         // 국어 독해 지문(genReading)·서술형(genWrite)은 genQuestion 경로 밖이라 따로 가독성 검사
         if (typeof genReading === 'function') for (var rn=0; rn<300; rn++){ var rq; try{ rq=genReading(); }catch(e){ continue; } if(rq&&rq.text) chkLong(rq.text,'genReading'); }
         if (typeof genWrite === 'function') for (var wt=3; wt<=5; wt++) for (var wn=0; wn<80; wn++){ var wq; try{ wq=genWrite(wt); }catch(e){ continue; } if(wq&&wq.text) chkLong(wq.text,'genWrite t'+wt); }
+        // 차원6(A5): 색깔 묻는 대화(TALK)의 오답이 색이 아니면 그림(🔴)만 보고 유일한 색-답으로 소거됨 → 오답도 색이어야 함(영어 한정).
+        if (typeof TALKS !== 'undefined'){ var __COL=/(red|blue|green|yellow|black|white|pink|orange|purple|brown)/i;
+          for (var tk=0; tk<TALKS.length; tk++){ var T=TALKS[tk];
+            if (/색깔|What color/i.test(String(T.q||'')) && Array.isArray(T.w))
+              for (var wk=0; wk<T.w.length; wk++) if (!__COL.test(String(T.w[wk]))) leak('색깔 TALK 오답이 색이 아님("'+T.w[wk]+'") — 그림만 보고 소거 가능'); } }
       } else if (typeof drawQuestion === 'function') {
         // social: 개념 5지선다(drawQuestion(area) → {q,choices,expl,cat}). choices[0]=정답(출제 시 셔플).
         var areas=['map','his','gov','legend'];
@@ -414,6 +442,15 @@ for (const g of GAMES) {
           if (q.q && q.choices && noTag(q.q).indexOf(String(q.choices[0]))>=0) leak(a+' 정답 노출: "'+q.choices[0]+'" ∈ 문제 "'+noTag(q.q).slice(0,28)+'"');
           chkEq(noTag([q.q,q.expl].filter(Boolean).join(' || ')), a); // 사회 지문/해설 속 완전식 검산(연도·수치)
           chkLong(q.q||'', a); chkMag(q.answer, q.choices, a);
+          // 차원6(D2): 광역시 '소속 도시' 문항은 보기가 맨 도시 이름이어야 함 — '~광역시'/'~도' 어미가 있으면 어미만으로 소거됨
+          if (/광역시인 도시|광역시가 아닌 도시/.test(noTag(q.q||'')) && Array.isArray(q.choices))
+            for (var qi=0; qi<q.choices.length; qi++) if (/(광역시|특별시|특별자치|도$)/.test(String(q.choices[qi]))) leak(a+' 광역시 소속 문항 보기에 어미 노출("'+q.choices[qi]+'") — 어미로 소거 가능');
+        }
+        // 차원9(A3): 부정형 문항의 공용 PRINCIPLES 힌트가 정답 보기의 핵심 행위어를 그대로 호명하면 정답 확정 → 힌트는 따져볼 '관점'만 줘야 함
+        if (typeof PRINCIPLES !== 'undefined'){
+          var __LK=['망가뜨리','내일 날씨','내일의 날씨','불평만'];
+          for (var pk in PRINCIPLES){ var ph=String((PRINCIPLES[pk]||{}).hint||'');
+            for (var li=0; li<__LK.length; li++) if (ph.indexOf(__LK[li])>=0){ leak('PRINCIPLES['+pk+'] 힌트가 정답 키워드 "'+__LK[li]+'" 노출(정답 확정)'); break; } }
         }
       } else { __ERR__ = 'genQuestion/drawQuestion 없음'; return; }
       // 단원 모델(P2): 지역별 생성기(area.gen)도 동일 검증 → 새 단원이 자동으로 정답 오라클·구조 커버.

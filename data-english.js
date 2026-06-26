@@ -189,7 +189,7 @@ const TALKS = [
       hint: `하지 말라고 할 때 쓰는 말!`,
       pr: `하지 말라고 할 땐 <b>Don't + 동작!</b> (Don't run! Don't push!)` },
     { q: `A: What color is this? 🔴<br>B: ___ (빨간색이야!)`, a: `It's red.`, tts: `What color is this?`,
-      w: [`It's a cat.`, `I'm fine.`, `It's Monday.`],
+      w: [`It's blue.`, `It's green.`, `It's yellow.`],
       hint: `색깔을 묻고 있어! 빨강은?`,
       pr: `색깔을 말할 때는 <b>It's + 색깔</b>! It's red(빨강) / blue(파랑) / green(초록).` },
     { q: `A: How many cats are there? 🐱🐱🐱<br>B: ___ (세 마리야!)`, a: `There are three.`, tts: `How many cats are there?`,
@@ -296,10 +296,16 @@ const LISTENS = [
 const spellOut = w => w.split('').join('-');
 function pickOthers(list, item, n, field) {
     const out = new Set();
+    // 같은 그림(이모지)을 가진 단어는 한 보기 세트에 둘 이상 못 들어오게 — 그림 단서(프롬프트·힌트의 w.e)로 구별 불가하면 혼동(예 desk·chair 둘 다 🪑). 차원6.
+    // 정답뿐 아니라 이미 고른 오답들의 이모지까지 추적해, 보기 전체의 그림이 서로 겹치지 않게 한다.
+    const usedEmoji = new Set(item.e ? [item.e] : []);
     let guard = 0;
     while (out.size < n && guard++ < 200) {
         const o = pick(list);
-        if (o !== item && o[field] !== item[field]) out.add(o[field]);
+        if (o === item || o[field] === item[field]) continue;
+        if (o.e && usedEmoji.has(o.e)) continue;
+        out.add(o[field]);
+        if (o.e) usedEmoji.add(o.e);
     }
     return [...out];
 }
@@ -459,7 +465,7 @@ function genQuestion(tier, roll) {
                          { text: `①단계 — '${w.ko}'의 <b>첫 글자</b>만 써 봐!`, answer: w.en[0], placeholder: '한 글자',
                            hint: `'${w.en[0]}' 소리로 시작해!` },
                          { text: `②단계 — <b>${w.en[0]} ${'_ '.repeat(w.en.length - 1).trim()}</b> 나머지를 채워 전체 단어를 쓰자!`, answer: w.en, placeholder: '전체 단어',
-                           hint: spellOut(w.en) }
+                           hint: `소리 내 읽으며 한 글자씩 이어 봐! ${w.en.length > 3 ? `'${w.en.slice(0, 2)}'로 시작해.` : `뜻은 '${w.ko}'야.`}` }
                      ],
                      hint: `'${w.en[0]}'로 시작하는 ${w.en.length}글자야!`,
                      principle: `스펠링은 <b>소리 내면서 한 글자씩</b>! 입으로 읽으며 쓰면 손이 기억해.`,
@@ -839,7 +845,7 @@ function genRaidScenario() {
           solution: `3시야 → <b>It's three o'clock.</b>` },
         { type: 'input', cat: 'spell', text: `[3/4] '<b>월요일</b>'을 영어로 쓰면? (6글자, M으로 시작)`,
           answer: 'Monday', placeholder: '영어로 쓰세요',
-          hint: `M-o-n까지는 '문'처럼 읽어!`, principle: `요일: <b>Monday, Tuesday, Wednesday, Thursday, Friday</b> + 주말 Saturday, Sunday!`,
+          hint: `M-o-n까지는 '먼'처럼 읽어!`, principle: `요일: <b>Monday, Tuesday, Wednesday, Thursday, Friday</b> + 주말 Saturday, Sunday!`,
           solution: `월요일 → <b>Monday</b> (M-o-n-d-a-y)` },
         { type: 'mc', cat: 'listen', tts: 'My birthday is on Monday.', text: `[4/4] &#x1F50A; 마지막! 잘 듣고 알맞은 <b>뜻</b>을 고르자!`,
           answer: '내 생일은 월요일이야.', choices: shuffle(['내 생일은 월요일이야.', '내 생일은 일요일이야.', '오늘은 월요일이야.', '월요일에 만나자.']),
