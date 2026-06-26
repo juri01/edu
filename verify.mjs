@@ -385,6 +385,9 @@ for (const g of GAMES) {
         chkLong(q.text||'', who);
         if (Array.isArray(q.steps)) for (var sj=0; sj<q.steps.length; sj++) chkLong(q.steps[sj].text||'', who+' step'+sj);
         chkMag(q.answer, q.choices, who);
+        // 차원6(D6): 개념 분류 MC는 3지선다 이상 — 2지선다는 50% 찍기로 변별이 약함(오개념 보기 1개 이상 필요)
+        if (['lineRead','quadPerp','fracIdea'].indexOf(q.cat) >= 0 && Array.isArray(q.choices) && q.choices.length < 3)
+          leak(who+' '+q.cat+' 2지선다(<3) — 50% 찍기 가능, 오개념 보기 추가 필요');
       }
       if (typeof genQuestion === 'function') {
         for (var n=0;n<2000;n++){

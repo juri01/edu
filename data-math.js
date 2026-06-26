@@ -717,9 +717,9 @@ function genLine(diff) {
     if (d === 1) {
         // 꺾은선그래프 특징 (MC)
         if (Math.random() < 0.5)
-            return { type: 'mc', cat: 'lineRead', text: `시간에 따른 <b>변화</b>를 나타내기에 가장 좋은 그래프는?`, answer: '꺾은선그래프', choices: shuffle(['꺾은선그래프', '막대그래프']),
+            return { type: 'mc', cat: 'lineRead', text: `시간에 따른 <b>변화</b>를 나타내기에 가장 좋은 그래프는?`, answer: '꺾은선그래프', choices: shuffle(['꺾은선그래프', '막대그래프', '그림그래프']),
                 hint: `'변화'를 선으로 이어 보여 주는 그래프야.`, principle: `<b>꺾은선그래프</b>는 시간에 따라 <b>변화하는 모습</b>(오르내림)을 한눈에 보여 줘! 막대그래프는 항목별 많고 적음을 비교할 때 좋아.` };
-        return { type: 'mc', cat: 'lineRead', text: `꺾은선이 <b>오른쪽 위로</b> 올라가면 값은 어떻게 변한 걸까?`, answer: '늘어난다', choices: shuffle(['늘어난다', '줄어든다']),
+        return { type: 'mc', cat: 'lineRead', text: `꺾은선이 <b>오른쪽 위로</b> 올라가면 값은 어떻게 변한 걸까?`, answer: '늘어난다', choices: shuffle(['늘어난다', '줄어든다', '변하지 않는다']),
             hint: `선이 위로 향하면?`, principle: `꺾은선이 <b>위로 올라가면 늘어나고, 아래로 내려가면 줄어들어</b>! 기울기가 가파를수록 변화가 큰 거야.` };
     }
     if (d === 2) {
@@ -778,9 +778,9 @@ function genQuad(diff) {
     if (d === 3) {
         // 수직/평행 (MC)
         if (Math.random() < 0.5)
-            return { type: 'mc', cat: 'quadPerp', text: `두 직선이 만나서 이루는 각이 <b>직각</b>일 때, 두 직선의 관계는?`, answer: '수직', choices: shuffle(['수직', '평행']),
+            return { type: 'mc', cat: 'quadPerp', text: `두 직선이 만나서 이루는 각이 <b>직각</b>일 때, 두 직선의 관계는?`, answer: '수직', choices: shuffle(['수직', '평행', '비스듬히 만난다']),
                 hint: `직각으로 만나면? 만나는 점을 봐.`, principle: `두 직선이 만나 <b>직각</b>을 이루면 서로 <b>수직</b>! 한 직선에 수직인 선분의 길이가 두 직선 사이의 거리야.` };
-        return { type: 'mc', cat: 'quadPerp', text: `한 평면에서 <b>아무리 늘여도 서로 만나지 않는</b> 두 직선은?`, answer: '평행', choices: shuffle(['평행', '수직']),
+        return { type: 'mc', cat: 'quadPerp', text: `한 평면에서 <b>아무리 늘여도 서로 만나지 않는</b> 두 직선은?`, answer: '평행', choices: shuffle(['평행', '수직', '비스듬히 만난다']),
             hint: `절대 만나지 않는 두 직선을 뭐라고 할까?`, principle: `만나지 않는 두 직선은 <b>평행</b>(평행선)! 평행선 사이의 거리는 어디서 재도 항상 같아.` };
     }
     if (d === 4) {
@@ -959,7 +959,7 @@ function genFrac(diff) {
         // 진분수/가분수 분류
         const den = ri(3, 9), n = pick([ri(1, den - 1), ri(den, den + 4)]);
         const ans = n < den ? '진분수' : '가분수';
-        return { type: 'mc', cat: 'fracIdea', text: `${n}/${den}은 진분수일까, 가분수일까?`, answer: ans, choices: ['진분수', '가분수'],
+        return { type: 'mc', cat: 'fracIdea', text: `${n}/${den}은 진분수일까, 가분수일까?`, answer: ans, choices: shuffle(['진분수', '가분수', '대분수']),
             hint: `분자 ${n}과(와) 분모 ${den}을 비교해 봐.`, principle: `분자가 분모보다 <b>작으면 진분수</b>, 분자가 분모와 <b>같거나 크면 가분수</b>! ${n}과(와) ${den}을 비교하면 돼.` };
     }
     if (d === 2) {
