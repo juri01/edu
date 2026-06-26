@@ -402,6 +402,12 @@ for (const g of GAMES) {
           var __snd=[q.hint,q.principle].concat(Array.isArray(q.steps)?q.steps.map(function(s){return s&&s.hint;}):[]).filter(Boolean).join(' || ');
           if (new RegExp("'"+__fl+"'\\s*소리").test(__snd)) leak(who+" 비안전 단어('"+q.word+"') 힌트가 '"+__fl+"' 소리로 단정 — 틀린 파닉스(§9③·⑨)");
         }
+        // 차원6(C5): 높임말(honor) 문항 보기는 정답과 같은 품사여야 함(명사 높임말끼리/동사 높임말끼리) — 섞이면 품사만으로 소거.
+        if (q.cat==='honor' && Array.isArray(q.choices)){
+          var _HN={'진지':1,'연세':1,'성함':1,'댁':1,'말씀':1,'생신':1}, _HV={'드시다':1,'주무시다':1,'계시다':1,'편찮으시다':1};
+          var _cn=0, _cv=0; for (var hc=0; hc<q.choices.length; hc++){ if (_HN[String(q.choices[hc])]) _cn++; if (_HV[String(q.choices[hc])]) _cv++; }
+          if (_cn>0 && _cv>0) leak(who+' 높임말 보기에 명사·동사 높임말 혼재 — 품사로 소거 가능(§9⑥)');
+        }
         // 차원9(B3): 의성어/의태어 분류 문항의 '힌트'가 '소리/모양를 흉내'로 정답 카테고리를 단정하면 흉내말 판단 없이 풀림 → 힌트는 모달리티 추론만 유도(문제 본문 스캐폴드·principle·solution엔 허용 → 힌트만 검사).
         if (q.cat==='word' && (q.answer==='의성어'||q.answer==='의태어') && q.hint){
           var __mdet=(q.answer==='의성어'?'소리':'모양')+'를 흉내';
