@@ -331,6 +331,8 @@ for (const g of GAMES) {
       function bad(m){ if(__BAD__.length<8) __BAD__.push(m); }
       function leak(m){ if(__LEAK__.length<6 && __LEAK__.indexOf(m)<0) __LEAK__.push(m); }
       function noTag(s){ return String(s).replace(/<[^>]+>/g,''); }
+      // 차원9(A6): 스펠(쓰기) 힌트가 정답 철자 전체를 노출(예 spellOut 'd-o-g'→'dog')하면 쓰기 인출이 무력화 — 영문자만 남겨 포함 검사.
+      function _spellLeak(hint, ans){ if(!hint||ans==null) return false; var a=String(ans).toLowerCase().replace(/[^a-z0-9]/g,''); if(a.length<2) return false; return String(hint).toLowerCase().replace(/[^a-z0-9]/g,'').indexOf(a)>=0; }
       // ── 정답 정확성 오라클(독립 재계산) ──
       // 생성기/은행이 만든 답을 '믿지 않고' 텍스트의 산술을 직접 재계산해 대조한다.
       // 오탐 0 지향: 완전한 'NUM op NUM = NUM'(또는 '= ?')만 검사, ÷ 비정수(나머지식)는 스킵.
@@ -388,6 +390,11 @@ for (const g of GAMES) {
         // 차원9: 예각/직각/둔각 분류 힌트가 대소 결과(90°보다 작아/커)를 노출하면 정답 확정 → 비교 행위만 유도해야 함
         if (q.type==='mc' && q.cat==='angle' && /^(예각|직각|둔각)$/.test(String(q.answer)) && /(작아|커|크지도)/.test(String(q.hint||'')))
           leak(who+' 각분류 힌트가 대소 결과 노출(정답 확정): "'+String(q.hint).slice(0,30)+'…"');
+        // 차원9(A6): 스펠 문항·단계의 힌트가 정답 철자 전체를 노출하면 쓰기 연습 무력화 (cat='spell' 범위 — 영어만 해당)
+        if (q.cat==='spell'){
+          if (_spellLeak(q.hint, q.answer)) leak(who+' 스펠 힌트가 정답 철자 전체 노출');
+          if (Array.isArray(q.steps)) for (var hi=0; hi<q.steps.length; hi++) if (_spellLeak(q.steps[hi].hint, q.steps[hi].answer)) leak(who+' 스펠 step'+hi+' 힌트가 정답 철자 전체 노출');
+        }
       }
       if (typeof genQuestion === 'function') {
         for (var n=0;n<2000;n++){

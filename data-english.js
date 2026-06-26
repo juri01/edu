@@ -459,7 +459,7 @@ function genQuestion(tier, roll) {
                          { text: `①단계 — '${w.ko}'의 <b>첫 글자</b>만 써 봐!`, answer: w.en[0], placeholder: '한 글자',
                            hint: `'${w.en[0]}' 소리로 시작해!` },
                          { text: `②단계 — <b>${w.en[0]} ${'_ '.repeat(w.en.length - 1).trim()}</b> 나머지를 채워 전체 단어를 쓰자!`, answer: w.en, placeholder: '전체 단어',
-                           hint: spellOut(w.en) }
+                           hint: `소리 내 읽으며 한 글자씩 이어 봐! ${w.en.length > 3 ? `'${w.en.slice(0, 2)}'로 시작해.` : `뜻은 '${w.ko}'야.`}` }
                      ],
                      hint: `'${w.en[0]}'로 시작하는 ${w.en.length}글자야!`,
                      principle: `스펠링은 <b>소리 내면서 한 글자씩</b>! 입으로 읽으며 쓰면 손이 기억해.`,
