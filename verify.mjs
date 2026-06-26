@@ -469,6 +469,11 @@ for (const g of GAMES) {
           if (/광역시인 도시|광역시가 아닌 도시/.test(noTag(q.q||'')) && Array.isArray(q.choices))
             for (var qi=0; qi<q.choices.length; qi++) if (/(광역시|특별시|특별자치|도$)/.test(String(q.choices[qi]))) leak(a+' 광역시 소속 문항 보기에 어미 노출("'+q.choices[qi]+'") — 어미로 소거 가능');
         }
+        // 차원3(B6): 도시 방위 비교(cityDir)는 단일 축(남북/동서)이 분명한 쌍만 — 부산↔인천은 남/동 성분이 비슷한 대각선이라 정답 모호(보기에 남·동 공존). 데이터 직접 검사.
+        if (typeof KOR!=='undefined' && Array.isArray(KOR.cityDir))
+          for (var cd=0; cd<KOR.cityDir.length; cd++){ var pr=KOR.cityDir[cd];
+            if (pr && ((pr[0]==='부산'&&pr[1]==='인천')||(pr[0]==='인천'&&pr[1]==='부산')))
+              leak('cityDir 부산↔인천 방위쌍 — 남/동 대각선이라 정답 모호(§9③·⑧)'); }
         // 차원9(A3): 부정형 문항의 공용 PRINCIPLES 힌트가 정답 보기의 핵심 행위어를 그대로 호명하면 정답 확정 → 힌트는 따져볼 '관점'만 줘야 함
         if (typeof PRINCIPLES !== 'undefined'){
           var __LK=['망가뜨리','내일 날씨','내일의 날씨','불평만'];
