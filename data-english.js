@@ -310,33 +310,52 @@ function pickOthers(list, item, n, field) {
     return [...out];
 }
 
-// ─ 알파벳: 대소문자 식별·읽기 [4영01-02] / 듣고 알파벳 고르기 [4영01-01] ─
+// ─ 알파벳: 대소문자 식별·읽기 [4영01-02] / 듣고 알파벳 고르기 [4영01-01] / 순서·쓰기 [4영02-02](C1) ─
 const A2Z = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
 const otherCaps = (ans, n) => shuffle(A2Z.filter(L => L !== ans)).slice(0, n);
 function genAlphabet() {
-    const up = pick(A2Z), low = up.toLowerCase();
+    const i = ri(0, 25), up = A2Z[i], low = up.toLowerCase();
     const r = Math.random();
-    if (r < 0.4) {
+    if (r < 0.22) {
         return { type: 'mc', cat: 'alpha',
             text: `대문자 <b style="font-size:1.5em;">${up}</b> 의 <b>소문자</b>는?`,
             answer: low, choices: shuffle([low, ...otherCaps(up, 3).map(L => L.toLowerCase())]),
             hint: `알파벳 ${up}의 작은 글자야!`,
             principle: `알파벳은 <b>대문자(${up})</b>와 <b>소문자(${low})</b>가 짝을 이뤄. 모양을 견주며 외우자!`,
             solution: `${up} ↔ <b>${low}</b>` };
-    } else if (r < 0.7) {
+    } else if (r < 0.44) {
         return { type: 'mc', cat: 'alpha',
             text: `소문자 <b style="font-size:1.5em;">${low}</b> 의 <b>대문자</b>는?`,
             answer: up, choices: shuffle([up, ...otherCaps(up, 3)]),
             hint: `알파벳 ${low}의 큰 글자야!`,
             principle: `대문자 ${up} ↔ 소문자 ${low}. 문장 첫 글자와 이름은 <b>대문자</b>로 시작해!`,
             solution: `${low} ↔ <b>${up}</b>` };
-    } else {
+    } else if (r < 0.6) {
         return { type: 'mc', cat: 'alpha', tts: up,
             text: `&#x1F50A; 잘 듣고, 들리는 <b>알파벳</b>을 골라 봐!`,
             answer: up, choices: shuffle([up, ...otherCaps(up, 3)]),
             hint: `대문자/소문자 짝은 ${up}/${low}야.`,
             principle: `알파벳 <b>이름 소리</b>를 듣고 글자를 찾는 연습! 🔊 버튼으로 다시 들어도 돼.`,
             solution: `들린 알파벳: <b>${up}</b> (${low})` };
+    } else if (r < 0.8) {
+        // 순서 + 쓰기 [4영02-02]: 4글자 연속 중 한 칸을 비우고 직접 쓰기(입력은 대소문자 무관 채점이라 '글자 자체'가 답 → 관대해도 오개념 없음)
+        const start = ri(0, 22), seq = [A2Z[start], A2Z[start + 1], A2Z[start + 2], A2Z[start + 3]], bp = ri(0, 3), ans = seq[bp];
+        const shown = seq.map((L, k) => k === bp ? '◻' : L).join('  ');
+        return { type: 'input', cat: 'alpha',
+            text: `알파벳 <b>순서</b>: <b style="font-size:1.3em;letter-spacing:4px;">${shown}</b> — 빈칸 <b>◻</b>에 들어갈 알파벳을 <b>써 보세요</b>.`,
+            answer: ans, placeholder: '알파벳 한 글자',
+            hint: `A·B·C·D… 알파벳 노래 순서를 떠올려 봐!`,
+            principle: `알파벳은 <b>A부터 Z까지 정해진 순서</b>가 있어. 순서를 알면 사전 찾기도 쉬워져. 대소문자를 <b>구별해</b> 또박또박 써 보자!`,
+            solution: `빈칸: <b>${ans}</b> (소문자 ${ans.toLowerCase()})` };
+    } else {
+        // 순서: 바로 앞/다음 글자(MC) [4영02-02]
+        const after = Math.random() < 0.5, bi = after ? (i === 25 ? 24 : i) : (i === 0 ? 1 : i), baseU = A2Z[bi], ans = after ? A2Z[bi + 1] : A2Z[bi - 1];
+        return { type: 'mc', cat: 'alpha',
+            text: `알파벳에서 <b style="font-size:1.3em;">${baseU}</b> <b>${after ? '바로 다음' : '바로 앞'}</b>에 오는 글자는?`,
+            answer: ans, choices: shuffle([ans, ...otherCaps(ans, 3)]),
+            hint: `A B C D E F G… 순서대로 떠올려 봐! ${baseU}의 ${after ? '뒤' : '앞'}이야.`,
+            principle: `알파벳 <b>순서</b>를 알면 글자를 빠르게 찾을 수 있어. ${after ? `${baseU} → ${ans}` : `${ans} → ${baseU}`}.`,
+            solution: `${baseU}의 ${after ? '다음' : '앞'} 글자 → <b>${ans}</b>` };
     }
 }
 // ─ 파닉스: 소리-철자 관계 [4영01-04]·[4영02-03] ─

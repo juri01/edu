@@ -444,6 +444,13 @@ for (const g of GAMES) {
         if (typeof genQuad === 'function') for (var qd=0; qd<200; qd++){ var qpq; try{ qpq=genQuad(3); }catch(e){ continue; }
           if (qpq && qpq.cat==='quadPerp' && qpq.answer==='수직' && /두 직선 사이의 거리/.test(noTag(String(qpq.principle||''))))
             { leak('genQuad 수직 해설에 평행 개념(두 직선 사이의 거리) 혼입 — 오개념(§9⑨)'); break; } }
+        // 차원4(C1): 알파벳 쓰기(input)·순서 문항이 실제 출제돼야 [4영02-02]·순서 커버 주장이 코드와 일치(신설 분기 미작동 회귀 방지).
+        if (typeof genAlphabet === 'function'){ var hasWrite=false, hasOrder=false;
+          for (var ab=0; ab<400; ab++){ var aq; try{ aq=genAlphabet(); }catch(e){ continue; } if (!aq) continue;
+            if (aq.cat==='alpha' && aq.type==='input') hasWrite=true;
+            if (aq.cat==='alpha' && /순서|바로 다음|바로 앞/.test(noTag(String(aq.text||'')))) hasOrder=true; }
+          if (!hasWrite) bad('genAlphabet: 알파벳 쓰기(input) 문항 미출제 — [4영02-02] 미커버');
+          if (!hasOrder) bad('genAlphabet: 알파벳 순서 문항 미출제 — 순서 미커버'); }
         // 차원6(A5): 색깔 묻는 대화(TALK)의 오답이 색이 아니면 그림(🔴)만 보고 유일한 색-답으로 소거됨 → 오답도 색이어야 함(영어 한정).
         if (typeof TALKS !== 'undefined'){ var __COL=/(red|blue|green|yellow|black|white|pink|orange|purple|brown)/i;
           for (var tk=0; tk<TALKS.length; tk++){ var T=TALKS[tk];
