@@ -398,6 +398,13 @@ for (const g of GAMES) {
         // 차원9(A10): multBasic 최상위 힌트가 부분곱을 '값까지' 계산해 주면(완결 곱셈식) 0 붙이기만 남아 사실상 정답 → 힌트는 무엇을 계산할지만, 값은 principle·solution에.
         if (q.cat==='multBasic' && /\d\s*×\s*\d[\d,]*\s*=\s*\d/.test(String(q.hint||'')))
           leak(who+' multBasic 힌트가 부분곱 완결식 노출(거의 정답): "'+String(q.hint).slice(0,30)+'…"');
+        // 차원6(A4): 같은 그림(이모지) 단어가 한 보기 세트에 함께 나오면 그림 단서로 구별 불가 (영어 vocab — WORDS 역매핑)
+        if (q.cat==='vocab' && Array.isArray(q.choices) && typeof WORDS!=='undefined'){
+          var __emo={}, __dup=null;
+          for (var ci=0; ci<q.choices.length; ci++){ var cw=WORDS.find(function(x){ return x.en===q.choices[ci] || x.ko===q.choices[ci]; });
+            if (cw && cw.e){ if (__emo[cw.e]) __dup=cw.e; else __emo[cw.e]=1; } }
+          if (__dup) leak(who+' vocab 보기에 같은 그림('+__dup+') 단어 2개 — 그림으로 구별 불가');
+        }
       }
       if (typeof genQuestion === 'function') {
         for (var n=0;n<2000;n++){
