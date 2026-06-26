@@ -410,6 +410,9 @@ for (const g of GAMES) {
         // 차원6(B2): 노래 듣기 문항(cat='song')의 힌트가 정답 낱말을 노출하면(한국어 가사 번역에 정답어 포함 등) 듣기 없이 풀림 → 힌트엔 정답어 금지(solution엔 허용).
         if (q.cat==='song' && q.answer!=null && q.hint && noTag(String(q.hint)).indexOf(String(q.answer))>=0)
           leak(who+" song 힌트가 정답 낱말('"+q.answer+"') 노출 — 듣기 무력화(§9⑥)");
+        // 차원9(C4): '광역시인 도시는?'(map-위치) 힌트가 광역시 6곳을 호명하면 정답 노출 — 템플릿별 힌트(item.hint)로 우회해야 함(cat 공용 힌트 빗나감 방지).
+        if (q.cat==='map-위치' && /광역시[^]*?인 도시/.test(noTag(String(q.text||'')+String(q.q||''))) && /부산|대구|인천|광주|대전|울산/.test(noTag(String(q.hint||''))))
+          leak(who+" map-위치 '광역시인 도시' 힌트가 광역시 이름 호명 — 정답 노출(§9⑨)");
         // 차원9(A10): multBasic 최상위 힌트가 부분곱을 '값까지' 계산해 주면(완결 곱셈식) 0 붙이기만 남아 사실상 정답 → 힌트는 무엇을 계산할지만, 값은 principle·solution에.
         if (q.cat==='multBasic' && /\d\s*×\s*\d[\d,]*\s*=\s*\d/.test(String(q.hint||'')))
           leak(who+' multBasic 힌트가 부분곱 완결식 노출(거의 정답): "'+String(q.hint).slice(0,30)+'…"');
