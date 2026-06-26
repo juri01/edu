@@ -480,6 +480,10 @@ for (const g of GAMES) {
           if (/광역시인 도시|광역시가 아닌 도시/.test(noTag(q.q||'')) && Array.isArray(q.choices))
             for (var qi=0; qi<q.choices.length; qi++) if (/(광역시|특별시|특별자치|도$)/.test(String(q.choices[qi]))) leak(a+' 광역시 소속 문항 보기에 어미 노출("'+q.choices[qi]+'") — 어미로 소거 가능');
         }
+        // 차원6(C3): 4-2 단원(rural/econ/society)도 '개념 5지선다' 불변식(파일 헤더) 준수 — 4지선다면 추측정답률↑·보기좁히기 스캐폴드 약화.
+        if (typeof RURAL !== 'undefined'){ var _p42=[RURAL, ECON, SOCIETY];
+          for (var pp=0; pp<_p42.length; pp++) for (var r42=0; r42<_p42[pp].length; r42++){ var it42; try{ it42=_p42[pp][r42].prod(); }catch(e){ continue; }
+            if (it42 && Array.isArray(it42.choices) && it42.choices.length!==5) bad('4-2 '+(it42.cat||'?')+' 보기 '+it42.choices.length+'개 — 개념 5지선다 불변식 위반'); } }
         // 차원3(B6): 도시 방위 비교(cityDir)는 단일 축(남북/동서)이 분명한 쌍만 — 부산↔인천은 남/동 성분이 비슷한 대각선이라 정답 모호(보기에 남·동 공존). 데이터 직접 검사.
         if (typeof KOR!=='undefined' && Array.isArray(KOR.cityDir))
           for (var cd=0; cd<KOR.cityDir.length; cd++){ var pr=KOR.cityDir[cd];
