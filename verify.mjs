@@ -405,6 +405,9 @@ for (const g of GAMES) {
             if (cw && cw.e){ if (__emo[cw.e]) __dup=cw.e; else __emo[cw.e]=1; } }
           if (__dup) leak(who+' vocab 보기에 같은 그림('+__dup+') 단어 2개 — 그림으로 구별 불가');
         }
+        // 차원6(D6): 개념 분류 MC는 3지선다 이상 — 2지선다는 50% 찍기로 변별이 약함(오개념 보기 1개 이상 필요)
+        if (['lineRead','quadPerp','fracIdea'].indexOf(q.cat) >= 0 && Array.isArray(q.choices) && q.choices.length < 3)
+          leak(who+' '+q.cat+' 2지선다(<3) — 50% 찍기 가능, 오개념 보기 추가 필요');
       }
       if (typeof genQuestion === 'function') {
         for (var n=0;n<2000;n++){
