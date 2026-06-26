@@ -386,7 +386,7 @@ function genQuestion(tier, roll) {
             return { type: 'mc', cat: 'angle', svg: angleSVG(ang),
                      text: `이 각(${ang}°)은 어떤 각일까?`,
                      answer, choices: shuffle(['예각', '직각', '둔각']),
-                     hint: `90°와 비교해 보자! ${ang}°는 90°보다 ${ang < 90 ? '작아' : ang === 90 ? '크지도 작지도 않아' : '커'}.`,
+                     hint: `기준은 직각(90°)! 이 각을 직각과 견주어, 직각보다 더 벌어졌는지 덜 벌어졌는지 살펴봐.`,
                      principle: `기준은 언제나 <b>직각(90°)</b>! 90°보다 작으면 <b>예각</b>, 딱 90°면 <b>직각</b>, 90°보다 크고 180°보다 작으면 <b>둔각</b>이야.` };
         } else if (r5 < 0.65) {
             // 두 각도 크기 비교 — 예각 vs 둔각, 어느 쪽이 더 큰지 판단하기
