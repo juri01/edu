@@ -441,7 +441,7 @@ function genQuestion(tier, roll) {
                      text: `'<b>${w.en}</b>'의 뜻은 무엇일까?`,
                      answer: w.ko, choices: shuffle([w.ko, ...pickOthers(WORDS, w, 3, 'ko')]),
                      hint: `${w.e} 이 그림을 떠올려 봐!`,
-                     principle: `모르는 단어가 나오면 <b>첫 소리</b>를 읽어 보자! ${w.en}의 '${w.en[0]}' 소리에서 힌트를 얻을 수 있어.`,
+                     principle: `단어는 <b>그림과 묶어</b> 천천히 소리 내 읽으며 외우자! ${PHON_SAFE.has(w.en) ? `${w.en}는 '${w.en[0]}' 소리로 시작해.` : `${w.e} 그림을 떠올리면 더 오래 남아.`}`,
                      solution: `<b>${w.en}</b> = ${w.ko} ${w.e}` };
         } else {
             return { type: 'mc', cat: 'listen', tts: w.en, word: w.en,
@@ -463,7 +463,7 @@ function genQuestion(tier, roll) {
                      answer: w.en, placeholder: '영어 단어를 쓰세요',
                      steps: [
                          { text: `①단계 — '${w.ko}'의 <b>첫 글자</b>만 써 봐!`, answer: w.en[0], placeholder: '한 글자',
-                           hint: `'${w.en[0]}' 소리로 시작해!` },
+                           hint: `${PHON_SAFE.has(w.en) ? `'${w.en[0]}' 소리로 시작해!` : `첫 글자는 '${w.en[0]}'야!`}` },
                          { text: `②단계 — <b>${w.en[0]} ${'_ '.repeat(w.en.length - 1).trim()}</b> 나머지를 채워 전체 단어를 쓰자!`, answer: w.en, placeholder: '전체 단어',
                            hint: `소리 내 읽으며 한 글자씩 이어 봐! ${w.en.length > 3 ? `'${w.en.slice(0, 2)}'로 시작해.` : `뜻은 '${w.ko}'야.`}` }
                      ],
