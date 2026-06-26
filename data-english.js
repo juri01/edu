@@ -296,10 +296,16 @@ const LISTENS = [
 const spellOut = w => w.split('').join('-');
 function pickOthers(list, item, n, field) {
     const out = new Set();
+    // 같은 그림(이모지)을 가진 단어는 한 보기 세트에 둘 이상 못 들어오게 — 그림 단서(프롬프트·힌트의 w.e)로 구별 불가하면 혼동(예 desk·chair 둘 다 🪑). 차원6.
+    // 정답뿐 아니라 이미 고른 오답들의 이모지까지 추적해, 보기 전체의 그림이 서로 겹치지 않게 한다.
+    const usedEmoji = new Set(item.e ? [item.e] : []);
     let guard = 0;
     while (out.size < n && guard++ < 200) {
         const o = pick(list);
-        if (o !== item && o[field] !== item[field]) out.add(o[field]);
+        if (o === item || o[field] === item[field]) continue;
+        if (o.e && usedEmoji.has(o.e)) continue;
+        out.add(o[field]);
+        if (o.e) usedEmoji.add(o.e);
     }
     return [...out];
 }
