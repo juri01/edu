@@ -418,6 +418,12 @@ for (const g of GAMES) {
           chkEq(noTag([q.q,q.expl].filter(Boolean).join(' || ')), a); // 사회 지문/해설 속 완전식 검산(연도·수치)
           chkLong(q.q||'', a); chkMag(q.answer, q.choices, a);
         }
+        // 차원9(A3): 부정형 문항의 공용 PRINCIPLES 힌트가 정답 보기의 핵심 행위어를 그대로 호명하면 정답 확정 → 힌트는 따져볼 '관점'만 줘야 함
+        if (typeof PRINCIPLES !== 'undefined'){
+          var __LK=['망가뜨리','내일 날씨','내일의 날씨','불평만'];
+          for (var pk in PRINCIPLES){ var ph=String((PRINCIPLES[pk]||{}).hint||'');
+            for (var li=0; li<__LK.length; li++) if (ph.indexOf(__LK[li])>=0){ leak('PRINCIPLES['+pk+'] 힌트가 정답 키워드 "'+__LK[li]+'" 노출(정답 확정)'); break; } }
+        }
       } else { __ERR__ = 'genQuestion/drawQuestion 없음'; return; }
       // 단원 모델(P2): 지역별 생성기(area.gen)도 동일 검증 → 새 단원이 자동으로 정답 오라클·구조 커버.
       if (typeof AREAS !== 'undefined') for (var ak in AREAS){
