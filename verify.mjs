@@ -439,6 +439,9 @@ for (const g of GAMES) {
           if (q.q && q.choices && noTag(q.q).indexOf(String(q.choices[0]))>=0) leak(a+' 정답 노출: "'+q.choices[0]+'" ∈ 문제 "'+noTag(q.q).slice(0,28)+'"');
           chkEq(noTag([q.q,q.expl].filter(Boolean).join(' || ')), a); // 사회 지문/해설 속 완전식 검산(연도·수치)
           chkLong(q.q||'', a); chkMag(q.answer, q.choices, a);
+          // 차원6(D2): 광역시 '소속 도시' 문항은 보기가 맨 도시 이름이어야 함 — '~광역시'/'~도' 어미가 있으면 어미만으로 소거됨
+          if (/광역시인 도시|광역시가 아닌 도시/.test(noTag(q.q||'')) && Array.isArray(q.choices))
+            for (var qi=0; qi<q.choices.length; qi++) if (/(광역시|특별시|특별자치|도$)/.test(String(q.choices[qi]))) leak(a+' 광역시 소속 문항 보기에 어미 노출("'+q.choices[qi]+'") — 어미로 소거 가능');
         }
         // 차원9(A3): 부정형 문항의 공용 PRINCIPLES 힌트가 정답 보기의 핵심 행위어를 그대로 호명하면 정답 확정 → 힌트는 따져볼 '관점'만 줘야 함
         if (typeof PRINCIPLES !== 'undefined'){
