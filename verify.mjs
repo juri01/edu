@@ -436,6 +436,10 @@ for (const g of GAMES) {
         // 국어 독해 지문(genReading)·서술형(genWrite)은 genQuestion 경로 밖이라 따로 가독성 검사
         if (typeof genReading === 'function') for (var rn=0; rn<300; rn++){ var rq; try{ rq=genReading(); }catch(e){ continue; } if(rq&&rq.text) chkLong(rq.text,'genReading'); }
         if (typeof genWrite === 'function') for (var wt=3; wt<=5; wt++) for (var wn=0; wn<80; wn++){ var wq; try{ wq=genWrite(wt); }catch(e){ continue; } if(wq&&wq.text) chkLong(wq.text,'genWrite t'+wt); }
+        // 차원9(B4): 사각형 단원 수직/평행 생성기는 genQuestion 경로 밖(단원 area.gen)이라 따로 표본 실행 — 수직(answer=수직) 해설에 평행 개념('두 직선 사이의 거리')이 섞이면 오개념(거리=0).
+        if (typeof genQuad === 'function') for (var qd=0; qd<200; qd++){ var qpq; try{ qpq=genQuad(3); }catch(e){ continue; }
+          if (qpq && qpq.cat==='quadPerp' && qpq.answer==='수직' && /두 직선 사이의 거리/.test(noTag(String(qpq.principle||''))))
+            { leak('genQuad 수직 해설에 평행 개념(두 직선 사이의 거리) 혼입 — 오개념(§9⑨)'); break; } }
         // 차원6(A5): 색깔 묻는 대화(TALK)의 오답이 색이 아니면 그림(🔴)만 보고 유일한 색-답으로 소거됨 → 오답도 색이어야 함(영어 한정).
         if (typeof TALKS !== 'undefined'){ var __COL=/(red|blue|green|yellow|black|white|pink|orange|purple|brown)/i;
           for (var tk=0; tk<TALKS.length; tk++){ var T=TALKS[tk];
