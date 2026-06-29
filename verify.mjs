@@ -458,6 +458,10 @@ for (const g of GAMES) {
         if (typeof genQuad === 'function') for (var qd=0; qd<200; qd++){ var qpq; try{ qpq=genQuad(3); }catch(e){ continue; }
           if (qpq && qpq.cat==='quadPerp' && qpq.answer==='수직' && /두 직선 사이의 거리/.test(noTag(String(qpq.principle||''))))
             { leak('genQuad 수직 해설에 평행 개념(두 직선 사이의 거리) 혼입 — 오개념(§9⑨)'); break; } }
+        // 차원4(D5-정정): 점의 이동([4수03-05], 2022 신설)이 실제 출제돼야 커버 — genMove에 movePoint 분기 작동 확인.
+        if (typeof genMove === 'function'){ var hasPoint=false;
+          for (var mp=0; mp<400 && !hasPoint; mp++){ var mq; try{ mq=genMove(1+(mp%5)); }catch(e){ continue; } if (mq && mq.cat==='movePoint') hasPoint=true; }
+          if (!hasPoint) bad('genMove: 점의 이동(movePoint) 문항 미출제 — [4수03-05] 미커버'); }
         // 차원4(C2-A): genPoly(다각형) 최상위가 4학년 밖 내각합(정오각형 540°·정육각형 720°)을 단정하면 안 됨 — 대각선 등 단원 내용으로.
         if (typeof genPoly === 'function') for (var pg=0; pg<200; pg++){ var ppq; try{ ppq=genPoly(5); }catch(e){ continue; }
           if (ppq && /(540|720)\s*°/.test(noTag(String(ppq.text||'')+' '+String(ppq.principle||''))))

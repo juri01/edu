@@ -617,8 +617,50 @@ const flipLR = a => norm360(360 - a);     // 좌우(세로축) 뒤집기 — 수
 const flipUD = a => norm360(180 - a);     // 상하(가로축) 뒤집기 — 수직 성분 반전
 const arrow = a => DIRS[norm360(a)];
 
+// 점의 이동 [4수03-05] — 평면에서 점의 위치·방향을 다룬다(2022 신설). 격자 위에서 가로(오른쪽/왼쪽)·세로(위/아래) 칸으로 설명.
+function pointMoveQ(d) {
+    const r = Math.random();
+    if (d <= 2) {
+        if (r < 0.5) {
+            // 방향 묘사 (MC) — 가로·세로를 합쳐 어느 쪽으로 갔는지
+            const a = ri(1, 5), b = ri(1, 5), rt = pick(['오른쪽', '왼쪽']), ud = pick(['위', '아래']);
+            const ans = `${rt} ${ud === '위' ? '위쪽' : '아래쪽'}`;
+            return { type: 'mc', cat: 'movePoint',
+                text: `점이 <b>${rt}으로 ${a}칸, ${ud}로 ${b}칸</b> 이동했어. 처음 자리에서 보면 점은 어느 쪽으로 움직였을까?`,
+                answer: ans, choices: shuffle(['오른쪽 위쪽', '왼쪽 위쪽', '오른쪽 아래쪽', '왼쪽 아래쪽']),
+                hint: `가로(오른쪽/왼쪽)와 세로(위/아래)를 따로 보고 합쳐 봐.`,
+                principle: `점의 이동은 <b>가로 방향</b>(오른쪽·왼쪽)과 <b>세로 방향</b>(위·아래)을 함께 말해! ${rt}·${ud}쪽으로 갔으니 <b>${ans}</b>으로 움직인 거야.` };
+        }
+        // 되돌리기 (MC) — 반대 방향·같은 칸
+        const a = ri(1, 5); let b; do { b = ri(1, 5); } while (b === a);
+        return { type: 'mc', cat: 'movePoint',
+            text: `점을 <b>오른쪽으로 ${a}칸, 위로 ${b}칸</b> 옮겼어. 처음 자리로 되돌리려면 어떻게 이동해야 할까?`,
+            answer: `왼쪽 ${a}칸, 아래 ${b}칸`,
+            choices: shuffle([`왼쪽 ${a}칸, 아래 ${b}칸`, `오른쪽 ${a}칸, 위 ${b}칸`, `왼쪽 ${b}칸, 아래 ${a}칸`, `오른쪽 ${b}칸, 아래 ${a}칸`]),
+            hint: `갔던 방향의 <b>반대</b>로, 갔던 칸 수만큼 되돌아오면 돼.`,
+            principle: `처음 자리로 돌아가려면 <b>반대 방향으로 같은 칸 수</b>! 오른쪽↔왼쪽, 위↔아래로 바꾸고 칸 수는 그대로 둬.` };
+    }
+    // d >= 3: 위치 합산 (input, 검산 가능)
+    if (r < 0.5) {
+        const a = ri(3, 8), c = ri(1, a - 1);  // 오른쪽 a칸 → 왼쪽 c칸 = 오른쪽 (a-c)칸
+        return { type: 'input', cat: 'movePoint',
+            text: `점이 <b>오른쪽으로 ${a}칸</b> 갔다가 다시 <b>왼쪽으로 ${c}칸</b> 왔어. 처음 자리에서 보면 오른쪽으로 모두 몇 칸 움직인 셈일까?`,
+            answer: String(a - c), placeholder: '칸 수',
+            solution: `오른쪽 ${a}칸에서 왼쪽으로 되돌아오니 ${a} − ${c} = <b>${a - c}</b>칸`,
+            hint: `오른쪽으로 간 칸에서 왼쪽으로 온 칸을 빼면 돼.`,
+            principle: `같은 방향선에서 <b>반대로 가면 빼기</b>! ${a} − ${c} = ${a - c}이라 처음 자리에서 오른쪽으로 ${a - c}칸 움직인 셈이야.` };
+    }
+    const a = ri(2, 6), b = ri(2, 6);
+    return { type: 'input', cat: 'movePoint',
+        text: `점이 <b>위로 ${a}칸</b> 갔다가 다시 <b>위로 ${b}칸</b> 더 갔어. 처음 자리에서 위로 모두 몇 칸 움직였을까?`,
+        answer: String(a + b), placeholder: '칸 수',
+        solution: `위로 이어서 갔으니 ${a} + ${b} = <b>${a + b}</b>칸`,
+        hint: `같은 방향으로 이어 가면 칸 수를 더해.`,
+        principle: `같은 방향으로 <b>이어서 가면 더하기</b>! ${a} + ${b} = ${a + b}이라 처음 자리에서 위로 ${a + b}칸 움직였어.` };
+}
 function genMove(diff) {
     const d = Math.max(1, Math.min((diff | 0) || 1, 5));
+    if (Math.random() < 0.25) return pointMoveQ(d); // 점의 이동 [4수03-05]
     if (d === 1) {
         // 이동 종류 개념 (MC)
         const v = ri(1, 3);
