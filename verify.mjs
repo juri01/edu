@@ -331,6 +331,7 @@ for (const g of GAMES) {
       function bad(m){ if(__BAD__.length<8) __BAD__.push(m); }
       function leak(m){ if(__LEAK__.length<6 && __LEAK__.indexOf(m)<0) __LEAK__.push(m); }
       function noTag(s){ return String(s).replace(/<[^>]+>/g,''); }
+      var __CATSEEN__={}; // 4A1: 생성된 cat 수집 → CATS 등록 누락 검사
       // 차원9(A6): 스펠(쓰기) 힌트가 정답 철자 전체를 노출(예 spellOut 'd-o-g'→'dog')하면 쓰기 인출이 무력화 — 영문자만 남겨 포함 검사.
       function _spellLeak(hint, ans){ if(!hint||ans==null) return false; var a=String(ans).toLowerCase().replace(/[^a-z0-9]/g,''); if(a.length<2) return false; return String(hint).toLowerCase().replace(/[^a-z0-9]/g,'').indexOf(a)>=0; }
       // ── 정답 정확성 오라클(독립 재계산) ──
@@ -365,6 +366,7 @@ for (const g of GAMES) {
       }
       // ── 한 문항 종합 검증(genQuestion·단원 area.gen 공통) — 구조 + 정답 오라클 + 가독성 + 자릿수소거 ──
       function checkQ(q, who){
+        if (q && q.cat) __CATSEEN__[String(q.cat)]=1;
         if (!q.text || typeof q.text!=='string') bad(who+': text 없음');
         if (Array.isArray(q.choices)){
           if (q.choices.length<2) bad(who+' MC 보기<2: '+JSON.stringify(q.choices));
@@ -583,6 +585,12 @@ for (const g of GAMES) {
         }
       }
       if (typeof AREAS !== 'undefined') __AREAKEYS__ = Object.keys(AREAS);
+      // 4A1: 생성된 모든 cat이 CATS(트레이너 카드 카탈로그)에 등록됐는지 — 누락 시 약점 라벨이 raw 키로 노출·학습리포트 누락.
+      if (typeof CATS !== 'undefined' && Array.isArray(CATS)){
+        var __reg={}; for (var ci2=0; ci2<CATS.length; ci2++) if (CATS[ci2]) __reg[CATS[ci2][0]]=1;
+        // 직접 등록(math: cat=키) 또는 topic 접두('-' 앞, social: topicOf로 매핑)가 CATS에 있으면 커버됨.
+        for (var sc in __CATSEEN__) if (!__reg[sc] && !__reg[String(sc).split('-')[0]]) bad("cat '"+sc+"'가 CATS 미등록 — 약점 라벨 raw 노출·학습리포트 누락(4A1)");
+      }
     })();
   `;
   try {
