@@ -652,7 +652,7 @@ function genWrite(tier) {
         if (Math.random() < 0.5) {
             return { type:'write', cat:'write', placeholder:'높임말 문장으로 바꿔 써 보자',
                 text:`✍️ <b>서술형!</b> ‘<b>할머니가 밥을 먹는다.</b>’를 <b>높임말 문장</b>으로 바꿔 써 보자.`,
-                must:['께서','진지'], needEnding:true, minLen:9,
+                must:['께서','진지',['드신다','드세요','드십니다','드셔요','드시']], needEnding:true, minLen:9,
                 model:'할머니께서 진지를 드신다.', points:'‘께서’ + ‘진지’ + ‘드신다(드세요)’를 모두!',
                 hint:`밥→진지, ~가→~께서, 먹는다→드신다!`,
                 principle:`높임은 조사(께서)·낱말(진지)·서술어(드시다)를 모두 갖춰야 완성돼!` };
@@ -1238,7 +1238,10 @@ async function resolveWrite(forced) {
     const miss = [];
     const charLen = val.replace(/\s/g, '').length;
     if (q.minLen && charLen < q.minLen) miss.push(`조금 더 길게 (${q.minLen}자쯤)`);
-    if (q.must) for (const k of q.must) if (!val.includes(k)) miss.push(`‘${k}’ 넣기`);
+    if (q.must) for (const k of q.must) { // 배열 항목 = any-of(대안 허용): 높임 서술어(드신다/드세요/드십니다…)처럼 형태가 여럿일 때
+        const _ok = Array.isArray(k) ? k.some(a => val.includes(a)) : val.includes(k);
+        if (!_ok) miss.push(`‘${Array.isArray(k) ? k[0] : k}’ 넣기`);
+    }
     if (q.needObject && !/[을를]/.test(val)) miss.push('‘무엇을’(을/를) 넣기');
     if (q.needEnding && !/([다요죠까네군자라][.!?]?|[!?])\s*$/.test(val)) miss.push('문장을 ‘~다/~요’로 끝맺기');
     let aiFeedback = '';

@@ -487,6 +487,14 @@ for (const g of GAMES) {
         // 국어 독해 지문(genReading)·서술형(genWrite)은 genQuestion 경로 밖이라 따로 가독성 검사
         if (typeof genReading === 'function') for (var rn=0; rn<300; rn++){ var rq; try{ rq=genReading(); }catch(e){ continue; } if(rq&&rq.text) chkLong(rq.text,'genReading'); }
         if (typeof genWrite === 'function') for (var wt=3; wt<=5; wt++) for (var wn=0; wn<80; wn++){ var wq; try{ wq=genWrite(wt); }catch(e){ continue; } if(wq&&wq.text) chkLong(wq.text,'genWrite t'+wt); }
+        // 4A3: 높임 변환 서술형의 객관조건 폴백은 서술어 높임(드신다/드세요…)도 요구해야 함 — '먹는다'가 통과하면 오개념 누수.
+        if (typeof genWrite === 'function'){
+          var __mustOk=function(must,val){ if(!must) return true; for(var i=0;i<must.length;i++){ var k=must[i]; var ok=Array.isArray(k)?k.some(function(a){return val.indexOf(a)>=0;}):val.indexOf(k)>=0; if(!ok) return false; } return true; };
+          for (var hn=0; hn<60; hn++){ var hq2; try{ hq2=genWrite(3); }catch(e){ continue; }
+            if (hq2 && /높임말 문장으로 바꿔/.test(noTag(String(hq2.text||'')))){
+              if (!__mustOk(hq2.must, String(hq2.model||''))) bad('genWrite 높임변환: 모범답안이 must 폴백 통과 못 함');
+              if (__mustOk(hq2.must, '할머니께서 진지를 먹는다')) bad("genWrite 높임변환: 서술어 높임 없는 '먹는다'가 폴백 통과 — 서술어 높임 must 누락(4A3)"); } }
+        }
         // 차원6(B5): 속담 '상황 적용'(APPLY) 상황문이 정답 속담의 표면 소재어를 그대로 담으면 뜻 이해 없이 키워드로 소거됨. '우물 안 개구리'(좁은 식견 비유)는 상황 의미와 무관한 '우물·개구리'가 상황문에 들어가면 안 됨('말 퍼짐'처럼 속담 주제어가 자연히 겹치는 경우는 정상이라 소재어가 분명한 항목만 검사).
         if (typeof APPLY !== 'undefined') for (var ai=0; ai<APPLY.length; ai++){ var ae=APPLY[ai];
           if (ae && ae.a==='우물 안 개구리' && /우물|개구리/.test(noTag(String(ae.q||''))))
