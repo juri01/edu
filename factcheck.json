@@ -2,7 +2,7 @@
   "_doc": "사실 검수(§5-2) 박제. 콘텐츠 해시가 바뀌면 verify가 재검수 WARN. 검수 후 `node verify.mjs --bless`로 갱신.",
   "subjects": {
     "math": {
-      "sha": "760b073067ba329a",
+      "sha": "8d119f115d5057fc",
       "verifiedAt": "2026-06-29",
       "by": "사람검수",
       "note": ""

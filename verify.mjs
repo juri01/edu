@@ -482,7 +482,9 @@ for (const g of GAMES) {
         // 차원4(C2-A): genPoly(다각형) 최상위가 4학년 밖 내각합(정오각형 540°·정육각형 720°)을 단정하면 안 됨 — 대각선 등 단원 내용으로.
         if (typeof genPoly === 'function') for (var pg=0; pg<200; pg++){ var ppq; try{ ppq=genPoly(5); }catch(e){ continue; }
           if (ppq && /(540|720)\s*°/.test(noTag(String(ppq.text||'')+' '+String(ppq.principle||''))))
-            { leak('genPoly 최상위가 정오각형/정육각형 내각합(540°/720°) 단정 — 4학년 범위 밖(차원4)'); break; } }
+            { leak('genPoly 최상위가 정오각형/정육각형 내각합(540°/720°) 단정 — 4학년 범위 밖(차원4)'); break; }
+          // 차원9(A8): 대각선 해설의 산출식(n(n-3)÷2)이 정답과 일치하는지 검산.
+          if (ppq) chkEq(noTag([ppq.text,ppq.solution,ppq.principle].filter(Boolean).join(' || ')), 'genPoly(5) 대각선'); }
         // 차원4(C1): 알파벳 쓰기(input)·순서 문항이 실제 출제돼야 [4영02-02]·순서 커버 주장이 코드와 일치(신설 분기 미작동 회귀 방지).
         if (typeof genAlphabet === 'function'){ var hasWrite=false, hasOrder=false;
           for (var ab=0; ab<400; ab++){ var aq; try{ aq=genAlphabet(); }catch(e){ continue; } if (!aq) continue;
