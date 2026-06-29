@@ -535,6 +535,9 @@ for (const g of GAMES) {
         if (typeof RURAL !== 'undefined'){ var _p42=[RURAL, ECON, SOCIETY];
           for (var pp=0; pp<_p42.length; pp++) for (var r42=0; r42<_p42[pp].length; r42++){ var it42; try{ it42=_p42[pp][r42].prod(); }catch(e){ continue; }
             if (it42 && Array.isArray(it42.choices) && it42.choices.length!==5) bad('4-2 '+(it42.cat||'?')+' 보기 '+it42.choices.length+'개 — 개념 5지선다 불변식 위반'); } }
+        // 차원4(B5): 기상청은 중앙 행정기관이라 '우리 지역 공공기관'([4사]) 풀(govRoles)에 없어야 함 — 방문해 도움받는 지역 기관 틀과 어긋남.
+        if (typeof KOR!=='undefined' && Array.isArray(KOR.govRoles) && KOR.govRoles.some(function(o){ return o && o.k==='기상청'; }))
+          leak('govRoles(지역 공공기관 풀)에 기상청 포함 — 중앙기관이라 지역 기관 아님(차원4)');
         // 차원3(B6): 도시 방위 비교(cityDir)는 단일 축(남북/동서)이 분명한 쌍만 — 부산↔인천은 남/동 성분이 비슷한 대각선이라 정답 모호(보기에 남·동 공존). 데이터 직접 검사.
         if (typeof KOR!=='undefined' && Array.isArray(KOR.cityDir))
           for (var cd=0; cd<KOR.cityDir.length; cd++){ var pr=KOR.cityDir[cd];
