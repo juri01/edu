@@ -471,6 +471,9 @@ for (const g of GAMES) {
         // 차원6(A4): 이어주는 말(CONNECT) 보기에 '그러나'·'하지만'(둘 다 역접 동의어)이 함께 나오면 동치 소거로 후보 축소.
         if (typeof CONNECT !== 'undefined') for (var cci=0; cci<CONNECT.length; cci++){ var ccd=CONNECT[cci].d||[];
           if (ccd.indexOf('그러나')>=0 && ccd.indexOf('하지만')>=0) leak("CONNECT 보기에 그러나·하지만(역접 동의어) 동시출현 — 동치 소거(§9⑥)"); }
+        // 차원6(B2): 글의짜임 문항의 '중간'이 정답이 되려면 중심문장이 가운데(c≠0,끝)인 gist 지문이 있어야 함 — 없으면 '중간'이 영구 비정답.
+        if (typeof READING !== 'undefined' && !READING.some(function(r){ return r && r.gist && Array.isArray(r.p) && r.c>0 && r.c<r.p.length-1; }))
+          leak('READING gist 지문에 중심문장이 중간인 것 없음 — 글의짜임 "중간" 영구 비정답(§9⑥)');
         // 차원6(B1): 인물 마음(STORY feel) 오답이 전부 정답과 반대 valence면 지문 안 읽고 소거 → 같은 valence 오답 1개 이상 필요(감정 어휘 휴리스틱; 주제/까닭형은 valence 'x'라 제외).
         if (typeof STORY !== 'undefined'){ var __POS=/기쁘|신나|즐겁|뿌듯|자랑|만족|편안|느긋|배부|행복|상쾌|고맙|고마|감동|들뜨/, __NEG=/후회|막막|무섭|불안|속상|서운|화가|억울|두렵|안타|놀라|지루|심심|따분|답답|귀찮|분하|슬프|걱정|짜증/;
           var __val=function(s){ return __POS.test(String(s))?'p':__NEG.test(String(s))?'n':'x'; };
