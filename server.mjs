@@ -133,7 +133,7 @@ async function gradeWrite(body) {
   if (!answer) throw new Error('empty-answer');
   const q = (body && body.question) || {};
   const cond = [
-    q.must && q.must.length ? `핵심 낱말: ${q.must.join(', ')}` : null,
+    q.must && q.must.length ? `핵심 낱말: ${q.must.map(k => Array.isArray(k) ? k.join('/') : k).join(', ')}` : null,
     q.needEnding ? '문장을 ~다/~요로 끝맺기' : null,
     q.needObject ? '목적어(을/를) 넣기' : null,
     q.minLen ? `최소 ${q.minLen}자` : null,
