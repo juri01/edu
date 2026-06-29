@@ -178,6 +178,18 @@ function angleSVG(deg) {
         <circle cx="${cx}" cy="${cy}" r="4" fill="#303943"/>
     </svg>`;
 }
+// 눈금·도수 없는 '맨 각' 그림 — 두 각을 그림으로만 비교(크기 판단). 꼭짓점에서 두 변이 벌어진 정도만 보여 준다.
+function bareAngleSVG(deg) {
+    const len = 80, rad = deg * Math.PI / 180;
+    const ex = (len * Math.cos(rad)).toFixed(1), ey = (-len * Math.sin(rad)).toFixed(1);
+    const arcR = 24, ax = (arcR * Math.cos(rad)).toFixed(1), ay = (-arcR * Math.sin(rad)).toFixed(1);
+    return `<svg width="150" height="92" viewBox="-90 -95 180 110" style="max-width:47%; height:auto;">
+        <path d="M ${arcR} 0 A ${arcR} ${arcR} 0 0 0 ${ax} ${ay}" fill="none" stroke="#ee6b2f" stroke-width="2.5"/>
+        <line x1="0" y1="0" x2="${len}" y2="0" stroke="#303943" stroke-width="4" stroke-linecap="round"/>
+        <line x1="0" y1="0" x2="${ex}" y2="${ey}" stroke="#1565c0" stroke-width="4" stroke-linecap="round"/>
+        <circle cx="0" cy="0" r="4.5" fill="#303943"/>
+    </svg>`;
+}
 
 // ════ 문제 생성기 ════
 // 반환: { text, answer(문자열), type:'mc'|'input', choices?, hint, placeholder? }
@@ -401,22 +413,22 @@ function genQuestion(tier, roll) {
                      hint: `직각(90°)이나 그 절반(45°)과 견주어 가늠해 봐. 더 벌어졌어, 덜 벌어졌어?`,
                      principle: `<b>어림</b>은 정확히 재기 전에 '대략 몇 도쯤'인지 가늠하는 거야! 직각(90°)·그 절반(45°)을 기준으로 견주면 쉬워. 잰 뒤엔 어림값과 비교해 검토하는 습관도 길러 줘.` };
         } else if (r5 < 0.66) {
-            // 두 각도 크기 비교 — 예각 vs 둔각, 어느 쪽이 더 큰지 판단하기
-            // 50%는 가가 둔각·나가 예각, 나머지 50%는 반대 — 정답이 한쪽으로 치우치지 않게
+            // 두 각도 크기 비교 — 도수를 숨기고 '그림'으로 어느 쪽이 더 벌어졌는지 판단(측정 감각, [4수03] 각 크기 비교)
+            const a1 = ri(2, 16) * 10;                 // 20~160 (10° 단위로 깔끔한 그림)
+            let a2; do { a2 = ri(2, 16) * 10; } while (Math.abs(a2 - a1) < 30); // 시각으로 구별되게 30° 이상 차이
             const flip = Math.random() < 0.5;
-            const acute = ri(1, 8) * 10 + pick([0, 5]);   // 10~85 (예각)
-            const obtuse = ri(10, 17) * 10 + pick([0, 5]); // 100~175 (둔각)
-            const angA = flip ? obtuse : acute;
-            const angB = flip ? acute : obtuse;
-            const biggerLabel = angA > angB ? `가(${angA}°)` : `나(${angB}°)`;
-            const kindA = angA < 90 ? '예각' : angA === 90 ? '직각' : '둔각';
-            const kindB = angB < 90 ? '예각' : angB === 90 ? '직각' : '둔각';
+            const angA = flip ? a1 : a2, angB = flip ? a2 : a1;
+            const bigger = angA > angB ? '가' : '나';
             return { type: 'mc', cat: 'angle',
-                     text: `각 <b>가</b>는 ${angA}°, 각 <b>나</b>는 ${angB}°야. <b>더 큰 각</b>은 어느 쪽일까?`,
-                     answer: biggerLabel,
-                     choices: shuffle([`가(${angA}°)`, `나(${angB}°)`]),
-                     hint: `${angA}°와 ${angB}°를 비교해 봐. 숫자가 클수록 더 벌어진 각이야!`,
-                     principle: `각도는 숫자가 클수록 더 벌어진 각! ${angA}°(${kindA})와 ${angB}°(${kindB}) 중 <b>${Math.max(angA, angB)}°</b>가 더 크니까 ${biggerLabel}이 더 큰 각이야. 직각(90°)을 기준으로 두 각의 위치를 먼저 확인하면 쉽게 판단할 수 있어!` };
+                     svg: `<div style="display:flex; gap:14px; justify-content:center; align-items:flex-end; flex-wrap:wrap;">
+                         <div style="text-align:center;">${bareAngleSVG(angA)}<div style="font-weight:800; font-size:1.1em;">가</div></div>
+                         <div style="text-align:center;">${bareAngleSVG(angB)}<div style="font-weight:800; font-size:1.1em;">나</div></div></div>`,
+                     text: `각 <b>가</b>와 각 <b>나</b> 중 <b>더 큰 각</b>(두 변이 더 많이 벌어진 각)은 어느 쪽일까?`,
+                     answer: bigger,
+                     choices: shuffle(['가', '나']),
+                     hint: `두 변이 벌어진 정도를 살펴봐. 변이 더 많이 벌어진 쪽이 더 큰 각이야! (변의 길이는 상관없어.)`,
+                     principle: `각의 크기는 <b>두 변이 벌어진 정도</b>야 — 변의 길이와는 상관없어! 더 많이 벌어진 각이 더 커. 직각(90°, ㄱ자)보다 더 벌어지면 둔각, 덜 벌어지면 예각이지. 그림에서 더 활짝 벌어진 <b>${bigger}</b>가 더 큰 각이야.`,
+                     solution: `더 많이 벌어진 <b>${bigger}</b>가 더 큰 각이야.` };
         } else if (r5 < 0.83) {
             // 각도의 합과 차
             const x = ri(25, 95), y = ri(15, 80);
