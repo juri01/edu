@@ -168,7 +168,7 @@ const GEN = {
     () => { const x = pick(KOR.govScenarios); const role = (KOR.govRoles.find(o => o.k === x.k) || {}).r; return { q: `${x.s}<br>이럴 때 <b>도움을 받을 수 있는 곳</b>은 어디일까요?`, choices: mc5(x.k, KOR.govRoles.map(o => o.k)), expl: `${x.k}에 가면 돼요. ${x.k}는 ${role} 일을 해요.`, cat: 'gov-기관', hint: '이런 상황에서 도움을 주는 일을 맡은 공공기관이 어디일지 생각해 봐요.' }; }
   ],
   3: [
-    () => { const g = pick(KOR.gwangyeoksiName); return { q: '다음 중 <b>광역시</b>인 도시는 어느 것일까요?', choices: mc5(g, KOR.doSiName), expl: `${g}은(는) 광역시예요. 광역시는 부산·대구·인천·광주·대전·울산 6곳이에요.`, cat: 'map-위치', hint: '이름 끝이 "광역시"인 곳을 찾아봐요. 서울특별시·세종특별자치시·도(道)에 속한 시는 광역시가 아니에요.' }; },
+    () => { const g = pick(KOR.gwangyeoksiName); return { q: '다음 중 <b>광역시</b>인 도시는 어느 것일까요?', choices: mc5(g, KOR.doSiName), expl: `${g}은(는) 광역시예요. 광역시는 부산·대구·인천·광주·대전·울산 6곳이에요.`, cat: 'map-위치', hint: '우리나라 광역시는 6곳뿐이에요. 보기 중에서 광역시에 해당하는 큰 도시를 떠올려 봐요.' }; },
     () => { const [a, b, dir] = pick(KOR.cityDir); return { q: `<b>${a}</b>은(는) <b>${b}</b>보다 우리나라에서 어느 쪽에 있을까요?`, choices: mc5(dir, ['북쪽', '남쪽', '동쪽', '서쪽', '가운데']), expl: `${a}은(는) ${b}보다 ${dir}에 있어요.`, cat: 'map-위치', hint: '두 도시를 우리나라 지도 위에 그려 봐요. 어느 쪽이 더 위(북)·아래(남)에 있을까요?' }; },
     () => { const a = pick(KOR.intangible); return { q: '다음 중 <b>무형 문화유산</b>은 어느 것일까요?', choices: mc5(a, KOR.tangible), expl: `${a}처럼 형태가 없는 것이 무형 문화유산이에요. (건축물·그림 등 형태가 있으면 유형)`, cat: 'his-유형' }; },
     () => { const a = pick(KOR.tangible); return { q: '다음 중 <b>유형 문화유산</b>은 어느 것일까요?', choices: mc5(a, KOR.intangible), expl: `${a}처럼 형태가 있는 것이 유형 문화유산이에요.`, cat: 'his-유형' }; },
