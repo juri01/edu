@@ -133,10 +133,10 @@ const WORDS = [
     { en: 'rice', ko: '밥/쌀', e: '🍚' }, { en: 'soup', ko: '국/수프', e: '🍲' },
     { en: 'juice', ko: '주스', e: '🧃' }, { en: 'cookie', ko: '쿠키', e: '🍪' },
     // 학교·물건 추가
-    { en: 'desk', ko: '책상', e: '🪑' }, { en: 'pen', ko: '펜', e: '🖊️' },
+    { en: 'desk', ko: '책상', e: '🗄️' }, { en: 'pen', ko: '펜', e: '🖊️' },
     { en: 'ruler', ko: '자', e: '📏' }, { en: 'door', ko: '문', e: '🚪' },
     // 형용사 추가
-    { en: 'big', ko: '큰', e: '🔆' }, { en: 'small', ko: '작은', e: '🔅' },
+    { en: 'big', ko: '큰', e: '🐘' }, { en: 'small', ko: '작은', e: '🐭' },
     { en: 'fast', ko: '빠른', e: '⚡' }
 ];
 
