@@ -499,6 +499,10 @@ for (const g of GAMES) {
             { leak('genPoly 최상위가 정오각형/정육각형 내각합(540°/720°) 단정 — 4학년 범위 밖(차원4)'); break; }
           // 차원9(A8): 대각선 해설의 산출식(n(n-3)÷2)이 정답과 일치하는지 검산.
           if (ppq) chkEq(noTag([ppq.text,ppq.solution,ppq.principle].filter(Boolean).join(' || ')), 'genPoly(5) 대각선'); }
+        // 차원4(B6): '세 변이 모두 같은 삼각형은?'(정삼각형) 보기에 이등변삼각형이 있으면 안 됨 — 정삼각형⊂이등변이라 오답도 옳음. genTri는 단원 area.gen이라 따로 표본.
+        if (typeof genTri === 'function') for (var tg=0; tg<200; tg++){ var tq; try{ tq=genTri(1); }catch(e){ continue; }
+          if (tq && tq.cat==='triSide' && tq.answer==='정삼각형' && Array.isArray(tq.choices) && tq.choices.indexOf('이등변삼각형')>=0)
+            { leak('genTri 정삼각형 문항 보기에 이등변삼각형 — 포함관계라 오답도 옳음(차원4)'); break; } }
         // 차원4(C1): 알파벳 쓰기(input)·순서 문항이 실제 출제돼야 [4영02-02]·순서 커버 주장이 코드와 일치(신설 분기 미작동 회귀 방지).
         if (typeof genAlphabet === 'function'){ var hasWrite=false, hasOrder=false;
           for (var ab=0; ab<400; ab++){ var aq; try{ aq=genAlphabet(); }catch(e){ continue; } if (!aq) continue;
