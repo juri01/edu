@@ -419,6 +419,11 @@ for (const g of GAMES) {
         // 차원9(C4): '광역시인 도시는?'(map-위치) 힌트가 광역시 6곳을 호명하면 정답 노출 — 템플릿별 힌트(item.hint)로 우회해야 함(cat 공용 힌트 빗나감 방지).
         if (q.cat==='map-위치' && /광역시[^]*?인 도시/.test(noTag(String(q.text||'')+String(q.q||''))) && /부산|대구|인천|광주|대전|울산/.test(noTag(String(q.hint||''))))
           leak(who+" map-위치 '광역시인 도시' 힌트가 광역시 이름 호명 — 정답 노출(§9⑨)");
+        // 차원6(C6): 두 각 크기 비교는 '그림'으로 판단 — 본문·보기에 도수(°)나 숫자를 노출하면 큰수 고르기로 환원.
+        if (q.cat==='angle' && /더 큰 각/.test(noTag(String(q.text||'')))){
+          if (/\d+\s*°/.test(noTag(String(q.text||'')))) leak(who+' 각 비교 본문에 도수(°) 노출 — 큰수 고르기로 환원(§9⑥)');
+          if (Array.isArray(q.choices)) for (var ac=0; ac<q.choices.length; ac++) if (/\d/.test(String(q.choices[ac]))) { leak(who+' 각 비교 보기에 숫자 노출 — 그림 판단 무력화(§9⑥)'); break; }
+        }
         // 차원9(A10): multBasic 최상위 힌트가 부분곱을 '값까지' 계산해 주면(완결 곱셈식) 0 붙이기만 남아 사실상 정답 → 힌트는 무엇을 계산할지만, 값은 principle·solution에.
         if (q.cat==='multBasic' && /\d\s*×\s*\d[\d,]*\s*=\s*\d/.test(String(q.hint||'')))
           leak(who+' multBasic 힌트가 부분곱 완결식 노출(거의 정답): "'+String(q.hint).slice(0,30)+'…"');
