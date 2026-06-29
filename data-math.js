@@ -143,6 +143,8 @@ const fmtAns = v => fracHtml(isNaN(Number(v)) ? v : fmt(Number(v))); // '예각'
 // 한글 받침 여부로 주격 조사(이/가) 자동 선택
 const hasJong = name => { const c = name.charCodeAt(name.length - 1); return c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 !== 0; };
 const ga = name => hasJong(name) ? '이' : '가';
+// 받침 여부로 조사 자동 선택 — josa(w,'을/를'|'은/는'|'이/가') (받침 있으면 앞 형태)
+const josa = (w, pair) => { const p = pair.split('/'); return hasJong(w) ? p[0] : p[1]; };
 
 // ════ SVG 각도기 (각도의 도장) ════
 function angleSVG(deg) {
@@ -472,7 +474,7 @@ function genQuestion(tier, roll) {
             { obj:'연필', objU:'자루', josa:'를', into:'상자에', per:'자루씩 담으면', cont:'상자', contU:'개' },
         ]);
         return { type: 'input', cat: 'word',
-                 text: `${item.obj} ${fmt(total)}${item.objU}${item.josa} 한 ${item.into} ${per}${item.per}, ${item.cont}는 최소 몇 ${item.contU} 필요할까?`,
+                 text: `${item.obj} ${fmt(total)}${item.objU}${item.josa} 한 ${item.into} ${per}${item.per}, ${item.cont}${josa(item.cont, '은/는')} 최소 몇 ${item.contU} 필요할까?`,
                  answer: String(q + 1), placeholder: '수를 쓰세요',
                  steps: [
                      { text:`①단계 — 먼저 나누자! <b>${fmt(total)} ÷ ${per}의 몫</b>은?`, answer:String(q), placeholder:'몫',
@@ -692,8 +694,9 @@ function genMove(diff) {
         // 뒤집기 결과 (대각 화살표)
         const start = pick(DIAG), lr = Math.random() < 0.5;
         const res = lr ? flipLR(start) : flipUD(start);
+        const flipDir = lr ? '좌우 뒤집기는 왼쪽↔오른쪽' : '상하 뒤집기는 위쪽↔아래쪽';
         return { type: 'mc', cat: 'moveFlip', text: `화살표 <b style="font-size:1.3em;">${arrow(start)}</b> 를 <b>${lr ? '좌우' : '상하'}로 뒤집으면</b>?`, answer: arrow(res), choices: shuffle(DIAG.map(arrow)),
-            hint: `${lr ? '좌우 뒤집기는 왼쪽↔오른쪽' : '상하 뒤집기는 위쪽↔아래쪽'}이 바뀌어.`, principle: `<b>${lr ? '좌우 뒤집기' : '상하 뒤집기'}</b>는 ${lr ? '<b>세로 거울</b>에 비춰 왼쪽과 오른쪽' : '<b>가로 거울</b>에 비춰 위쪽과 아래쪽'}을 맞바꿔! 거울 방향을 먼저 정하고 화살표 끝이 어디로 갈지 살펴봐.` };
+            hint: `${flipDir}${josa(flipDir, '이/가')} 바뀌어.`, principle: `<b>${lr ? '좌우 뒤집기' : '상하 뒤집기'}</b>는 ${lr ? '<b>세로 거울</b>에 비춰 왼쪽과 오른쪽' : '<b>가로 거울</b>에 비춰 위쪽과 아래쪽'}을 맞바꿔! 거울 방향을 먼저 정하고 화살표 끝이 어디로 갈지 살펴봐.` };
     }
     // d === 5: 복합·동치 (심화)
     const v = ri(1, 3);
@@ -1117,7 +1120,7 @@ function genBar(diff) {
     }
     // d === 5: 배수 비교 (input)
     const { set, items } = barData(2), lo = ri(2, 6), q = ri(2, 5), hi = lo * q;
-    return { type: 'input', cat: 'barRead', text: `${set.topic}: ${items[0]} ${hi}${set.unit}, ${items[1]} ${lo}${set.unit}. ${items[0]}는 ${items[1]}의 <b>몇 배</b>일까?`, answer: String(q), placeholder: '배',
+    return { type: 'input', cat: 'barRead', text: `${set.topic}: ${items[0]} ${hi}${set.unit}, ${items[1]} ${lo}${set.unit}. ${items[0]}${josa(items[0], '은/는')} ${items[1]}의 <b>몇 배</b>일까?`, answer: String(q), placeholder: '배',
         solution: `${hi} ÷ ${lo} = <b>${q}</b>배`, hint: `${hi} ÷ ${lo} = ?`,
         principle: `"몇 배"는 <b>나눗셈</b>! 큰 값을 작은 값으로 나누면 몇 배인지 나와. 막대 길이를 견주어 보는 거야.` };
 }
@@ -1174,9 +1177,9 @@ function genRule(diff) {
         ];
         const p = pick(pats), n = ri(4, 8);
         const c1 = p.a + p.b, c2 = 2 * p.a + p.b, c3 = 3 * p.a + p.b, ans = p.a * n + p.b;
-        return { type: 'input', cat: 'ruleShape', text: `${p.desc}. 1개에 ${p.obj} ${c1}${p.unit}, 2개에 ${c2}${p.unit}, 3개에 ${c3}${p.unit}… <b>${n}개</b>면 ${p.obj}는 몇 ${p.unit}일까?`, answer: String(ans), placeholder: `${p.unit} 수`,
-            solution: `1개 늘 때마다 ${p.a}${p.unit}씩! ${p.a} × ${n} = ${p.a * n}${p.b ? `, 처음 ${p.b}${p.unit}를 더해 ${ans}${p.unit}` : `${p.unit}`}`,
-            hint: `모양이 1개 늘면 ${p.obj}가 ${p.a}${p.unit}씩 늘어!`,
+        return { type: 'input', cat: 'ruleShape', text: `${p.desc}. 1개에 ${p.obj} ${c1}${p.unit}, 2개에 ${c2}${p.unit}, 3개에 ${c3}${p.unit}… <b>${n}개</b>면 ${p.obj}${josa(p.obj, '은/는')} 몇 ${p.unit}일까?`, answer: String(ans), placeholder: `${p.unit} 수`,
+            solution: `1개 늘 때마다 ${p.a}${p.unit}씩! ${p.a} × ${n} = ${p.a * n}${p.b ? `, 처음 ${p.b}${p.unit}${josa(p.unit, '을/를')} 더해 ${ans}${p.unit}` : `${p.unit}`}`,
+            hint: `모양이 1개 늘면 ${p.obj}${josa(p.obj, '이/가')} ${p.a}${p.unit}씩 늘어!`,
             principle: `도형 규칙은 <b>1개 늘 때마다 몇 개 느는지</b>가 핵심! ${p.a}${p.unit}씩 늘어나니까 ○개일 때 ${p.a}×○${p.b ? ` + ${p.b}` : ''}(${p.unit})로 구해.` };
     }
     // d === 5: 일반화·식 표현·복합 (심화)

@@ -59,6 +59,8 @@ const fmtAns = v => isNaN(Number(v)) ? v : fmt(Number(v)); // '예각' 같은 �
 // 한글 받침 여부로 주격 조사(이/가) 자동 선택
 const hasJong = name => { const c = name.charCodeAt(name.length - 1); return c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 !== 0; };
 const ga = name => hasJong(name) ? '이' : '가';
+// 받침 여부로 조사 자동 선택 — josa(w,'을/를'|'은/는'|'이/가') (받침 있으면 앞 형태)
+const josa = (w, pair) => { const p = pair.split('/'); return hasJong(w) ? p[0] : p[1]; };
 
 // ════ 듣기 (브라우저 내장 음성) ════
 function speak(text) {
@@ -203,11 +205,12 @@ function tier1() {
                 solution: `${x.t} → <b>${x.m}</b>` });
         } else {
             const ans = x.kind === 'sound' ? '의성어' : '의태어';
-            return mcq('word', `‘<b>${x.m}</b>’처럼 ${x.kind === 'sound' ? '소리' : '모양'}를 흉내 낸 말을 무엇이라 할까?`,
+            const sm = x.kind === 'sound' ? '소리' : '모양';
+            return mcq('word', `‘<b>${x.m}</b>’처럼 ${sm}${josa(sm, '을/를')} 흉내 낸 말을 무엇이라 할까?`,
                 ans, ['의성어', '의태어', '꾸밈말', '높임말'], {
                 hint: `‘${x.m}’은(는) 귀로 듣는 걸까, 눈으로 보는 걸까? 그걸 정하면 의성어인지 의태어인지 알 수 있어!`,
                 principle: `<b>의성어</b>는 소리 흉내(멍멍·짹짹), <b>의태어</b>는 모양 흉내(깡충깡충·살금살금)!`,
-                solution: `${x.m} = ${x.kind === 'sound' ? '소리' : '모양'} 흉내 → <b>${ans}</b>` });
+                solution: `${x.m} = ${sm} 흉내 → <b>${ans}</b>` });
         }
     } else {
         const x = pick(WORDDEF);
@@ -371,8 +374,9 @@ function tier4() {
             const target = pick(['이름', '움직임', '성질·상태']);
             const ans = pick(POS.filter(p => p.t === target)).w;
             const dpool = POS.filter(p => p.t !== target).map(p => p.w);
+            const tdesc = target === '이름' ? '사물·사람의 이름' : target === '움직임' ? '움직임·행동(~다)' : '성질이나 상태(어떠하다)';
             return mcq('sent', `다음 중 <b>${POS_LABEL[target]}</b>은?`, ans, sampleN(dpool, 3), {
-                hint: `${target === '이름' ? '사물·사람의 이름' : target === '움직임' ? '움직임·행동(~다)' : '성질이나 상태(어떠하다)'}를 나타내는 말을 찾아!`,
+                hint: `${tdesc}${josa(tdesc, '을/를')} 나타내는 말을 찾아!`,
                 principle: `<b>이름을 나타내는 말</b>(학교·친구) · <b>움직임을 나타내는 말</b>(달리다·먹다) · <b>성질·상태를 나타내는 말</b>(예쁘다·크다)`,
                 solution: `${POS_LABEL[target]} → <b>${ans}</b>` });
         } else {

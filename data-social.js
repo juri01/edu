@@ -15,6 +15,8 @@ const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.f
 const fmtAns = v => v;
 const hasJong = n => { const c = n.charCodeAt(n.length - 1); return c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 !== 0; };
 const ga = n => hasJong(n) ? '이' : '가';
+// 받침 여부로 조사 자동 선택 — josa(w,'을/를'|'은/는'|'이/가') (받침 있으면 앞 형태)
+const josa = (w, pair) => { const p = pair.split('/'); return hasJong(w) ? p[0] : p[1]; };
 
 // ════ 사냥터 = 난이도 tier (engine 계약: name,bg,hits,lv,tier,pool) — 4게임 비중복 포켓몬 ════
 // 단원 모델(P2, 2026-06-22): 지역 = 4학년 사회 단원. semester(학기)로 2단 맵. 난이도는 단원 내(diffMax) — gen=genTopic(주제, diff).
@@ -162,9 +164,9 @@ const GEN = {
   ],
   2: [
     () => { const x = pick(KOR.mapTerms); return { q: `다음 설명에 알맞은 것은?<br>"${x.d}"`, choices: mc5(x.t, KOR.mapTerms.map(o => o.t)), expl: `${x.t}: ${x.d}.`, cat: 'map-요소' }; },
-    () => { const x = pick(KOR.govRoles); return { q: `<b>${x.r}</b> 일을 하는 공공기관은?`, choices: mc5(x.k, KOR.govRoles.map(o => o.k)), expl: `${x.k}는 ${x.r} 일을 해요.`, cat: 'gov-기관' }; },
-    () => { const x = pick(KOR.govRoles); return { q: `<b>${x.k}</b>에서 하는 일로 알맞은 것은?`, choices: mc5(x.r + ' 일', KOR.govRoles.map(o => o.r + ' 일')), expl: `${x.k}는 ${x.r} 일을 해요.`, cat: 'gov-기관' }; },
-    () => { const x = pick(KOR.govScenarios); const role = (KOR.govRoles.find(o => o.k === x.k) || {}).r; return { q: `${x.s}<br>이럴 때 <b>도움을 받을 수 있는 곳</b>은 어디일까요?`, choices: mc5(x.k, KOR.govRoles.map(o => o.k)), expl: `${x.k}에 가면 돼요. ${x.k}는 ${role} 일을 해요.`, cat: 'gov-기관', hint: '이런 상황에서 도움을 주는 일을 맡은 공공기관이 어디일지 생각해 봐요.' }; }
+    () => { const x = pick(KOR.govRoles); return { q: `<b>${x.r}</b> 일을 하는 공공기관은?`, choices: mc5(x.k, KOR.govRoles.map(o => o.k)), expl: `${x.k}${josa(x.k, '은/는')} ${x.r} 일을 해요.`, cat: 'gov-기관' }; },
+    () => { const x = pick(KOR.govRoles); return { q: `<b>${x.k}</b>에서 하는 일로 알맞은 것은?`, choices: mc5(x.r + ' 일', KOR.govRoles.map(o => o.r + ' 일')), expl: `${x.k}${josa(x.k, '은/는')} ${x.r} 일을 해요.`, cat: 'gov-기관' }; },
+    () => { const x = pick(KOR.govScenarios); const role = (KOR.govRoles.find(o => o.k === x.k) || {}).r; return { q: `${x.s}<br>이럴 때 <b>도움을 받을 수 있는 곳</b>은 어디일까요?`, choices: mc5(x.k, KOR.govRoles.map(o => o.k)), expl: `${x.k}에 가면 돼요. ${x.k}${josa(x.k, '은/는')} ${role} 일을 해요.`, cat: 'gov-기관', hint: '이런 상황에서 도움을 주는 일을 맡은 공공기관이 어디일지 생각해 봐요.' }; }
   ],
   3: [
     () => { const g = pick(KOR.gwangyeoksiName); return { q: '다음 중 <b>광역시</b>인 도시는 어느 것일까요?', choices: mc5(g, KOR.doSiName), expl: `${g}은(는) 광역시예요. 광역시는 부산·대구·인천·광주·대전·울산 6곳이에요.`, cat: 'map-위치', hint: '우리나라 광역시는 6곳뿐이에요. 보기 중에서 광역시에 해당하는 큰 도시를 떠올려 봐요.' }; },

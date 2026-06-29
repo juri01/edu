@@ -455,6 +455,11 @@ for (const g of GAMES) {
         if (['lineRead','quadPerp','fracIdea'].indexOf(q.cat) >= 0 && Array.isArray(q.choices) && q.choices.length < 3)
           leak(who+' '+q.cat+' 2지선다(<3) — 50% 찍기 가능, 오개념 보기 추가 필요');
       }
+      // 4M1: josa() 조사 헬퍼 단위테스트 (받침 유무로 을/를·은/는·이/가 자동 선택)
+      if (typeof josa === 'function') {
+        var __jt=[['모양','을/를','을'],['소리','을/를','를'],['곰','은/는','은'],['나비','은/는','는'],['학생','이/가','이'],['바나나','이/가','가']];
+        for (var ji=0; ji<__jt.length; ji++){ var jr=josa(__jt[ji][0],__jt[ji][1]); if(jr!==__jt[ji][2]) bad('josa 단위테스트 실패: josa("'+__jt[ji][0]+'","'+__jt[ji][1]+'")="'+jr+'" (기대 "'+__jt[ji][2]+'")'); }
+      }
       if (typeof genQuestion === 'function') {
         for (var n=0;n<2000;n++){
           // roll은 genQuestion이 0~1 분수로 비교(<0.4 등)하므로 분수로 넘긴다.
@@ -634,6 +639,28 @@ for (const g of GAMES) {
     if (!rec) add('WARN', 'factcheck', `${g.key}: 검수 기록 없음 — §5-2 사실 검수 후 'node verify.mjs --bless'`);
     else if (rec.sha !== cur[g.key]) add('WARN', 'factcheck', `${g.key}: 콘텐츠가 검수(${rec.verifiedAt}) 이후 변경됨 — 재검수 후 'node verify.mjs --bless'`);
     else if (!QUIET) add('OK', 'factcheck', `${g.key}: 사실 검수 최신 (${rec.verifiedAt})`);
+  }
+}
+
+// ═══════════════════════════════════════════════════════════
+// 검사 8: 조사 일치 불변식 (FAIL — 4M1) — 명사 보간 뒤 맨 단일 조사 금지(josa() 채널 강제)
+//   ${멤버접근·인덱스·한글리터럴 식} 바로 뒤에 맨 조사(를/을/는/은/이/가)가 붙으면 받침에 따라
+//   비문 가능(모양를·곰는·도서관는…). 숫자 bare-id(${b}은)는 '명사-ish' 아니라 비대상 → 오탐 0.
+//   이중형 을(를)·josa(...) 채널은 비대상(맨 조사 아님). 위반 시 FAIL → josa()로 고쳐야 함.
+// ═══════════════════════════════════════════════════════════
+{
+  const PARTICLE = /\$\{([^{}]*)\}(를|을|는|은|이|가)(?![가-힣(])/g;
+  // 명사-ish = 멤버접근(.) · 인덱스([) · 한글 문자열 리터럴(따옴표+한글) 포함 (숫자/수식 bare-id 제외)
+  const nounish = e => !/\(/.test(e) && (/[.[]/.test(e) || /['"‘’][가-힣]/.test(e));
+  for (const g of GAMES) {
+    let src; try { src = readFileSync(join(ROOT, `data-${g.key}.js`), 'utf8'); } catch { continue; }
+    const hits = []; let m;
+    while ((m = PARTICLE.exec(src)) !== null) {
+      if (!nounish(m[1])) continue;
+      hits.push(`L${src.slice(0, m.index).split('\n').length} \${${m[1].trim()}}${m[2]}`);
+    }
+    if (hits.length) add('FAIL', 'josa', `${g.key}: 명사+맨조사 ${hits.length}건 — josa()로 (${hits.slice(0, 6).join(' · ')}${hits.length > 6 ? ' …' : ''})`);
+    else if (!QUIET) add('OK', 'josa', `${g.key}: 명사 보간 조사 일치 ✅`);
   }
 }
 
