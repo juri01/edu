@@ -426,6 +426,12 @@ for (const g of GAMES) {
         // 차원6(B2): 노래 듣기 문항(cat='song')의 힌트가 정답 낱말을 노출하면(한국어 가사 번역에 정답어 포함 등) 듣기 없이 풀림 → 힌트엔 정답어 금지(solution엔 허용).
         if (q.cat==='song' && q.answer!=null && q.hint && noTag(String(q.hint)).indexOf(String(q.answer))>=0)
           leak(who+" song 힌트가 정답 낱말('"+q.answer+"') 노출 — 듣기 무력화(§9⑥)");
+        // 차원6(4A5): 'X의 반대 방위' 문항은 X 자신이 보기에 있으면 안 됨 — 무의미 자기 distractor로 소거 단축.
+        if (Array.isArray(q.choices)){
+          var __rev=noTag(String(q.text||'')+' '+String(q.q||'')).match(/([가-힣]+)의\\s*반대\\s*방위/);
+          if (__rev && q.choices.map(function(c){return noTag(String(c));}).indexOf(__rev[1])>=0)
+            leak(who+" '"+__rev[1]+"의 반대 방위' 보기에 '"+__rev[1]+"' 자신 포함 — 자기 distractor 소거(§9⑥)");
+        }
         // 차원9·6(4M2): MC 힌트가 '첫글자+글자수'를 인코딩하면 보기 소거로 정답 특정 → 입력형(spell)에만 허용, MC는 의미/그림/파닉스 단서로. (FAIL)
         if (q.type==='mc' && q.hint && /시작하[^]{0,8}\\d+\\s*글자/.test(noTag(String(q.hint))))
           bad(who+" MC 힌트가 '첫글자+글자수' 노출 — 소거 정답특정(§9⑨): "+noTag(String(q.hint)).slice(0,28));

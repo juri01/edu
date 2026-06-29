@@ -160,7 +160,7 @@ const PRINCIPLES = {
 // ════ 난이도 tier별 생성기 (지역특화 = 한국 전국 기준 랜덤) — choices[0]이 정답(출제 시 셔플), cat=topic-subtopic ════
 const GEN = {
   1: [
-    () => { const [a, b] = pick(KOR.directions); return { q: `<b>${a}</b>의 반대 방위는 무엇일까요?`, choices: mc5(b, KOR.directions.map(d => d[0])), expl: `${a}의 반대는 ${b}이에요. (동↔서, 남↔북, 북동↔남서, 북서↔남동)`, cat: 'map-방위' }; }
+    () => { const [a, b] = pick(KOR.directions); return { q: `<b>${a}</b>의 반대 방위는 무엇일까요?`, choices: mc5(b, KOR.directions.map(d => d[0]).filter(x => x !== a)), expl: `${a}의 반대는 ${b}이에요. (동↔서, 남↔북, 북동↔남서, 북서↔남동)`, cat: 'map-방위' }; }
   ],
   2: [
     () => { const x = pick(KOR.mapTerms); return { q: `다음 설명에 알맞은 것은?<br>"${x.d}"`, choices: mc5(x.t, KOR.mapTerms.map(o => o.t)), expl: `${x.t}: ${x.d}.`, cat: 'map-요소' }; },
