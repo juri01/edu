@@ -576,6 +576,9 @@ for (const g of GAMES) {
         // 차원4(B5): 기상청은 중앙 행정기관이라 '우리 지역 공공기관'([4사]) 풀(govRoles)에 없어야 함 — 방문해 도움받는 지역 기관 틀과 어긋남.
         if (typeof KOR!=='undefined' && Array.isArray(KOR.govRoles) && KOR.govRoles.some(function(o){ return o && o.k==='기상청'; }))
           leak('govRoles(지역 공공기관 풀)에 기상청 포함 — 중앙기관이라 지역 기관 아님(차원4)');
+        // 차원4(4B1): ECON 은행이 [4사07-02] '교류·상호의존'을 커버해야 함 — econ-교류 문항 누락 시 성취기준 공백.
+        if (typeof ECON !== 'undefined' && Array.isArray(ECON) && !ECON.some(function(e){ return e && e.prod && e.prod().cat==='econ-교류'; }))
+          bad('ECON에 econ-교류(교류·상호의존) 문항 없음 — [4사07-02] 커버 누락(4B1)');
         // 차원3(B6): 도시 방위 비교(cityDir)는 단일 축(남북/동서)이 분명한 쌍만 — 부산↔인천은 남/동 성분이 비슷한 대각선이라 정답 모호(보기에 남·동 공존). 데이터 직접 검사.
         if (typeof KOR!=='undefined' && Array.isArray(KOR.cityDir))
           for (var cd=0; cd<KOR.cityDir.length; cd++){ var pr=KOR.cityDir[cd];
