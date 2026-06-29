@@ -430,6 +430,9 @@ for (const g of GAMES) {
         // 차원9(A1): '광역시인 도시?' 보기는 어미 없는 맨 도시명(D2)이라 '이름 끝이 광역시' 식 어미 안내는 막다른 길.
         if (q.cat==='map-위치' && /광역시[^]*?인 도시/.test(noTag(String(q.text||'')+String(q.q||''))) && /이름 끝이/.test(noTag(String(q.hint||''))))
           leak(who+" '광역시인 도시' 힌트가 어미('이름 끝이') 안내인데 보기엔 '광역시' 어미 없음 — 막다른 길(§9⑨)");
+        // 차원6(A5): '각도기 없이 어림' 문항은 눈금·도수 없는 그림(bareAngleSVG)이어야 함 — angleSVG(눈금 라벨 <text>)면 읽어서 풀려 어림 무력화.
+        if (q.cat==='angle' && /각도기 없이[^]*어림/.test(noTag(String(q.text||''))) && /<text/.test(String(q.svg||'')))
+          leak(who+' 각도 어림 문항이 눈금 있는 각도기(angleSVG) 사용 — 읽어서 풂(§9⑥)');
         // 차원6(C6): 두 각 크기 비교는 '그림'으로 판단 — 본문·보기에 도수(°)나 숫자를 노출하면 큰수 고르기로 환원.
         if (q.cat==='angle' && /더 큰 각/.test(noTag(String(q.text||'')))){
           if (/\d+\s*°/.test(noTag(String(q.text||'')))) leak(who+' 각 비교 본문에 도수(°) 노출 — 큰수 고르기로 환원(§9⑥)');
