@@ -406,7 +406,7 @@ function genQuestion(tier, roll) {
             const t = pick(targets);
             const ang = t + pick([-8, -6, -5, 5, 6, 8]); // 실제 각은 t에서 살짝 어긋남 → 가장 가까운 30° 배수가 유일하게 t (불명확 없음)
             const others = shuffle(targets.filter(v => v !== t)).slice(0, 3);
-            return { type: 'mc', cat: 'angle', svg: angleSVG(ang),
+            return { type: 'mc', cat: 'angle', svg: bareAngleSVG(ang),
                      text: `각도기 없이 <b>어림</b>해 보자! 이 각은 약 몇 도에 가장 가까울까?`,
                      answer: `약 ${t}°`,
                      choices: shuffle([`약 ${t}°`, ...others.map(v => `약 ${v}°`)]),
