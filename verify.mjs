@@ -419,6 +419,9 @@ for (const g of GAMES) {
         // 차원9(C4): '광역시인 도시는?'(map-위치) 힌트가 광역시 6곳을 호명하면 정답 노출 — 템플릿별 힌트(item.hint)로 우회해야 함(cat 공용 힌트 빗나감 방지).
         if (q.cat==='map-위치' && /광역시[^]*?인 도시/.test(noTag(String(q.text||'')+String(q.q||''))) && /부산|대구|인천|광주|대전|울산/.test(noTag(String(q.hint||''))))
           leak(who+" map-위치 '광역시인 도시' 힌트가 광역시 이름 호명 — 정답 노출(§9⑨)");
+        // 차원9(A1): '광역시인 도시?' 보기는 어미 없는 맨 도시명(D2)이라 '이름 끝이 광역시' 식 어미 안내는 막다른 길.
+        if (q.cat==='map-위치' && /광역시[^]*?인 도시/.test(noTag(String(q.text||'')+String(q.q||''))) && /이름 끝이/.test(noTag(String(q.hint||''))))
+          leak(who+" '광역시인 도시' 힌트가 어미('이름 끝이') 안내인데 보기엔 '광역시' 어미 없음 — 막다른 길(§9⑨)");
         // 차원6(C6): 두 각 크기 비교는 '그림'으로 판단 — 본문·보기에 도수(°)나 숫자를 노출하면 큰수 고르기로 환원.
         if (q.cat==='angle' && /더 큰 각/.test(noTag(String(q.text||'')))){
           if (/\d+\s*°/.test(noTag(String(q.text||'')))) leak(who+' 각 비교 본문에 도수(°) 노출 — 큰수 고르기로 환원(§9⑥)');
