@@ -961,8 +961,8 @@ function genTri(diff) {
     if (d === 1) {
         // 변에 따른 분류 (MC)
         if (Math.random() < 0.5)
-            return { type: 'mc', cat: 'triSide', text: `세 변의 길이가 <b>모두 같은</b> 삼각형은?`, answer: '정삼각형', choices: shuffle(['정삼각형', '이등변삼각형', '직각삼각형']),
-                hint: `세 변이 다 같으면 가장 반듯한 삼각형이야.`, principle: `<b>정삼각형</b>은 세 변의 길이가 모두 같아(그래서 세 각도 모두 60°)! 두 변만 같으면 이등변삼각형이야.` };
+            return { type: 'mc', cat: 'triSide', text: `세 변의 길이가 <b>모두 같은</b> 삼각형은?`, answer: '정삼각형', choices: shuffle(['정삼각형', '직각삼각형', '둔각삼각형']),
+                hint: `세 변이 다 같으면 가장 반듯한 삼각형이야.`, principle: `<b>정삼각형</b>은 세 변의 길이가 모두 같아(그래서 세 각도 모두 60°)! 두 변이 같으면 이등변삼각형인데, 정삼각형은 세 변이 다 같으니 이등변삼각형이기도 해.` };
         return { type: 'mc', cat: 'triSide', text: `<b>두 변</b>의 길이가 같은 삼각형을 무엇이라고 할까?`, answer: '이등변삼각형', choices: shuffle(['이등변삼각형', '정삼각형', '둔각삼각형']),
             hint: `'이등변' = 길이가 같은 변이 둘!`, principle: `<b>이등변삼각형</b>은 두 변의 길이가 같아! 길이가 같은 두 변이 마주 보는 <b>두 밑각도 서로 같아</b>.` };
     }
