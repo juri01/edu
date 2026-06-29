@@ -457,7 +457,7 @@ function genQuestion(tier, roll) {
             return { type: 'mc', cat: 'vocab', word: w.en,
                      text: `${w.e} '<b>${w.ko}</b>'를 영어로 하면?`,
                      answer: w.en, choices: shuffle([w.en, ...pickOthers(WORDS, w, 3, 'en')]),
-                     hint: `'${w.en[0]}'로 시작하는 ${w.en.length}글자야!`,
+                     hint: `${w.e} 그림을 떠올리고 또박또박 소리 내 읽어 봐!`,
                      principle: `단어는 <b>그림과 묶어서</b> 외우면 오래 남아! ${w.e} 하면 바로 <b>${w.en}</b>이 떠오르게 연습하자.`,
                      solution: `${w.ko} = <b>${w.en}</b> (${spellOut(w.en)})` };
         } else if (r1 < 0.7) {
