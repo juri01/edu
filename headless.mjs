@@ -696,7 +696,7 @@ function runSubject(key) {
     let mulOK = true, angOK = true;
     for (let d = 1; d <= 5; d++) for (let i = 0; i < 30; i++) {
       const qm = ctx.genMul(d); if (!qm || !arith.has(qm.cat)) mulOK = false;
-      const qa = ctx.genAngle(d); if (!qa || qa.cat !== 'angle') angOK = false;
+      const qa = ctx.genAngle(d); if (!qa || qa.cat.indexOf('angle') !== 0) angOK = false; // 4B2: 각도 하위 cat(angleRead/Class/…)
     }
     ok(mulOK, 'P1-4a: genMul은 산술 단원(곱셈·나눗셈, 각도 아님)만 출제');
     ok(angOK, 'P1-4a: genAngle은 각도 단원만 출제');
