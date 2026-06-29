@@ -59,6 +59,8 @@ const fmtAns = v => isNaN(Number(v)) ? v : fmt(Number(v)); // '예각' 같은 �
 // 한글 받침 여부로 주격 조사(이/가) 자동 선택
 const hasJong = name => { const c = name.charCodeAt(name.length - 1); return c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 !== 0; };
 const ga = name => hasJong(name) ? '이' : '가';
+// 받침 여부로 조사 자동 선택 — josa(w,'을/를'|'은/는'|'이/가') (받침 있으면 앞 형태)
+const josa = (w, pair) => { const p = pair.split('/'); return hasJong(w) ? p[0] : p[1]; };
 
 // ════ 듣기 (브라우저 내장 음성) ════
 function speak(text) {
@@ -463,7 +465,7 @@ function genQuestion(tier, roll) {
                      text: `'<b>${w.en}</b>'의 뜻은 무엇일까?`,
                      answer: w.ko, choices: shuffle([w.ko, ...pickOthers(WORDS, w, 3, 'ko')]),
                      hint: `${w.e} 이 그림을 떠올려 봐!`,
-                     principle: `단어는 <b>그림과 묶어</b> 천천히 소리 내 읽으며 외우자! ${PHON_SAFE.has(w.en) ? `${w.en}는 '${w.en[0]}' 소리로 시작해.` : `${w.e} 그림을 떠올리면 더 오래 남아.`}`,
+                     principle: `단어는 <b>그림과 묶어</b> 천천히 소리 내 읽으며 외우자! ${PHON_SAFE.has(w.en) ? `${w.en}${josa(w.en, '은/는')} '${w.en[0]}' 소리로 시작해.` : `${w.e} 그림을 떠올리면 더 오래 남아.`}`,
                      solution: `<b>${w.en}</b> = ${w.ko} ${w.e}` };
         } else {
             return { type: 'mc', cat: 'listen', tts: w.en, word: w.en,
