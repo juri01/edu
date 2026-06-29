@@ -424,6 +424,19 @@ for (const g of GAMES) {
         // 차원6(B2): 노래 듣기 문항(cat='song')의 힌트가 정답 낱말을 노출하면(한국어 가사 번역에 정답어 포함 등) 듣기 없이 풀림 → 힌트엔 정답어 금지(solution엔 허용).
         if (q.cat==='song' && q.answer!=null && q.hint && noTag(String(q.hint)).indexOf(String(q.answer))>=0)
           leak(who+" song 힌트가 정답 낱말('"+q.answer+"') 노출 — 듣기 무력화(§9⑥)");
+        // 차원9·6(4M2): MC 힌트가 '첫글자+글자수'를 인코딩하면 보기 소거로 정답 특정 → 입력형(spell)에만 허용, MC는 의미/그림/파닉스 단서로. (FAIL)
+        if (q.type==='mc' && q.hint && /시작하[^]{0,8}\\d+\\s*글자/.test(noTag(String(q.hint))))
+          bad(who+" MC 힌트가 '첫글자+글자수' 노출 — 소거 정답특정(§9⑨): "+noTag(String(q.hint)).slice(0,28));
+        // 차원9(4M2): 힌트가 정답을 그대로 노출하면 §9⑨ 위반 — 텍스트 정답만(숫자=계산단서·write=서술 제외).
+        //   MC는 보기 나열 힌트가 정상이므로 '정답만 호명(다른 보기는 미언급)'일 때만 누출로 판정(의성어/의태어 동시언급은 정상).
+        if (q.hint && q.answer!=null && q.type!=='write' && String(q.answer).length>=2 && !/^[\\d.,/\\s+×÷-]+$/.test(String(q.answer))){
+          var __h=noTag(String(q.hint)), __ans=noTag(String(q.answer));
+          if (__h.indexOf(__ans)>=0){
+            var __single=true;
+            if (Array.isArray(q.choices)) for (var oc=0; oc<q.choices.length; oc++){ var __o=noTag(String(q.choices[oc])); if(__o!==__ans && __o.length>=2 && __h.indexOf(__o)>=0){ __single=false; break; } }
+            if (__single) bad(who+" 힌트가 정답('"+q.answer+"') 노출"+(Array.isArray(q.choices)?"(다른 보기 미언급)":"")+" — §9⑨");
+          }
+        }
         // 차원9(C4): '광역시인 도시는?'(map-위치) 힌트가 광역시 6곳을 호명하면 정답 노출 — 템플릿별 힌트(item.hint)로 우회해야 함(cat 공용 힌트 빗나감 방지).
         if (q.cat==='map-위치' && /광역시[^]*?인 도시/.test(noTag(String(q.text||'')+String(q.q||''))) && /부산|대구|인천|광주|대전|울산/.test(noTag(String(q.hint||''))))
           leak(who+" map-위치 '광역시인 도시' 힌트가 광역시 이름 호명 — 정답 노출(§9⑨)");
