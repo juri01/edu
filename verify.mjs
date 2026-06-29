@@ -430,6 +430,9 @@ for (const g of GAMES) {
         // 차원9(A1): '광역시인 도시?' 보기는 어미 없는 맨 도시명(D2)이라 '이름 끝이 광역시' 식 어미 안내는 막다른 길.
         if (q.cat==='map-위치' && /광역시[^]*?인 도시/.test(noTag(String(q.text||'')+String(q.q||''))) && /이름 끝이/.test(noTag(String(q.hint||''))))
           leak(who+" '광역시인 도시' 힌트가 어미('이름 끝이') 안내인데 보기엔 '광역시' 어미 없음 — 막다른 길(§9⑨)");
+        // 차원6(B4): '특별시인 도시?' 보기도 맨 도시명이어야 함 — 어미('특별시/광역시/도')가 있으면 어미로 소거(광역시 문항 D2와 대칭).
+        if (q.cat==='map-위치' && /특별시[^]*?인 도시|특별시는 어디/.test(noTag(String(q.text||'')+String(q.q||''))) && Array.isArray(q.choices))
+          for (var spk=0; spk<q.choices.length; spk++) if (/(특별시|광역시|특별자치|도$)/.test(String(q.choices[spk]))) { leak(who+" 특별시 문항 보기에 어미 노출('"+q.choices[spk]+"') — 어미로 소거(§9⑥)"); break; }
         // 차원6(A5): '각도기 없이 어림' 문항은 눈금·도수 없는 그림(bareAngleSVG)이어야 함 — angleSVG(눈금 라벨 <text>)면 읽어서 풀려 어림 무력화.
         if (q.cat==='angle' && /각도기 없이[^]*어림/.test(noTag(String(q.text||''))) && /<text/.test(String(q.svg||'')))
           leak(who+' 각도 어림 문항이 눈금 있는 각도기(angleSVG) 사용 — 읽어서 풂(§9⑥)');
