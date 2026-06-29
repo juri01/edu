@@ -334,7 +334,7 @@ function genAlphabet() {
         return { type: 'mc', cat: 'alpha', tts: up,
             text: `&#x1F50A; 잘 듣고, 들리는 <b>알파벳</b>을 골라 봐!`,
             answer: up, choices: shuffle([up, ...otherCaps(up, 3)]),
-            hint: `대문자/소문자 짝은 ${up}/${low}야.`,
+            hint: `🔊 버튼으로 다시 듣고, 들리는 글자 이름을 또박또박 따라 해 봐!`,
             principle: `알파벳 <b>이름 소리</b>를 듣고 글자를 찾는 연습! 🔊 버튼으로 다시 들어도 돼.`,
             solution: `들린 알파벳: <b>${up}</b> (${low})` };
     } else if (r < 0.8) {

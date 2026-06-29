@@ -402,6 +402,9 @@ for (const g of GAMES) {
           var __snd=[q.hint,q.principle].concat(Array.isArray(q.steps)?q.steps.map(function(s){return s&&s.hint;}):[]).filter(Boolean).join(' || ');
           if (new RegExp("'"+__fl+"'\\s*소리").test(__snd)) leak(who+" 비안전 단어('"+q.word+"') 힌트가 '"+__fl+"' 소리로 단정 — 틀린 파닉스(§9③·⑨)");
         }
+        // 차원9(A3): 알파벳 듣고 고르기(tts) 문항 힌트가 정답 글자를 노출하면 듣기 평가 무력화 — 소리 단서만.
+        if (q.cat==='alpha' && q.tts && q.answer!=null && q.hint && noTag(String(q.hint)).indexOf(String(q.answer))>=0)
+          leak(who+" 알파벳 듣기 힌트가 정답 글자('"+q.answer+"') 노출 — 듣기 무력화(§9⑨)");
         // 차원6(A2): 파닉스 정답이 c/k면 보기에 같은 /k/ 소리 글자(c↔k 쌍둥이)가 함께 나오면 안 됨 — 소리로 추론한 아이가 오답을 동음으로 골라 충돌.
         if (q.cat==='phonics' && Array.isArray(q.choices)){
           var __tw={c:'k',k:'c'}[String(q.answer)];
