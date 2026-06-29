@@ -386,7 +386,7 @@ function genQuestion(tier, roll) {
         if (r5 < 0.17) {
             // 각도기에서 각도 읽기 (눈금과 일치하도록 10° 단위로만 출제)
             const ang = ri(1, 17) * 10;
-            return { type: 'input', cat: 'angle', svg: angleSVG(ang),
+            return { type: 'input', cat: 'angleRead', svg: angleSVG(ang),
                      text: `각도기 위 <b style="color:#1565c0;">파란 변</b>이 가리키는 각도는 몇 도(°)일까?`,
                      answer: String(ang), placeholder: '각도(°)',
                      solution: `밑금(0°)에서 출발해서 눈금을 따라가면 파란 변은 <b>${ang}°</b> 눈금에 닿아 있어!`,
@@ -397,7 +397,7 @@ function genQuestion(tier, roll) {
             const kind = ri(1, 3);
             const ang = kind === 1 ? ri(2, 8) * 10 : kind === 2 ? 90 : ri(10, 17) * 10;
             const answer = kind === 1 ? '예각' : kind === 2 ? '직각' : '둔각';
-            return { type: 'mc', cat: 'angle', svg: angleSVG(ang),
+            return { type: 'mc', cat: 'angleClass', svg: angleSVG(ang),
                      text: `이 각(${ang}°)은 어떤 각일까?`,
                      answer, choices: shuffle(['예각', '직각', '둔각']),
                      hint: `기준은 <b>90°</b>! 이 각이 90°보다 더 벌어졌는지, 덜 벌어졌는지, 딱 맞는지 살펴봐.`,
@@ -408,7 +408,7 @@ function genQuestion(tier, roll) {
             const t = pick(targets);
             const ang = t + pick([-8, -6, -5, 5, 6, 8]); // 실제 각은 t에서 살짝 어긋남 → 가장 가까운 30° 배수가 유일하게 t (불명확 없음)
             const others = shuffle(targets.filter(v => v !== t)).slice(0, 3);
-            return { type: 'mc', cat: 'angle', svg: bareAngleSVG(ang),
+            return { type: 'mc', cat: 'angleEstimate', svg: bareAngleSVG(ang),
                      text: `각도기 없이 <b>어림</b>해 보자! 이 각은 약 몇 도에 가장 가까울까?`,
                      answer: `약 ${t}°`,
                      choices: shuffle([`약 ${t}°`, ...others.map(v => `약 ${v}°`)]),
@@ -421,7 +421,7 @@ function genQuestion(tier, roll) {
             const flip = Math.random() < 0.5;
             const angA = flip ? a1 : a2, angB = flip ? a2 : a1;
             const bigger = angA > angB ? '가' : '나';
-            return { type: 'mc', cat: 'angle',
+            return { type: 'mc', cat: 'angleCompare',
                      svg: `<div style="display:flex; gap:14px; justify-content:center; align-items:flex-end; flex-wrap:wrap;">
                          <div style="text-align:center;">${bareAngleSVG(angA)}<div style="font-weight:800; font-size:1.1em;">가</div></div>
                          <div style="text-align:center;">${bareAngleSVG(angB)}<div style="font-weight:800; font-size:1.1em;">나</div></div></div>`,
@@ -437,7 +437,7 @@ function genQuestion(tier, roll) {
             const isSum = Math.random() < 0.5;
             const big = Math.max(x, y), sm = Math.min(x, y);
             const ans = isSum ? x + y : big - sm;
-            return { type: 'input', cat: 'angle',
+            return { type: 'input', cat: 'angleSum',
                      text: isSum ? `${x}° + ${y}° = 몇 도일까?` : `${big}° - ${sm}° = 몇 도일까?`,
                      answer: String(ans), placeholder: '각도(°)',
                      solution: isSum ? `${x} + ${y} = <b>${ans}</b> → ${ans}°` : `${big} − ${sm} = <b>${ans}</b> → ${ans}°`,
@@ -447,7 +447,7 @@ function genQuestion(tier, roll) {
             // 삼각형 세 각의 합 = 180°
             const x = ri(25, 85), y = ri(25, Math.min(85, 150 - x));
             const ans = 180 - x - y;
-            return { type: 'input', cat: 'angle',
+            return { type: 'input', cat: 'angleTriSum',
                      text: `삼각형의 두 각이 <b>${x}°</b>와 <b>${y}°</b>일 때, 나머지 한 각은 몇 도일까?`,
                      answer: String(ans), placeholder: '각도(°)',
                      steps: [
@@ -1434,7 +1434,7 @@ for (const k in BRIEFINGS) BRIEFINGS[k] = fracHtml(BRIEFINGS[k]);
 function openSchool() {
     // 방금 틀린 문제 유형에 맞는 워크시트로 (큰 수면 1단원, 각도면 2단원, 그 외는 3단원)
     const cat = game.currentQ && game.currentQ.cat;
-    const file = cat === 'angle' ? 'math-4-1-unit2-angle.html'
+    const file = (cat && cat.indexOf('angle') === 0) ? 'math-4-1-unit2-angle.html'
         : (cat && cat.indexOf('num') === 0) ? 'math-4-1-unit1-large-numbers.html'
         : 'math-4-1-unit3-mult-div.html';
     window.open(file, '_blank');
@@ -1661,7 +1661,12 @@ const CATS = [
     ['divAdv',    '몫과 나머지', '➗ 곱셈·나눗셈 골짜기'],
     ['inverse',   '역산·검산',   '➗ 곱셈·나눗셈 골짜기'],
     ['word',      '문장제',      '➗ 곱셈·나눗셈 골짜기'],
-    ['angle',     '각도',        '📐 각도 도장']
+    ['angleRead',     '각도 읽기',      '📐 각도 도장'],
+    ['angleClass',    '예각·직각·둔각', '📐 각도 도장'],
+    ['angleEstimate', '각도 어림',      '📐 각도 도장'],
+    ['angleCompare',  '각도 비교',      '📐 각도 도장'],
+    ['angleSum',      '각도 합과 차',   '📐 각도 도장'],
+    ['angleTriSum',   '삼각형 내각합',  '📐 각도 도장']
 ];
 
 

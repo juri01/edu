@@ -390,7 +390,7 @@ for (const g of GAMES) {
         if (Array.isArray(q.steps)) for (var sj=0; sj<q.steps.length; sj++) chkLong(q.steps[sj].text||'', who+' step'+sj);
         chkMag(q.answer, q.choices, who);
         // 차원9: 예각/직각/둔각 분류 힌트가 대소 결과(90°보다 작아/커)를 노출하면 정답 확정 → 비교 행위만 유도해야 함
-        if (q.type==='mc' && q.cat==='angle' && /^(예각|직각|둔각)$/.test(String(q.answer)) && /(작아|커|크지도)/.test(String(q.hint||'')))
+        if (q.type==='mc' && q.cat==='angleClass' && /^(예각|직각|둔각)$/.test(String(q.answer)) && /(작아|커|크지도)/.test(String(q.hint||'')))
           leak(who+' 각분류 힌트가 대소 결과 노출(정답 확정): "'+String(q.hint).slice(0,30)+'…"');
         // 차원9(A6): 스펠 문항·단계의 힌트가 정답 철자 전체를 노출하면 쓰기 연습 무력화 (cat='spell' 범위 — 영어만 해당)
         if (q.cat==='spell'){
@@ -455,10 +455,10 @@ for (const g of GAMES) {
         if (q.cat==='map-위치' && /특별시[^]*?인 도시|특별시는 어디/.test(noTag(String(q.text||'')+String(q.q||''))) && Array.isArray(q.choices))
           for (var spk=0; spk<q.choices.length; spk++) if (/(특별시|광역시|특별자치|도$)/.test(String(q.choices[spk]))) { leak(who+" 특별시 문항 보기에 어미 노출('"+q.choices[spk]+"') — 어미로 소거(§9⑥)"); break; }
         // 차원6(A5): '각도기 없이 어림' 문항은 눈금·도수 없는 그림(bareAngleSVG)이어야 함 — angleSVG(눈금 라벨 <text>)면 읽어서 풀려 어림 무력화.
-        if (q.cat==='angle' && /각도기 없이[^]*어림/.test(noTag(String(q.text||''))) && /<text/.test(String(q.svg||'')))
+        if (q.cat==='angleEstimate' && /각도기 없이[^]*어림/.test(noTag(String(q.text||''))) && /<text/.test(String(q.svg||'')))
           leak(who+' 각도 어림 문항이 눈금 있는 각도기(angleSVG) 사용 — 읽어서 풂(§9⑥)');
         // 차원6(C6): 두 각 크기 비교는 '그림'으로 판단 — 본문·보기에 도수(°)나 숫자를 노출하면 큰수 고르기로 환원.
-        if (q.cat==='angle' && /더 큰 각/.test(noTag(String(q.text||'')))){
+        if (q.cat==='angleCompare' && /더 큰 각/.test(noTag(String(q.text||'')))){
           if (/\d+\s*°/.test(noTag(String(q.text||'')))) leak(who+' 각 비교 본문에 도수(°) 노출 — 큰수 고르기로 환원(§9⑥)');
           if (Array.isArray(q.choices)) for (var ac=0; ac<q.choices.length; ac++) if (/\d/.test(String(q.choices[ac]))) { leak(who+' 각 비교 보기에 숫자 노출 — 그림 판단 무력화(§9⑥)'); break; }
         }
@@ -607,6 +607,12 @@ for (const g of GAMES) {
         var __reg={}; for (var ci2=0; ci2<CATS.length; ci2++) if (CATS[ci2]) __reg[CATS[ci2][0]]=1;
         // 직접 등록(math: cat=키) 또는 topic 접두('-' 앞, social: topicOf로 매핑)가 CATS에 있으면 커버됨.
         for (var sc in __CATSEEN__) if (!__reg[sc] && !__reg[String(sc).split('-')[0]]) bad("cat '"+sc+"'가 CATS 미등록 — 약점 라벨 raw 노출·학습리포트 누락(4A1)");
+        // 4B2: 각도 단원은 6개 하위기능을 세분 cat으로 진단해야 함 — 단일 'angle'로 뭉치면 SRS·약점 정밀도 상실(타 단원 일관성).
+        if (__reg['angleRead']){
+          var __angSub=['angleRead','angleClass','angleEstimate','angleCompare','angleSum','angleTriSum'];
+          for (var asi=0; asi<__angSub.length; asi++) if (!__CATSEEN__[__angSub[asi]]) bad("각도 하위 cat '"+__angSub[asi]+"' 미출제 — 세분화 회귀(4B2)");
+          if (__CATSEEN__['angle']) bad("각도 단일 'angle' cat 잔존 — 세분화 누락(4B2)");
+        }
       }
     })();
   `;
