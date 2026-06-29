@@ -471,6 +471,14 @@ for (const g of GAMES) {
         // 차원6(A4): 이어주는 말(CONNECT) 보기에 '그러나'·'하지만'(둘 다 역접 동의어)이 함께 나오면 동치 소거로 후보 축소.
         if (typeof CONNECT !== 'undefined') for (var cci=0; cci<CONNECT.length; cci++){ var ccd=CONNECT[cci].d||[];
           if (ccd.indexOf('그러나')>=0 && ccd.indexOf('하지만')>=0) leak("CONNECT 보기에 그러나·하지만(역접 동의어) 동시출현 — 동치 소거(§9⑥)"); }
+        // 차원6(B1): 인물 마음(STORY feel) 오답이 전부 정답과 반대 valence면 지문 안 읽고 소거 → 같은 valence 오답 1개 이상 필요(감정 어휘 휴리스틱; 주제/까닭형은 valence 'x'라 제외).
+        if (typeof STORY !== 'undefined'){ var __POS=/기쁘|신나|즐겁|뿌듯|자랑|만족|편안|느긋|배부|행복|상쾌|고맙|고마|감동|들뜨/, __NEG=/후회|막막|무섭|불안|속상|서운|화가|억울|두렵|안타|놀라|지루|심심|따분|답답|귀찮|분하|슬프|걱정|짜증/;
+          var __val=function(s){ return __POS.test(String(s))?'p':__NEG.test(String(s))?'n':'x'; };
+          for (var sti=0; sti<STORY.length; sti++){ var __f=STORY[sti].feel; if(!__f||!Array.isArray(__f.d)) continue;
+            var __av=__val(__f.a); if(__av==='x') continue;
+            var __same=__f.d.some(function(dd){ return __val(dd)===__av; });
+            var __allOpp=__f.d.every(function(dd){ return __val(dd)!=='x' && __val(dd)!==__av; });
+            if(!__same && __allOpp) leak('STORY feel "'+String(__f.q).slice(0,16)+'" 오답이 전부 반대 valence — 안 읽고 소거(§9⑥)'); } }
         // 차원9(B4): 사각형 단원 수직/평행 생성기는 genQuestion 경로 밖(단원 area.gen)이라 따로 표본 실행 — 수직(answer=수직) 해설에 평행 개념('두 직선 사이의 거리')이 섞이면 오개념(거리=0).
         if (typeof genQuad === 'function') for (var qd=0; qd<200; qd++){ var qpq; try{ qpq=genQuad(3); }catch(e){ continue; }
           if (qpq && qpq.cat==='quadPerp' && qpq.answer==='수직' && /두 직선 사이의 거리/.test(noTag(String(qpq.principle||''))))
