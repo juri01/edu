@@ -1,5 +1,5 @@
 // data-social.js — social 과목 데이터 (trio 구조로 재구축, 2026-06-17)
-// 공유 engine.js + engine.css 사용(인라인 CSS 제거). 지역 = 난이도 tier(trio식: grass/cave/dragon/angle/legend = tier 1/2/3/5/4).
+// 공유 engine.js + engine.css 사용(인라인 CSS 제거). 지역 = 4학년 사회 단원(단원 모델 P2, 2026-06-22) — semester로 2단 맵, 난이도는 단원 내(diffMax)·gen=genTopic. (구 'grass/cave/dragon = tier' 모델 폐기 — 아래 사냥터 주석 참조)
 // 문항은 개념 5지선다라 trio의 steps(계산단계)가 없음 → 오답 스캐폴딩은 '보기 좁히기'(startSplit/answerSplit)를 과목 훅으로 유지.
 // 통계·원리카드는 문항의 topic(지도/역사/공공기관)으로 묶음(cat 접두사에서 파생) → 트레이너 카드는 단원별 이해도 유지.
 // 저장 키 프리픽스 social41-. 포켓몬은 4게임과 비중복, PokeAPI 권위 한글명.
