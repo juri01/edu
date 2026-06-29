@@ -465,6 +465,9 @@ for (const g of GAMES) {
         if (typeof APPLY !== 'undefined') for (var ai=0; ai<APPLY.length; ai++){ var ae=APPLY[ai];
           if (ae && ae.a==='우물 안 개구리' && /우물|개구리/.test(noTag(String(ae.q||''))))
             leak("APPLY 상황문이 정답 속담 표면 소재어(우물/개구리) 노출 — 키워드 소거(§9⑥)"); }
+        // 차원6(A4): 이어주는 말(CONNECT) 보기에 '그러나'·'하지만'(둘 다 역접 동의어)이 함께 나오면 동치 소거로 후보 축소.
+        if (typeof CONNECT !== 'undefined') for (var cci=0; cci<CONNECT.length; cci++){ var ccd=CONNECT[cci].d||[];
+          if (ccd.indexOf('그러나')>=0 && ccd.indexOf('하지만')>=0) leak("CONNECT 보기에 그러나·하지만(역접 동의어) 동시출현 — 동치 소거(§9⑥)"); }
         // 차원9(B4): 사각형 단원 수직/평행 생성기는 genQuestion 경로 밖(단원 area.gen)이라 따로 표본 실행 — 수직(answer=수직) 해설에 평행 개념('두 직선 사이의 거리')이 섞이면 오개념(거리=0).
         if (typeof genQuad === 'function') for (var qd=0; qd<200; qd++){ var qpq; try{ qpq=genQuad(3); }catch(e){ continue; }
           if (qpq && qpq.cat==='quadPerp' && qpq.answer==='수직' && /두 직선 사이의 거리/.test(noTag(String(qpq.principle||''))))
