@@ -365,11 +365,14 @@ const PHON_SAFE = new Set(['dog','cat','pig','duck','sun','hand','milk','bag','b
 const PHON = WORDS.filter(w => PHON_SAFE.has(w.en));
 // 소리·모양이 닮은 글자(오개념 기반 오답 보기용): 유성/무성 짝(g↔k·d↔t·b↔p·s↔z·f↔v)·시각 혼동(b/d/p·m/n)
 const LETTER_CONF = { b:'dpv', c:'ksg', d:'btp', e:'aio', f:'vpt', g:'kjd', h:'nb', i:'el', j:'gyz', k:'gcq', l:'irt', m:'nw', n:'mrh', o:'au', p:'bqd', q:'pg', r:'nl', s:'zcx', t:'dpf', u:'vw', v:'fb', w:'vu', x:'ks', y:'ij', z:'sj', a:'eo' };
-// 정답 글자에 대해 ①같은 단어 속 다른 글자(위치 혼동) ②소리·모양 닮은 글자 우선으로 오답 n개
+// 같은 소리를 내는 글자쌍(파닉스 오답에 부적합) — c·k는 둘 다 /k/라 소리로 추론하면 오답이 정답과 동음(cat 첫소리 c·duck 끝소리 k). (A2)
+const SOUND_TWIN = { c: 'k', k: 'c' };
+// 정답 글자에 대해 ①같은 단어 속 다른 글자(위치 혼동) ②소리·모양 닮은 글자 우선으로 오답 n개. 단 정답과 발음 쌍둥이(SOUND_TWIN)는 제외.
 function confuseLetters(ans, word, n) {
+    const twin = SOUND_TWIN[ans];
     const out = [], src = [...new Set([...word.split(''), ...(LETTER_CONF[ans] || '').split('')])];
-    for (const ch of shuffle(src)) if (ch !== ans && !out.includes(ch) && out.length < n) out.push(ch);
-    while (out.length < n) { const ch = pick(A2Z).toLowerCase(); if (ch !== ans && !out.includes(ch)) out.push(ch); }
+    for (const ch of shuffle(src)) if (ch !== ans && ch !== twin && !out.includes(ch) && out.length < n) out.push(ch);
+    while (out.length < n) { const ch = pick(A2Z).toLowerCase(); if (ch !== ans && ch !== twin && !out.includes(ch)) out.push(ch); }
     return out;
 }
 function genPhonics() {

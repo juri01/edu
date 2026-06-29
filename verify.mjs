@@ -402,6 +402,11 @@ for (const g of GAMES) {
           var __snd=[q.hint,q.principle].concat(Array.isArray(q.steps)?q.steps.map(function(s){return s&&s.hint;}):[]).filter(Boolean).join(' || ');
           if (new RegExp("'"+__fl+"'\\s*소리").test(__snd)) leak(who+" 비안전 단어('"+q.word+"') 힌트가 '"+__fl+"' 소리로 단정 — 틀린 파닉스(§9③·⑨)");
         }
+        // 차원6(A2): 파닉스 정답이 c/k면 보기에 같은 /k/ 소리 글자(c↔k 쌍둥이)가 함께 나오면 안 됨 — 소리로 추론한 아이가 오답을 동음으로 골라 충돌.
+        if (q.cat==='phonics' && Array.isArray(q.choices)){
+          var __tw={c:'k',k:'c'}[String(q.answer)];
+          if (__tw && q.choices.map(String).indexOf(__tw)>=0) leak(who+" 파닉스 정답('"+q.answer+"') 보기에 동일 /k/ 소리 글자('"+__tw+"') 동시출현 — 소리 충돌(§9⑥)");
+        }
         // 차원6(C5): 높임말(honor) 문항 보기는 정답과 같은 품사여야 함(명사 높임말끼리/동사 높임말끼리) — 섞이면 품사만으로 소거.
         if (q.cat==='honor' && Array.isArray(q.choices)){
           var _HN={'진지':1,'연세':1,'성함':1,'댁':1,'말씀':1,'생신':1}, _HV={'드시다':1,'주무시다':1,'계시다':1,'편찮으시다':1};
