@@ -309,6 +309,10 @@ function stampCount(subject) {
     const s = stampStore();
     return Array.isArray(s.subs[subject]) ? s.subs[subject].length : 0;
 }
+// 도장 찍은 날짜키 배열(적립 순) + 짧은 표시 — engine.js와 같은 비패딩 형식("2026-6-30").
+function stampDays(subject) { const s = stampStore(); return Array.isArray(s.subs[subject]) ? s.subs[subject] : []; }
+function fmtStampDate(ymd) { const p = String(ymd).split('-'); return p.length >= 3 ? (+p[1]) + '/' + (+p[2]) : String(ymd); }
+function todayKeyRaw() { const d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
 // 과목별 보상 칸. 과목 칸 우선, 없고 구 평면 {list,given}이면 폴백, 아니면 기본값.
 function loadRewards(subject) {
     let r = null;
@@ -357,6 +361,13 @@ function renderRewardSection(g) {
               <button class="refresh" onclick="giveReward('${subject}',${+x.at})">✅ 지급 완료</button></div>`).join('')
           + `</div>`
         : '';
+    // 도장 찍은 날 — 언제 모았는지 한눈에. 오늘 찍은 건 초록으로 강조.
+    const days = stampDays(subject);
+    const today = todayKeyRaw();
+    const daysHtml = days.length
+        ? `<div class="note" style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">📅 도장 찍은 날:
+            ${days.map(d => `<span style="padding:1px 7px;border-radius:9px;font-weight:700;${d === today ? 'background:#d9f7be;color:#237804;' : 'background:#f0f0f0;color:#555;'}">${fmtStampDate(d)}${d === today ? ' (오늘)' : ''}</span>`).join('')}</div>`
+        : '';
     const next = sorted.find(x => +x.at > count);
     const nextHtml = next
         ? `<div class="note">다음 보상까지 도장 <b>${next.at - count}</b>개 — 「${esc(next.label || '보상')}」</div>`
@@ -373,6 +384,7 @@ function renderRewardSection(g) {
     }).join('');
     return `<div style="border-left:4px solid ${g.color};padding:6px 0 10px 12px;margin:6px 0 14px;">
         <div style="font-size:1.2rem;font-weight:800;margin:4px 0;">${g.emoji} ${g.name} — 🎟️ 모은 도장 ${count}개</div>
+        ${daysHtml}
         ${dueHtml}
         ${nextHtml}
         <div style="margin-top:8px;">${rows}</div>
