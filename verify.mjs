@@ -403,6 +403,9 @@ for (const g of GAMES) {
           var __fl=String(q.word)[0];
           var __snd=[q.hint,q.principle].concat(Array.isArray(q.steps)?q.steps.map(function(s){return s&&s.hint;}):[]).filter(Boolean).join(' || ');
           if (new RegExp("'"+__fl+"'\\s*소리").test(__snd)) leak(who+" 비안전 단어('"+q.word+"') 힌트가 '"+__fl+"' 소리로 단정 — 틀린 파닉스(§9③·⑨)");
+          // 차원9(4B5): 철자-소리 불일치 단어의 스펠/받아쓰기 principle이 '소리 순서대로/소리 내며 한 글자씩 쓰기'를 단정하면 오개념(one→/wʌn/) → sight word(통째 외우기)로 분기해야 함.
+          if ((q.cat==='spell'||q.cat==='listen') && /소리.{0,4}순서대로|소리 내면서 한 글자|소리 내 읽으면서/.test(noTag(String(q.principle||''))))
+            leak(who+" 비안전 단어('"+q.word+"') "+q.cat+" principle이 '소리대로 쓰기' 단정 — sight word 분기 필요(4B5)");
         }
         // 차원9(A3): 알파벳 듣고 고르기(tts) 문항 힌트가 정답 글자를 노출하면 듣기 평가 무력화 — 소리 단서만.
         if (q.cat==='alpha' && q.tts && q.answer!=null && q.hint && noTag(String(q.hint)).indexOf(String(q.answer))>=0)

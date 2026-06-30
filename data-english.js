@@ -492,7 +492,7 @@ function genQuestion(tier, roll) {
                            hint: `소리 내 읽으며 한 글자씩 이어 봐! ${w.en.length > 3 ? `'${w.en.slice(0, 2)}'로 시작해.` : `뜻은 '${w.ko}'야.`}` }
                      ],
                      hint: `'${w.en[0]}'로 시작하는 ${w.en.length}글자야!`,
-                     principle: `스펠링은 <b>소리 내면서 한 글자씩</b>! 입으로 읽으며 쓰면 손이 기억해.`,
+                     principle: `${PHON_SAFE.has(w.en) ? '스펠링은 <b>소리 내면서 한 글자씩</b>! 입으로 읽으며 쓰면 손이 기억해.' : '이 단어는 <b>소리만으로 알기 어려워</b> — 눈으로 익혀 통째로 외우는 단어(sight word)야! 모양을 사진처럼 기억하자.'}`,
                      solution: `${spellOut(w.en)} → <b>${w.en}</b> (${w.ko})` };
         } else if (r2 < 0.75) {
             const bi = ri(1, w.en.length - 1);
@@ -501,14 +501,14 @@ function genQuestion(tier, roll) {
                      text: `${w.e} <b style="letter-spacing:2px;">${shown}</b> — 빈칸의 <b>글자 하나</b>는? (뜻: ${w.ko})`,
                      answer: w.en[bi], placeholder: '한 글자',
                      hint: `단어 전체를 소리 내 읽어 봐! '${w.ko}'를 영어로 하면 ${w.en.length}글자야.`,
-                     principle: `빠진 글자는 <b>단어를 소리 내 읽으면서</b> 찾자! 입 모양이 글자를 알려 줘.`,
+                     principle: `${PHON_SAFE.has(w.en) ? '빠진 글자는 <b>단어를 소리 내 읽으면서</b> 찾자! 입 모양이 글자를 알려 줘.' : '이 단어는 소리와 철자가 달라 <b>통째로 외워</b> 두는 게 좋아 — 전체 모양을 떠올려 빈칸을 채워 봐.'}`,
                      solution: `<b>${w.en}</b> (${spellOut(w.en)}) — 빈칸은 '<b>${w.en[bi]}</b>'` };
         } else {
             return { type: 'input', cat: 'listen', tts: w.en, word: w.en,
                      text: `&#x1F50A; 잘 듣고, 들린 단어를 <b>영어로</b> 써 보자!`,
                      answer: w.en, placeholder: '들린 단어',
                      hint: `뜻은 '${w.ko}'! '${w.en[0]}'로 시작하는 ${w.en.length}글자야.`,
-                     principle: `받아쓰기는 <b>들리는 소리 순서대로</b> 한 글자씩! 🔊 버튼으로 다시 들으면서 써 봐.`,
+                     principle: `${PHON_SAFE.has(w.en) ? '받아쓰기는 <b>들리는 소리 순서대로</b> 한 글자씩! 🔊 버튼으로 다시 들으면서 써 봐.' : '이 단어는 소리대로 쓰면 틀리기 쉬워 — <b>통째로 외운 모양</b>을 떠올려 써 보자(sight word)! 🔊로 여러 번 듣고.'}`,
                      solution: `들린 단어: <b>${w.en}</b> (${spellOut(w.en)}, ${w.ko})` };
         }
     }
