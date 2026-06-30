@@ -348,6 +348,8 @@ function stampDays(subject) {
     return Array.isArray(s.subs[k]) ? s.subs[k] : [];
 }
 function stampCount(subject) { return stampDays(subject).length; }
+// 저장된 도장 날짜키("2026-6-30", 비패딩)를 짧게 표시 → "6/30". 형식이 깨지면 원문 그대로.
+function fmtStampDate(ymd) { const p = String(ymd).split('-'); return p.length >= 3 ? (+p[1]) + '/' + (+p[2]) : String(ymd); }
 // 오늘의 미션 완료 시 1회 호출 — 그 과목에 오늘 날짜가 없으면 도장 1개 적립. 같은 과목 오늘 두 번째면 false.
 function recordStamp(subject) {
     const t = todayKey(), k = subject || curSubject();
@@ -409,14 +411,18 @@ function renderStampBoard() {
     // 카드는 '이번 목표 칸'까지만 채워 동기를 모음(다음 보상=한 장 완성). 보상 다 모았으면 마지막 마일스톤까지.
     const cap = Math.max(next ? next.at : (entries.length ? entries[entries.length - 1].at : count), count, 1);
     const goalAts = new Set(entries.map(e => e.at)); // 어느 칸이 보상 지점인지
+    const days = stampDays();                         // 적립 순(=칸 순) 날짜키 — 칸 i = days[i]
     let slots = '';
     for (let i = 0; i < cap; i++) {
         const n = i + 1, stamped = i < count, isGoal = goalAts.has(n);
         const fresh = stamped && i === count - 1;      // 가장 최근 도장 → '쾅' 찍히는 연출
         const rot = ((i * 37) % 11) - 5;               // 결정적 -5~+5도(손도장처럼 살짝 삐뚤)
-        slots += stamped
-            ? `<div class="stamp-slot stamped${fresh ? ' stamp-fresh' : ''}" style="--rot:${rot}deg;"><span class="stamp-seal">★</span>${isGoal ? '<span class="stamp-goal">🎁</span>' : ''}</div>`
+        const raw = stamped ? days[i] : null;          // 이 칸을 찍은 날
+        const slot = stamped
+            ? `<div class="stamp-slot stamped${fresh ? ' stamp-fresh' : ''}" style="--rot:${rot}deg;"${raw ? ` title="${esc(raw)}"` : ''}><span class="stamp-seal">★</span>${isGoal ? '<span class="stamp-goal">🎁</span>' : ''}</div>`
             : `<div class="stamp-slot empty">${isGoal ? '<span class="slot-goal">🎁</span>' : `<span class="slot-num">${n}</span>`}</div>`;
+        // 칸 아래에 찍은 날짜(빈 칸은 줄맞춤용 빈 캡션) — 언제 모았는지 한눈에.
+        slots += `<div class="stamp-cell">${slot}<span class="stamp-date">${raw ? fmtStampDate(raw) : '&nbsp;'}</span></div>`;
     }
     const subjLabel = SUBJECT_LABELS[curSubject()] || '';
     const head = `<div style="font-size:1.4rem; font-weight:900; text-align:center; margin:4px 0;">${subjLabel} 미션 도장 <span style="color:#e3350d;">${count}</span>개 모았어!</div>`
@@ -435,6 +441,8 @@ function renderStampBoard() {
       .stamp-card{display:flex;flex-wrap:wrap;gap:9px;justify-content:center;padding:14px;margin:10px auto;max-width:420px;
         background:repeating-linear-gradient(45deg,#fffdf5,#fffdf5 14px,#fdf7e6 14px,#fdf7e6 28px);
         border:2px dashed #e0c9a0;border-radius:14px;}
+      .stamp-cell{display:flex;flex-direction:column;align-items:center;gap:2px;}
+      .stamp-date{font-size:.62rem;font-weight:800;line-height:1;height:.72rem;color:#b08a4a;}
       .stamp-slot{width:52px;height:52px;border-radius:50%;display:flex;align-items:center;justify-content:center;position:relative;}
       .stamp-slot.empty{border:2px dashed #d8d2c4;}
       .stamp-slot.empty .slot-num{color:#cdc6b6;font-weight:700;font-size:.95rem;}
