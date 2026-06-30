@@ -223,6 +223,11 @@ function checkDaily() {
                        dayWords: _dayWords, wordTested: [], wordMissionDone: _dayWords.length === 0 };
         save();
     }
+    // 자기복구(2026-06-30): '오늘 미션 done'인데 도장이 빠진 상태를 메운다.
+    // 도장은 원래 count가 target을 넘는 '그 순간'(gainProgress)에만 찍혀서, 백업 복원·호스트네임(origin) 변경으로
+    // daily.done=true가 이미 들어온 채 페이지가 열리면 그 순간이 다시 오지 않아 영영 안 찍힌다. recordStamp는
+    // 과목·날짜 dedup이라 이미 있으면 무해(중복 적립 0). done==target도달 ⟺ 도장 조건이라 done일 때만 메우면 정확.
+    if (game.daily && game.daily.date === t && game.daily.done) recordStamp();
 }
 
 // 내일 다시 올 이유 — 변동 보상(이로치·테라·희귀)을 구체적으로 예고해 기대감(anticipation)을 만든다.
