@@ -448,6 +448,19 @@ for (const g of GAMES) {
             if (__single) bad(who+" 힌트가 정답('"+q.answer+"') 노출"+(Array.isArray(q.choices)?"(다른 보기 미언급)":"")+" — §9⑨");
           }
         }
+        // 차원9(4B7): multAdv 분할 단계 힌트가 그 단계 정답값을 그대로 노출하면 스캐폴딩 무력(거의 정답) → 방법만, 값은 solution에.
+        if (q.cat==='multAdv' && Array.isArray(q.steps)) for (var sg=0; sg<q.steps.length; sg++){ var stp=q.steps[sg];
+          if (stp && stp.hint && stp.answer!=null && /^\\d+$/.test(String(stp.answer)) && String(stp.answer).length>=2){
+            var __sh=noTag(String(stp.hint)).replace(/,/g,'');
+            // '= 정답'(등호 뒤 결과)만 누출 — 인수로 등장(a×1=a 등 퇴화)은 제외.
+            if (new RegExp("=\\s*"+String(stp.answer)+"([^\\d]|$)").test(__sh)) leak(who+" 분할 step"+sg+" 힌트가 단계 정답("+stp.answer+")을 '= 값'으로 노출 — 스캐폴딩 무력(§9⑨·4B7)");
+          }
+        }
+        // 차원6(4B7): 예각/직각/둔각 분류는 '그림'으로 판단 — 본문 도수(°)나 눈금 SVG면 정의 암기로 환원.
+        if (q.cat==='angleClass'){
+          if (/\\d+\\s*°/.test(noTag(String(q.text||'')))) leak(who+' 각분류 본문에 도수(°) 노출 — 정의 암기로 환원(§9⑥·4B7)');
+          if (/<text/.test(String(q.svg||''))) leak(who+' 각분류 SVG에 눈금(<text>) — 읽어서 분류(§9⑥·4B7)');
+        }
         // 차원9(C4): '광역시인 도시는?'(map-위치) 힌트가 광역시 6곳을 호명하면 정답 노출 — 템플릿별 힌트(item.hint)로 우회해야 함(cat 공용 힌트 빗나감 방지).
         if (q.cat==='map-위치' && /광역시[^]*?인 도시/.test(noTag(String(q.text||'')+String(q.q||''))) && /부산|대구|인천|광주|대전|울산/.test(noTag(String(q.hint||''))))
           leak(who+" map-위치 '광역시인 도시' 힌트가 광역시 이름 호명 — 정답 노출(§9⑨)");

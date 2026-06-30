@@ -320,7 +320,7 @@ function genQuestion(tier, roll) {
                 { text:`①단계 — <b>${a} × ${o}</b> 는? (일의 자리부터)`, answer:String(a * o), placeholder:'곱을 쓰세요',
                   hint:`${a} × ${o}를 차근차근 계산해 봐.` },
                 { text:`②단계 — <b>${a} × ${b}</b> 의 둘째 줄! ${a} × ${t} 는? (${b}의 십의 자리는 ${tDigit}, 곧 ${t})`, answer:String(a * t), placeholder:'곱을 쓰세요',
-                  hint:`${a} × ${tDigit} = ${fmt(a * tDigit)}, 끝에 0을 붙이면 ${a} × ${t} = ${fmt(a * t)}.` },
+                  hint:`${a} × ${tDigit} = ${fmt(a * tDigit)}이야. 여기 끝에 <b>0을 하나</b> 붙이면 ${a} × ${t}를 구할 수 있어!` },
                 { text:`③단계 — 두 부분곱을 더하자! <b>${fmt(a * o)} + ${fmt(a * t)}</b> 는?`, answer:String(ans), placeholder:'합을 쓰세요',
                   hint:`${fmt(a * o)} + ${fmt(a * t)} = ?` }
             ];
@@ -397,8 +397,8 @@ function genQuestion(tier, roll) {
             const kind = ri(1, 3);
             const ang = kind === 1 ? ri(2, 8) * 10 : kind === 2 ? 90 : ri(10, 17) * 10;
             const answer = kind === 1 ? '예각' : kind === 2 ? '직각' : '둔각';
-            return { type: 'mc', cat: 'angleClass', svg: angleSVG(ang),
-                     text: `이 각(${ang}°)은 어떤 각일까?`,
+            return { type: 'mc', cat: 'angleClass', svg: bareAngleSVG(ang),
+                     text: `그림 속 각은 <b>어떤 각</b>일까?`,
                      answer, choices: shuffle(['예각', '직각', '둔각']),
                      hint: `기준은 <b>90°</b>! 이 각이 90°보다 더 벌어졌는지, 덜 벌어졌는지, 딱 맞는지 살펴봐.`,
                      principle: `기준은 언제나 <b>직각(90°)</b>! 90°보다 작으면 <b>예각</b>, 딱 90°면 <b>직각</b>, 90°보다 크고 180°보다 작으면 <b>둔각</b>이야.` };
